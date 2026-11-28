@@ -14,74 +14,60 @@
 // `before` and `notes` are lists of (span:, body:, ..) segments that together
 // cover every row; `after` gives one (body, fill) pair per row.
 #let stk = (
-  ctrl: ox.header.lighten(82%), // control data, before the overflow
-  pay: ox.oxpeach.lighten(55%), // bytes the attacker wrote
-  ptr: ox.accent.lighten(40%), // code addresses the attacker wrote
+  ctrl: ox.oxvividgreen.lighten(75%), // control data, as in the stack figures
+  pay: ox.accent.lighten(82%), // bytes the attacker wrote
+  ptr: diag.highlight, // code addresses the attacker wrote
 )
 
-#let stack-compare(addrs, before, after, notes: (), widths: (3.4cm, 4cm)) = {
+#let stack-compare(addrs, before, after, notes: (), widths: (3.4cm, 4cm), row: 0.66cm) = {
+  // Styled after the patch figures: each column is one rounded strip with
+  // thin dividers between cells.
+  let edge = 1pt + ox.oxceruleanblue
+  let divider = 0.5pt + ox.oxceruleanblue.lighten(30%)
   let cell-text(body) = text(size: 11pt, body)
-  let box-cell(body, fill: diag.fill, rowspan: 1) = grid.cell(
-    rowspan: rowspan,
-    fill: fill,
-    stroke: diag.stroke,
-    inset: (x: .45em, y: .22em),
-    align: center + horizon,
-    cell-text(body),
+  // A column of cells, each `span` rows tall, inside a rounded outline.
+  let strip(segs) = block(
+    stroke: edge,
+    radius: 4pt,
+    clip: true,
+    stack(..segs.enumerate().map(((i, s)) => block(
+      width: 100%,
+      height: s.span * row,
+      fill: s.at("fill", default: diag.fill),
+      stroke: if i > 0 { (top: divider) } else { none },
+      inset: (x: .6em),
+      align(center + horizon, cell-text(s.body)),
+    ))),
   )
-  // Row index -> segment that starts there.
-  let starts(segs) = {
-    let m = (:)
-    let r = 0
-    for s in segs {
-      m.insert(str(r), s)
-      r += s.span
-    }
-    m
-  }
-  let b = starts(before)
-  let nt = starts(notes)
-  let cells = (
-    align(right, diag-label[addr #sym.arrow.b]),
-    diag-label[*Before*],
-    diag-label[*After*],
-    [],
-  )
-  for (i, a) in addrs.enumerate() {
-    cells.push(grid.cell(
-      align: right + horizon,
-      inset: (right: .4em, y: .22em),
-      text(size: 10pt, fill: diag.label, font: mono-font, a),
-    ))
-    if str(i) in b {
-      let s = b.at(str(i))
-      cells.push(box-cell(rowspan: s.span, fill: s.at("fill", default: diag.fill), s.body))
-    }
-    let (body, fill) = after.at(i)
-    cells.push(box-cell(fill: fill, body))
-    if notes.len() == 0 {
-      cells.push([])
-    } else if str(i) in nt {
-      let s = nt.at(str(i))
-      cells.push(grid.cell(
-        rowspan: s.span,
-        align: left + horizon,
-        inset: (left: .6em, y: .22em),
-        stroke: if s.at("bar", default: true) { (left: 1.2pt + diag.ink) } else { none },
-        cell-text(s.body),
-      ))
-    }
-  }
+  let rows(segs) = segs.map(((body, fill)) => (span: 1, body: body, fill: fill))
+  let addr-col = stack(..addrs.map(a => block(
+    height: row,
+    align(right + horizon, text(size: 10pt, fill: diag.label, font: mono-font, a)),
+  )))
+  let note-col = stack(..notes.map(s => block(
+    height: s.span * row,
+    inset: (y: .2em),
+    block(
+      height: 100%,
+      stroke: if s.at("bar", default: true) { (left: 1.2pt + diag.ink) } else { none },
+      inset: (left: .6em),
+      align(left + horizon, cell-text(s.body)),
+    ),
+  )))
   grid(
     columns: (auto, widths.at(0), widths.at(1), auto),
-    column-gutter: (0pt, 1.2em, .5em),
-    ..cells,
+    column-gutter: (.4em, 1.2em, .5em),
+    row-gutter: .45em,
+    align: (right + bottom, center + bottom, center + bottom, left),
+    cell-text(muted[addr #sym.arrow.b]), cell-text(strong[Before]), cell-text(strong[After]), [],
+    // Strips carry a 1pt outline; nudge the labels so rows line up with cells.
+    pad(top: 1pt, addr-col), strip(before), strip(rows(after)), pad(top: 1pt, note-col),
   )
 }
 
 // Colour key for the stack views.
 #let stack-key(..pairs) = {
-  let swatch(fill) = box(width: .9em, height: .9em, fill: fill, stroke: diag.stroke, baseline: .1em)
+  let swatch(fill) = box(width: .9em, height: .9em, fill: fill, stroke: 0.6pt + ox.oxceruleanblue, radius: 2pt, baseline: .1em)
   diag-label(pairs.pos().map(((fill, body)) => [#swatch(fill) #body]).join(h(1.5em)))
 }
 
@@ -108,12 +94,12 @@
 #slide(title: [Shellcode])[
   #set align(center + horizon)
   #stack-compare(
-    widths: (3cm, 7.4cm),
+    widths: (3cm, 8.4cm),
     ("+0x00", "+0x03", "+0x04", "+0x0e", "+0x0f", "+0x10", "+0x11", "+0x14", "+0x16", "+0x17", "+0x19", "+0x40", "+0x48"),
     (
       (span: 11, body: [`buf[64]`]),
       (span: 1, body: [saved `rbp`], fill: stk.ctrl),
-      (span: 1, body: [return address], fill: stk.ctrl),
+      (span: 1, body: [ret. address], fill: stk.ctrl),
     ),
     (
       (hex("48 31 F6"), stk.pay),
@@ -141,9 +127,9 @@
       (span: 1, body: [`push 59`]),
       (span: 1, body: [`pop rax`]),
       (span: 1, body: [`syscall`]),
-      (span: 1, body: diag-label[padding], bar: false),
-      (span: 1, body: diag-label[padding], bar: false),
-      (span: 1, body: diag-label[#sym.arrow.t back to `+0x00`], bar: false),
+      (span: 1, body: muted[padding], bar: false),
+      (span: 1, body: muted[padding], bar: false),
+      (span: 1, body: muted[#sym.arrow.t back to `+0x00`], bar: false),
     ),
   )
   #v(.4em)
@@ -153,32 +139,36 @@
 ]
 
 #slide(title: [Mitigations])[
-  Two common ones, #muted[not an exhaustive list]:
-
-  #cols(columns: (1fr, 1fr), gutter: 1.5em)[
-    #framed(title: [Non-executable memory])[
+  #v(1fr)
+  #grid(
+    columns: (1fr, 1fr),
+    gutter: 1.5em,
+    align: top,
+    [
+      #stress[Non-executable memory]
       - No memory is both writable and executable: $W xor X$
-      - Also called #stress[DEP] (Windows) or the #stress[NX] / #stress[XD] bit
-      - Injected shellcode can't run. #stress[This is the one that matters here]
-    ]
-  ][
-    #framed(title: [ASLR])[
+      - Also called DEP (Windows) or the NX / XD bit
+      - Injected shellcode can't run
+      - #stress[The one that matters here]
+    ],
+    [
+      #stress[ASLR]
       - The memory layout changes on every execution
       - Usually defeated with an address leak
       - #muted[Not our focus here]
-    ]
-  ]
+    ],
+  )
+  #v(1fr)
+  #grayed(text-size: 18pt)[Two common ones, not an exhaustive list]
 ]
 
-#cols-slide(title: [Code-Reuse Attacks], columns: (1fr, 1.6fr))[
-  $W xor X$ stops #stress[injected] code from running.
+#cols-slide(title: [Code-Reuse Attacks], columns: (1.3fr, 1.6fr))[
+  $W xor X$ stops #stress[injected] code, but the program's #stress[own] code is
+  already executable.
 
-  But the program's #stress[own] code is already executable.
-
-  - Overwrite the return address with the address of a #stress[gadget]: a few
-    existing instructions ending in `ret`
-  - Each `ret` pops the next address, so the stack becomes the program
-  - Nothing injected, nothing to bypass
+  - Return to a #stress[gadget]: existing code ending in `ret`
+  - Each `ret` pops the next address: the stack becomes the program
+  - Nothing injected to block
 ][
   #set align(center + horizon)
   #stack-compare(
@@ -187,27 +177,27 @@
     (
       (span: 1, body: [`buf[64]`]),
       (span: 1, body: [saved `rbp`], fill: stk.ctrl),
-      (span: 1, body: [return address], fill: stk.ctrl),
+      (span: 1, body: [ret. address], fill: stk.ctrl),
       (span: 11, body: [caller's frame]),
     ),
     (
       (hex("41 41 … 41"), stk.pay),
       (hex("41 41 … 41"), stk.pay),
-      (strong(hex("POP_RAX_RET")), stk.ptr),
+      (hex("&POP_RAX_RET"), stk.ptr),
       (hex("\"/bin/sh\\0\""), stk.pay),
-      (hex("POP_RDI_RET"), stk.ptr),
+      (hex("&POP_RDI_RET"), stk.ptr),
       (hex("WRITABLE_ADDR"), stk.pay),
-      (hex("STORE_RET"), stk.ptr),
-      (hex("POP_RSI_RET"), stk.ptr),
+      (hex("&STORE_RET"), stk.ptr),
+      (hex("&POP_RSI_RET"), stk.ptr),
       (hex("0"), stk.pay),
-      (hex("POP_RDX_RET"), stk.ptr),
+      (hex("&POP_RDX_RET"), stk.ptr),
       (hex("0"), stk.pay),
-      (hex("POP_RAX_RET"), stk.ptr),
+      (hex("&POP_RAX_RET"), stk.ptr),
       (hex("59"), stk.pay),
-      (hex("SYSCALL"), stk.ptr),
+      (hex("&SYSCALL"), stk.ptr),
     ),
     notes: (
-      (span: 2, body: diag-label[padding], bar: false),
+      (span: 2, body: muted[padding], bar: false),
       (span: 2, body: [`pop rax; ret`]),
       (span: 2, body: [`pop rdi; ret`]),
       (span: 1, body: [`mov [rdi], rax; ret`]),

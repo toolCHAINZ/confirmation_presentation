@@ -23,18 +23,18 @@
       (i * 0.8, 0),
       ((i + 1) * 0.8, 0.8),
       fill: if b in ("0f", "05") { diag.highlight } else { diag.fill },
-      stroke: 0.5pt + ox.rule,
+      stroke: diag.stroke,
     )
     content(((i + 0.5) * 0.8, 0.4), text(size: 12pt, font: mono-font, b))
   }
 })
 
-#let about-venn = cetz.canvas(length: 1cm, {
+#let about-venn = cetz.canvas(length: 1.15cm, {
   import cetz.draw: *
-  circle((0, 0), radius: 1.2, fill: ox.oxceruleanblue.transparentize(70%), stroke: diag.stroke)
-  circle((1.5, 0), radius: 1.2, fill: ox.oxpeach.transparentize(60%), stroke: diag.stroke)
-  content((-0.5, 0), text(size: 11pt)[Formal\ methods])
-  content((2.0, 0), text(size: 11pt)[Security])
+  circle((0, 0), radius: 1.3, fill: ox.header.transparentize(85%), stroke: diag.stroke)
+  circle((1.5, 0), radius: 1.3, fill: ox.accent.transparentize(80%), stroke: diag.stroke)
+  content((-0.55, 0), text(size: 10pt)[Formal\ methods])
+  content((2.05, 0), text(size: 10pt)[Security])
 })
 
 #slide(title: "About me")[

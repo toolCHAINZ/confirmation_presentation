@@ -25,7 +25,7 @@
     - Bounded and loop-free; states are #stress[joined] where paths reconverge
   - An abstract state is a pair of lattice elements
     - #stress[Location]: where control is
-    - #stress[Value]: what each varnode holds, as a SpIL term over the entry state
+    - #stress[Value]: what each relevant varnode holds, over the entry state
   - Output: one effect summary $Phi$ per gadget exit
 ]
 
@@ -164,7 +164,7 @@
   $mono("rax") := "Entry"(mono("rax"))$ #h(.4em) #muted[preservation (trivial)]
 
   #v(.6em)
-  #grayed(text-size: 18pt)[No order, no gadget-per-step: unlike a `crackers` reference program]
+  #grayed(text-size: 18pt)[No enforced order or length, unlike a `crackers` reference program]
 ]
 
 #cols-slide(title: [Chain structure: patches, from ropbot], columns: (1fr, 1.2fr))[
@@ -199,11 +199,12 @@
   1.3fr,
   1fr,
 ))[
-  - Effects of reconverging paths are #stress[joined] by the value lattice
+  - Prior multi-block support comes at a cost
+    - Symbolic execution: path explosion
+    - Path conditions: a gadget per path
+  - A #stress[meet-over-all-paths] analysis: reconverging paths are #stress[joined]
     - Disagreeing writes become $top$: a sound over-approximation
-  - A multi-block gadget is still #stress[one] effect set $Phi$
-    - No per-path constraints, no path explosion during search
-  - Gadgets with #emph[two] controllable exits are kept apart #sym.arrow #stress[guard gadgets]
+  - A multi-block gadget has #stress[one] effect set $Phi$
 ][
   #align(center + horizon, scale(160%, reflow: true, stack(
     spacing: 1em,
