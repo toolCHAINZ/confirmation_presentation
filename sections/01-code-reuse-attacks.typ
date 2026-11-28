@@ -10,7 +10,8 @@
 ]
 
 // ── Before/after stack view ─────────────────────────────────────────────
-// Addresses increase going down, so an overflow writes downward from buf[0].
+// Addresses increase going up, so an overflow writes upward from buf[0].
+// Rows are listed in address order (lowest first) and drawn bottom-to-top.
 // `before` and `notes` are lists of (span:, body:, ..) segments that together
 // cover every row; `after` gives one (body, fill) pair per row.
 #let stk = (
@@ -30,21 +31,21 @@
     stroke: edge,
     radius: 4pt,
     clip: true,
-    stack(..segs.enumerate().map(((i, s)) => block(
+    stack(dir: btt, ..segs.enumerate().map(((i, s)) => block(
       width: 100%,
       height: s.span * row,
       fill: s.at("fill", default: diag.fill),
-      stroke: if i > 0 { (top: divider) } else { none },
+      stroke: if i > 0 { (bottom: divider) } else { none },
       inset: (x: .6em),
       align(center + horizon, cell-text(s.body)),
     ))),
   )
   let rows(segs) = segs.map(((body, fill)) => (span: 1, body: body, fill: fill))
-  let addr-col = stack(..addrs.map(a => block(
+  let addr-col = stack(dir: btt, ..addrs.map(a => block(
     height: row,
     align(right + horizon, text(size: 10pt, fill: diag.label, font: mono-font, a)),
   )))
-  let note-col = stack(..notes.map(s => block(
+  let note-col = stack(dir: btt, ..notes.map(s => block(
     height: s.span * row,
     inset: (y: .2em),
     block(
@@ -59,7 +60,7 @@
     column-gutter: (.4em, 1.2em, .5em),
     row-gutter: .45em,
     align: (right + bottom, center + bottom, center + bottom, left),
-    cell-text(muted[addr #sym.arrow.b]), cell-text(strong[Before]), cell-text(strong[After]), [],
+    cell-text(muted[addr #sym.arrow.t]), cell-text(strong[Before]), cell-text(strong[After]), [],
     // Strips carry a 1pt outline; nudge the labels so rows line up with cells.
     pad(top: 1pt, addr-col), strip(before), strip(rows(after)), pad(top: 1pt, note-col),
   )
@@ -114,7 +115,7 @@
       (hex("0F 05"), stk.pay),
       (hex("41 41 … 41"), stk.pay),
       (hex("41 41 41 41 41 41 41 41"), stk.pay),
-      (strong(hex("BUF_ADDR")), stk.ptr),
+      (strong(hex("&buf[64]")), stk.ptr),
     ),
     notes: (
       (span: 1, body: [`xor rsi, rsi`]),
@@ -129,7 +130,7 @@
       (span: 1, body: [`syscall`]),
       (span: 1, body: muted[padding], bar: false),
       (span: 1, body: muted[padding], bar: false),
-      (span: 1, body: muted[#sym.arrow.t back to `+0x00`], bar: false),
+      (span: 1, body: muted[#sym.arrow.b back to `+0x00`], bar: false),
     ),
   )
   #v(.4em)
