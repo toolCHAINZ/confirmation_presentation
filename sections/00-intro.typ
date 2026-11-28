@@ -1,12 +1,54 @@
 #import "../oxford-theme.typ": *
+#import "../oxford-colors.typ" as ox
+#import "@preview/cetz:0.3.4" as cetz
 
 #focus-slide()[Thank you!]
+
+// One small figure per point, drawn in the deck's diagram style.
+#let about-years = cetz.canvas(length: 1cm, {
+  import cetz.draw: *
+  line((0, 0), (3.2, 0), stroke: 1.5pt + ox.header.lighten(45%))
+  for (i, y) in ("1", "2", "3").enumerate() {
+    circle((i * 1.6, 0), radius: 0.45, ..diag-node)
+    content((i * 1.6, 0), text(size: 14pt, fill: diag.on-node, y))
+  }
+})
+
+#let about-bytes = cetz.canvas(length: 1cm, {
+  import cetz.draw: *
+  // `0f 05` is `syscall`.
+  let bs = ("55", "48", "89", "e5", "0f", "05")
+  for (i, b) in bs.enumerate() {
+    rect(
+      (i * 0.8, 0),
+      ((i + 1) * 0.8, 0.8),
+      fill: if b in ("0f", "05") { diag.highlight } else { diag.fill },
+      stroke: 0.5pt + ox.rule,
+    )
+    content(((i + 0.5) * 0.8, 0.4), text(size: 12pt, font: mono-font, b))
+  }
+})
+
+#let about-venn = cetz.canvas(length: 1cm, {
+  import cetz.draw: *
+  circle((0, 0), radius: 1.2, fill: ox.oxceruleanblue.transparentize(70%), stroke: diag.stroke)
+  circle((1.5, 0), radius: 1.2, fill: ox.oxpeach.transparentize(60%), stroke: diag.stroke)
+  content((-0.5, 0), text(size: 11pt)[Formal\ methods])
+  content((2.0, 0), text(size: 11pt)[Security])
+})
+
 #slide(title: "About me")[
-  - Just finished my third year in this DPhil
-  - Worked in industry for some years before starting
-    - Main focus: binary reverse engineering and vulnerability analysis
-  - I wanted to learn more about Formal Methods and Security
-    - Tom's research and former students caught my eye
+  #let fig(body) = block(height: 3cm, width: 100%, align(center + horizon, body))
+  #align(center + horizon, grid(
+    columns: (1fr, 1fr, 1fr),
+    column-gutter: 1.5em,
+    row-gutter: 1em,
+    align: center + top,
+    fig(about-years), fig(about-bytes), fig(about-venn),
+    [Just finished #stress[year 3] of the DPhil],
+    [Before that: industry, in #stress[binary reverse engineering] and #stress[vulnerability analysis]],
+    [Here to learn #stress[formal methods] for security, drawn by Tom's research and former students],
+  ))
 ]
 
 #slide(title: "About me")[
