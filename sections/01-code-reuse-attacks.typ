@@ -115,7 +115,7 @@
       (hex("0F 05"), stk.pay),
       (hex("41 41 … 41"), stk.pay),
       (hex("41 41 41 41 41 41 41 41"), stk.pay),
-      (strong(hex("&buf[64]")), stk.ptr),
+      (strong(hex("&buf")), stk.ptr),
     ),
     notes: (
       (span: 1, body: [`xor rsi, rsi`]),
