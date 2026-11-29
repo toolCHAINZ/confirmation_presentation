@@ -170,6 +170,7 @@
     - Support for #stress[30+ ISAs] bundled in Ghidra
   - A natural fit: we need to analyze and disassemble
     gadgets anyway
+  #todo[mention that we do the forward method of gadget finding and have the diagram we had earlier, this can be on another slide. SHould also explicitly mention that we just read pcode in a straight line until a branch or the max length]
 ][
   #set align(center)
   #image("../figures/ghidra.svg")
@@ -240,7 +241,9 @@
   - No existing SMT encoding we could adopt
 ]
 
-#cols-slide(title: [Contribution: P-Code → SMT])[
+#focus-slide("Contributions")
+
+#cols-slide(title: [Contribution: P-Code SMT Encoding])[
   - Defined and implemented a multi-layered mapping of P-Code into SMT
     (bit-vectors + arrays)
     - #stress[State]: whole VM state as byte-precise terms
@@ -255,7 +258,7 @@
   )
 ]
 
-#cols-slide(title: [Contribution: conflict-driven synthesis], columns: (
+#cols-slide(title: [Contribution: Crackers CR Synthesis Algorithm], columns: (
   1fr,
   3fr,
 ))[
@@ -272,14 +275,17 @@
 #slide(title: "Evaluation")[
   - Needed a way to evaluate our method against others
   - Previous academic efforts tested against small fixed sets of binaries
+  - Initial draft of paper reproduced SGC's evaluation against 5 common binaries
   - USENIX reviewers wanted a broader evaluation
-  #grayed[No existing benchmark for measuring CR synthesis]
+  #grayed[No existing large CR synthesis benchmark]
 ]
 
-#slide(title: "Contribution: A large CR benchmark")[
-  - 1000 x64 binaries from the ALLSTAR @allstar2019 dataset
+#slide(title: "Contribution: A large CR synthesis benchmark")[
+  - $~1000$ x64 binaries from the ALLSTAR @allstar2019 dataset
   - Synthesized a fixed specification expressable by all evaluated tools
-    - `0xfacefeed(0xdeadbeef, 0x40, 0x7b)`
+    - ```c
+      0xfacefeed(0xdeadbeef, 0x40, 0x7b)
+      ```
   - Intended as a measurement of ideal synthesis ability of each algorithm divorced from realistic constraints
 ]
 
@@ -295,7 +301,7 @@
 #slide(title: "Limitations")[
   - Evaluation setup does not hold to real-world constraints!
     - Difficult to fairly evaluate against tools that by construction uphold these constraints (e.g. `angrop` and `exrop`)
-  - Succeeds at incremental improvement of SMT-based before/after synthesis
+  - `crackers` improves performance over SMT-based before/after synthesis, but has several issues
     - Imposes arbitrary order on chain operations
     - Allows larger gadget library, but still requires downsampling
     - Does not admit more complex gadgets

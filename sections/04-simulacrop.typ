@@ -8,7 +8,7 @@
   - In January 2026, Zeng et al published Ropbot @zeng2026ropbot
     - State-of-the-art: handily beats all other tools, including `crackers` in benchmarks
     - Scales to millions of gadgets
-
+    - Supports many architectures
   - Ropbot defines helpful terminology for CR synthesis, which we adopt
 ][
   #todo[maybe the ropbot ring diagram in a second col here]
@@ -52,13 +52,21 @@
 ]
 
 #cols-slide(title: "Background: Ropbot Limitations")[
-  - Specifications limited to register control, not 
+  - Specifications limited to register control
+  - Gadgets with conditional branches are usable, but cost lots of compute
+  - Explicitly does not admit indirect side-effects
 ]
 
 #slide(title: "Approach")[
-  - Duplicate Ropbot's assumptions
-    - Attacker controls a contiguous buffer
-    - Stack pivot has already occurred
+  - Can we improve expressive power?
+    - Instead of a graph search, define a weakest-precondition algebra over gadgets
+    - A spec can require any computation the algebra can express and transform 
+  - Can we improve flexibility?
+    - Track side-effects through the algebra and require they be resolved
+    - Track "Patch-ness" of in-progress chains and enforce it before conclusion
+      - Individual gadgets can violate Patch rules
+      - Final chain cannot
+    - Allow conditional-branches by unifying re-convergent paths  
 ]
 
 #cols-slide(columns: (2fr, 3fr))[
