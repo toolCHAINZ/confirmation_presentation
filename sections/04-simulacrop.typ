@@ -37,7 +37,7 @@
     - Concatenating two patches in space concatenates their chains in time
 ][
   #grayed[
-    $P_g_1 ; P_g_2 => g_1 ; g_2$
+    $P_g_1 dot P_g_2 => g_1 ; g_2$
   ]
 ]
 #cols-slide(title: "Background: Ropbot Synthesis")[
@@ -66,7 +66,7 @@
     - Track "Patch-ness" of in-progress chains and enforce it before conclusion
       - Individual gadgets can violate Patch rules
       - Final chain cannot
-    - Allow conditional-branches by unifying re-convergent paths  
+    - Allow conditional-branches by unifying re-convergent paths
 ]
 
 #cols-slide(columns: (2fr, 3fr))[
