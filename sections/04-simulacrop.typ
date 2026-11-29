@@ -4,6 +4,94 @@
 
 #title-slide[`simulacrop`#footnote[Name subject to revision]: Goal-directed Synthesis]
 
+#cols-slide(title: "Background")[
+  - In January 2026, Zeng et al published Ropbot @zeng2026ropbot
+    - State-of-the-art: handily beats all other tools, including `crackers` in benchmarks
+    - Scales to millions of gadgets
+
+  - Ropbot defines helpful terminology for CR synthesis, which we adopt
+][
+  #todo[maybe the ropbot ring diagram in a second col here]
+]
+
+#cols-slide(title: "Background: Ropbot Scalability")[
+ - Gadgets are required to increment the stack pointer by a fixed amount
+ - The RAM between $"sp"_"initial"$ and $"sp"_"final"$ is a gadget's #stress[Patch].
+ - A gadget must derive its branch destination from its Patch
+ - A gadget must only make stack-relative accesses #stress[inside] its patch
+ - Such a gadget is a #stress[ROP Block]
+
+][
+  #framed(title: [Patch])[
+    Local state for a gadget, contained within the delta of the stack pointer it imposes
+  ]
+    #framed(title: [ROPBlock])[
+    A gadget, or sequence of gadgets, which has a Patch
+  ]
+]
+#cols-slide(title: "Background: Ropbot Scalability")[
+  - Patches provide several convenient properties:
+    - They maintain control-flow by construction
+    - They admit local reasoning
+      - Patches are #stress[interchangable].
+    - Concatenating two patches in space concatenates their chains in time
+][
+  #grayed[
+    $P_g_1 ; P_g_2 => g_1 ; g_2$
+  ]
+]
+#cols-slide(title: "Background: Ropbot Synthesis")[
+  - Ropbot decomposes CR synthesis into two sub-problems:
+    - Find and construct ROPBlocks
+    - Construct register control graph
+      - Nodes: encode whether the chain controls the value of a register
+      - Edges: ROPBlocks
+      - A path from the $(0,0,0)$ node (no-control) to the $(1,1,1)$ node (full-control)
+        maps to a valid chain.
+  - Scales well, but specifications only support data movement
+]
+
+#cols-slide(title: "Background: Ropbot Limitations")[
+  - Specifications limited to register control, not 
+]
+
+#slide(title: "Approach")[
+  - Duplicate Ropbot's assumptions
+    - Attacker controls a contiguous buffer
+    - Stack pivot has already occurred
+]
+
+#cols-slide(columns: (2fr, 3fr))[
+  - My current work, in two parts
+    - A  #stress[linear] CR algorithm
+      - Handles side-effects
+      - Expresses computations
+      - Scales to millions of gadgets
+    - A #stress[guarded] CR algorithm
+      - Builds guarded behavior from linear pieces
+][
+  #grayed(text-size: 18pt)[
+   A linear specification
+  ```c
+  execve("/bin/sh\x00", NUL, NUL);
+  ```
+   
+  ]
+  #grayed(text-size: 18pt)[
+ A guarded specification
+ ```c
+  if (geteuid() == 0){
+    // we are root
+    execve("/bin/sh\x00", NUL, NUL);
+  } else {
+    // bail
+    exit(0);
+  }
+  ```
+  ]
+ 
+]
+
 #slide(title: "Timeline")[
   #align(center + horizon, box(width: 87%, timeline(
     tl-point[July 2025][Began P-Code Analysis Work],
