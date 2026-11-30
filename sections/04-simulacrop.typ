@@ -1287,7 +1287,12 @@
     align: horizon,
     table(
       columns: (auto, auto, 5.5em, 5.5em),
-      align: (left + horizon, left + horizon, center + horizon, center + horizon),
+      align: (
+        left + horizon,
+        left + horizon,
+        center + horizon,
+        center + horizon,
+      ),
       stroke: none,
       inset: (x: .5em, y: .32em),
       table.header(stress[Task], stress[Arch], tool(ox.ink)[ropbot], sc),
@@ -1329,12 +1334,7 @@
     align: (left + horizon, left + horizon, center + horizon, center + horizon),
     stroke: none,
     inset: (x: .6em, y: .45em),
-    table.header(
-      [],
-      stress[Configuration],
-      stress[x64],
-      stress[aarch64],
-    ),
+    table.header([], stress[Configuration], stress[x64], stress[aarch64]),
     table.hline(stroke: 0.6pt + ox.rule),
     stress[Full],
     [Default: $<= 2$ blocks per path, indirect effects],
@@ -1504,7 +1504,7 @@
 )[
   #speaker-note(time: 0.25)[
     "This reviewer was confused"
-    
+
     "Arcanist and Ropbot can use a gadget that contains a branch, but they can't express a spec that branches. There's nothing to give them."
 
     "The one tool that can express it is `ropc`, so we compared against that, and it produces no chains."
