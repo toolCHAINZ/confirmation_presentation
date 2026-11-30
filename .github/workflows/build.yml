@@ -23,8 +23,20 @@ jobs:
       - name: Build PDF
         run: typst compile --font-path fonts main.typ main.pdf
 
+      - name: Generate pdfpc speaker notes
+        run: typst eval --font-path fonts --in main.typ '{ import "speaker-notes.typ": pdfpc; pdfpc() }' > main.pdfpc
+
+      - name: Build notes PDF
+        run: |
+          mkdir -p out
+          typst eval --font-path fonts --in main.typ '{ import "speaker-notes.typ": notes-data; notes-data() }' > out/notes.json
+          typst compile --font-path fonts notes.typ notes.pdf
+
       - name: Upload PDF artifact
         uses: actions/upload-artifact@v4
         with:
           name: slides-pdf
-          path: main.pdf
+          path: |
+            main.pdf
+            main.pdfpc
+            notes.pdf
