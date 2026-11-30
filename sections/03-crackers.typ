@@ -393,7 +393,9 @@
     - $A_s : "BV"_(64) -> "BV"_8$, byte-addressed
     - $Sigma = (A_"register", A_"ram", A_"unique", ...)$
   - #stress[Read]: `select` each byte, concatenate
-    - #text(size: 0.85em)[$"RAX" = "sel"(A_r, 7) plus.double dots.c plus.double "sel"(A_r, 0)$]
+    - #text(
+        size: 0.85em,
+      )[$"RAX" = "sel"(A_r, 7) plus.double dots.c plus.double "sel"(A_r, 0)$]
     - `const` varnodes are literals
   - Overlapping varnodes alias for free
 ][

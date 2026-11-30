@@ -114,7 +114,10 @@
   Local variables are "just data"#footnote[Sometimes local variables also have control-flow implications, but that is another topic #todo[cite dop stuff]], but the #stress[return address] decides where
   execution goes next.
 ][
-  #align(center + horizon, image("../figures/c-stack-callsite.pdf", width: 100%))
+  #align(center + horizon, image(
+    "../figures/c-stack-callsite.pdf",
+    width: 100%,
+  ))
 ]
 
 #cols-slide(title: [Stack Buffer Overflows], columns: (1.4fr, 1fr))[
@@ -138,8 +141,14 @@
     }
     ```,
     // The figure carries whitespace below the drawing; trim it.
-    pad(bottom: -1.2em, align(center, image("../figures/c-stack-buffer.pdf", width: 90%))),
-    align(center, diag-label[`strlen(s) > 8` overwrites the saved `rbp`\ and the return address]),
+    pad(bottom: -1.2em, align(center, image(
+      "../figures/c-stack-buffer.pdf",
+      width: 90%,
+    ))),
+    align(
+      center,
+      diag-label[`strlen(s) > 8` overwrites the saved `rbp`\ and the return address],
+    ),
   )
 ]
 
@@ -339,7 +348,7 @@
 #slide(title: [Terminology])[
   #speaker-note(time: 0.5)[
     "Here I want to go over some terminology that I'll be using"
-  
+
   ]
   - #stress[Code-Reuse (CR) Attacks]: attacks that violate control-flow integrity by chaining pieces of existing code
   - #stress[Return-Oriented Programming (ROP)]: a particular subset of CR attack

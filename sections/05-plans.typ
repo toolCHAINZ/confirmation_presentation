@@ -2,38 +2,47 @@
 #import "../oxford-colors.typ" as ox
 
 #title-slide[Plans for Submission #speaker-note(time: 0.1)[
-    - What's left, and how it gets submitted.
+    "Finally: what's left, and how it gets submitted."
   ]]
 
 // ── Remaining work ──────────────────────────────────────────────────────
 
-#cols-slide(title: [Remaining work])[
+#cols-slide(title: [Remaining work], columns: (1fr, 1.25fr))[
   #speaker-note(time: 0.5)[
-    - Frame this as the direct response to the reviews.
-    - Code: sound guarded validation, checking each prefix link against both the taken and not-taken paths; preservation obligations, so an arm's inputs survive the prefix and padding; and a release with a Dockerised benchmark.
-    - Experiments: add RiscyROP, run Arcanist and Ropbot on guarded tasks, rerun the guarded suite under path-symbolic validation with more real-world guards, and measure scaling.
+    "Two of the review's technical points are already handled. Sound guarded validation is the soundness fix we just saw."
+
+    "And the reviewer's question about state preservation, whether an arm's inputs survive the prefix, already had an answer: preservation goals. We just never got the chance to respond."
+
+    "So what's left is experiments, all in progress for WOOT: RiscyROP on ARM and RISC-V, re-running the remaining guarded tasks under the new validator, more real-world CVEs beyond wget, and scaling with goal-set size and nesting depth."
+
+    "The reviewers wanted stronger real-world motivation, so we're looking for more CVEs to demonstrate guarded chains on. If we find one in time it goes in the paper; if not, it goes in the dissertation."
+
+    "On performance, we've found the root cause of some of the blow-up in guarded synthesis: guard prefix searches were spending their whole budget on candidates that could never pass the final check. That's cut the number of timeouts, and the full re-run is going now."
   ]
-  #stress[Code changes]
-  - Sound guarded validation: check each prefix link against the guard's taken / not-taken paths
-  - Preservation obligations: an arm's inputs must survive the guard prefix and padding
-  - Release `simulacrop` + Dockerised benchmark (ropbot dataset, angr validator)
+  #let ok = text(fill: ox.success, weight: "bold", sym.checkmark)
+  #stress[Already addressed]
+  #set list(marker: ok)
+  - #stress[Sound guarded validation] #muted[(feedback 1)]
+  - #stress[Preservation goals]: an arm's inputs survive the prefix and padding \
+    #muted[Answers Rev. A's question; we never got to respond]
 ][
-  #stress[Experiments]
-  - Add RiscyROP (aarch64, riscv); run Arcanist and ropbot on guarded tasks
-  - Re-run guarded suite under path-symbolic validation; real-world guards beyond wget
+  #stress[Experiments] #muted[(in progress, for WOOT)]
+  - RiscyROP on aarch64 and riscv
+  - Re-run `g.execve`, `g.dup`, `g.dup+root` under the new validator
+  - #stress[Performance]: root cause of guarded blow-up found; fewer timeouts #muted[(re-run in progress)]
+  - More real-world CVEs: paper if in time, else thesis
   - Scaling with goal-set size and guard nesting depth
 ]
 
 #slide(title: [Evaluation plan])[
   #speaker-note(time: 0.25)[
-    - Four research questions: expressiveness and performance are partly done; scale and guarded chains haven't started.
-    - Guarded chains get path-symbolic revalidation plus the wget CVE-2017-13089 case study and more real targets.
+    "The evaluation is organised around four research questions, and all four are in progress for the WOOT submission."
+
+    "Some pieces are already done: the CPA ablation, the five-tool linear comparison, sound guarded validation, and the wget case study, CVE-2017-13089."
   ]
   // One row per question the evaluation chapter / paper must answer.
   #let st(fill, body) = text(size: .8em, fill: fill, weight: "medium", body)
-  #let done = st(ox.success)[done]
-  #let partial = st(ox.oxsienna)[partial]
-  #let todo-st = st(ox.danger)[not started]
+  #let wip-st = st(ox.oxsienna)[in progress]
   #set text(size: 17pt)
   #align(center + horizon, table(
     columns: (auto, 1fr, auto),
@@ -43,16 +52,16 @@
     table.hline(stroke: 0.6pt + ox.rule),
     [RQ1: Expressiveness],
     [Spec-mechanism comparison table across tools; non-trivial SpIL goals],
-    partial,
+    wip-st,
     [RQ2: Performance],
-    [Linear suite vs. ropbot, Arcanist, exrop, `crackers`; CPA ablation],
-    partial,
+    [Linear suite vs. Ropbot, Arcanist, exrop, `crackers` #muted[(done)], CPA ablation #muted[(done)], RiscyROP],
+    wip-st,
     [RQ3: Scale],
-    [Time and success vs. goal-set size and guard nesting depth],
-    todo-st,
+    [Time and success vs. goal-set size and guard nesting depth; timeout reduction],
+    wip-st,
     [RQ4: Guarded chains],
-    [Path-symbolic revalidation; wget CVE-2017-13089 and further real targets],
-    todo-st,
+    [Sound validation #muted[(done)], wget CVE-2017-13089 #muted[(done)], remaining re-runs; further real targets],
+    wip-st,
   ))
 ]
 
@@ -60,9 +69,9 @@
 
 #slide(title: [Publication plan])[
   #speaker-note(time: 0.25)[
-    - `crackers` is published at USENIX Security '25 and feeds chapters 3 to 5.
-    - `simulacrop` goes to USENIX WOOT '27 around December, after the S&P and USENIX rejections; chapters 6 and 8.
-    - Guarded synthesis becomes a separate third paper, CCS '27 or USENIX Security '28, once its validation is sound; chapter 7.
+    "Here's how this maps onto publications. `crackers` is published at USENIX Security '25, and feeds chapters 3 to 5."
+
+    "`simulacrop`, refocused on guarded synthesis, goes to USENIX WOOT '27 in December, after the S&P and USENIX rejections. That covers chapters 6 to 8."
   ]
   #set text(size: 17pt)
   #let tool(c, name) = text(font: mono-font, fill: c, weight: "medium", name)
@@ -79,21 +88,18 @@
 
     tool(ox.paper2)[simulacrop],
     [USENIX WOOT ’27],
-    [Revising after S&P ’27 and USENIX Sec ’27; submit \~Dec 2026],
-    [Ch. 6, 8],
-
-    tool(ox.ongoing)[guarded synthesis],
-    [CCS ’27 or USENIX Sec ’28],
-    [Separate third paper, once guarded validation is sound],
-    [Ch. 7],
+    [Refocused on guarded synthesis after S&P ’27 and USENIX Sec ’27; submit 17 Dec 2026],
+    [Ch. 6--8],
   ))
 ]
 
 #cols-slide(title: [Revising simulacrop], columns: (1fr, 1fr, 1.2fr))[
   #speaker-note(time: 0.5)[
-    - Reviewers said: too many contributions, unclear novelty against Ropbot, Arcanist and RiscyROP; guarded chains unsound; CPA and SpIL not evaluated.
-    - So: split off guarded synthesis, make validation sound and revalidate everything, add an ablation, a spec comparison table and RiscyROP.
-    - If WOOT says no: RAID or ACSAC '27, and a preprint and code release regardless. The thesis doesn't depend on acceptance.
+    "The reviewers' main points were: too many contributions; unclear novelty against Ropbot, Arcanist and RiscyROP; unsound guarded chains; and no evaluation of the CPA and SpIL."
+
+    "So the paper now leads with guarded synthesis, with linear synthesis as a baseline. Validation is sound, and it adds an ablation, a broader comparison, and RiscyROP."
+
+    "If WOOT says no, the fallback is RAID or ACSAC '27, and I'll release a preprint and the code regardless. The thesis doesn't depend on acceptance."
   ]
   #stress[What reviewers said]
   - Too many contributions; novelty vs. ropbot, Arcanist, RiscyROP
@@ -101,9 +107,9 @@
   - CPA, SpIL not evaluated
 ][
   #stress[What we are changing]
-  - Split off guarded synthesis
+  - Lead with guarded synthesis; linear as baseline
   - Sound validation, revalidate all
-  - Ablation, spec table, RiscyROP
+  - Ablation, broader comparison, RiscyROP
 ][
   #stress[If WOOT says no]
   - RAID ’27 or ACSAC ’27
@@ -115,8 +121,9 @@
 
 #slide(title: [Thesis structure])[
   #speaker-note(time: 0.25)[
-    - Nine chapters. Background, P-Code modelling and conflict-driven synthesis are drafted; the introduction and goal-directed synthesis are in progress.
-    - The rest are outlines, but each maps onto a written paper, so it's mostly porting and expanding, not new writing.
+    "The thesis has nine chapters. Background, P-Code modelling and conflict-driven synthesis are drafted; the introduction and goal-directed synthesis are in progress."
+
+    "The rest are outlines, but each one maps onto a written paper, so it's mostly porting and expanding rather than new writing."
   ]
   // Word counts as of 27 Nov 2026 (dissertation/text/ch*.tex).
   #let st(fill, body) = text(size: .8em, fill: fill, weight: "medium", body)
@@ -137,7 +144,7 @@
     [4], [Conflict-Driven Synthesis], src(ox.paper1)[crackers], drafted,
     [5], [Evaluation: Conflict-Driven], src(ox.paper1)[crackers], stub,
     [6], [Goal-Directed Synthesis], src(ox.paper2)[simulacrop], partial,
-    [7], [Guarded Synthesis], src(ox.ongoing)[guarded], stub,
+    [7], [Guarded Synthesis], src(ox.paper2)[simulacrop], stub,
     [8], [Evaluation: Goal-Directed], src(ox.paper2)[simulacrop], stub,
     [9], [Prospects], [], stub,
   ))
@@ -145,10 +152,15 @@
 
 #slide(title: [Submission timeline])[
   #speaker-note(time: 0.5, check: true)[
-    - Code freeze at the WOOT deadline, 17 December. After that it's writing.
-    - Chapter 5 over December and January, chapters 6 to 8 in January, introduction and prospects in February, full draft to Tom by the end of February.
-    - Revisions in March and submission at the end of Hilary, viva around June. All dates are provisional; say plainly if any feel tight.
-    - Close: recap the arc (P-Code foundation, conflict-driven, goal-directed and guarded, then sound validation) and invite questions.
+    "Code freeze is at the WOOT deadline, 17 December. After that, it's all writing."
+
+    "Chapter 5 over December and January, chapters 6 to 8 in January, the introduction and prospects in February, and a full draft to Tom by the end of February."
+
+    "Then revisions in March, submission at the end of Hilary, and a viva around June."
+
+    - All dates are provisional; say plainly if any feel tight.
+
+    "To wrap up: P-Code as the foundation, then conflict-driven synthesis, then goal-directed and guarded synthesis, and now finishing the evaluation for WOOT. Thanks, and I'm happy to take questions."
   ]
   // All dates provisional. WOOT ’27 cycle 1: due 17 Dec 2026 (AoE), notification Feb 2027.
   // Code freeze at the WOOT deadline; everything after is writing. Hilary 2027
@@ -161,7 +173,7 @@
       (2026, 12),
       (2026, 12),
       color: ox.ongoing,
-    )[Code changes + experiments],
+    )[Experiments (for WOOT)],
     gt-group[Publication],
     gt-milestone((2026, 12))[`simulacrop` → WOOT ’27 (17 Dec)],
     gt-milestone((2027, 2))[WOOT notification],

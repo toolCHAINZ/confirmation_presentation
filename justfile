@@ -16,6 +16,7 @@ figures:
        {{dissertation}}/execve-chain.pdf \
        {{dissertation}}/shellcode.pdf \
        {{dissertation}}/pcode-smt-layers.pdf \
+       {{dissertation}}/array-sort.pdf \
        {{dissertation}}/step-partitions.pdf \
        {{dissertation}}/synthesis-loop.pdf \
        {{dissertation}}/chain-model.pdf \

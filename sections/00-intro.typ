@@ -67,8 +67,8 @@
     fig(about-years), fig(about-bytes), fig(about-venn),
     [Just finished #stress[year 3] of the DPhil],
     [Previous experience in industry
-    
-     #stress[Reverse Engineering] & #stress[Vulnerability Analysis]],
+
+      #stress[Reverse Engineering] & #stress[Vulnerability Analysis]],
     [Interested in #stress[formal methods] and #stress[security]],
   ))
 ]
