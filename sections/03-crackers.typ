@@ -2,12 +2,12 @@
 #import "../oxford-colors.typ" as ox
 #import "@preview/cetz:0.3.4" as cetz
 
-#title-slide[`crackers`: Conflict-driven Synthesis #speaker-note(time: 0.25)[
+#title-slide[`crackers`: Conflict-driven Synthesis #speaker-note(time: 0.1)[
   - Paper 1: conflict-driven synthesis.
 ]]
 
 #cols-slide(title: "Approach")[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.5)[
     - When I started, SGC was the state of the art, and its main problem was scale.
     - It builds one SSA formula over every gadget in every chain slot: N gadgets and L slots is N^L candidate chains in a single query.
     - So it has to downsample the gadget library aggressively.
@@ -91,7 +91,7 @@
 ]
 
 #cols-slide(title: "Approach")[
-  #speaker-note(time: 1.5)[
+  #speaker-note(time: 0.25)[
     - Two questions. Scale: one concrete chain is cheap to reason about, so separate picking gadgets from modelling the chain byte-precisely.
     - Walk the figure: one SAT problem picks a gadget per slot; each candidate gets its own small SMT problem.
     - If the SMT check fails, its UNSAT core becomes a conflict clause that goes back to the SAT problem. If it passes, we have a chain.
@@ -165,7 +165,7 @@
 ]
 
 #slide(title: "Timeline")[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.25)[
     - Started December 2023, MVP by May 2024, submitted to USENIX Security in September.
     - Revisions over the winter, artifact evaluation in spring, published August 2025.
   ]
@@ -179,12 +179,12 @@
   )))
 ]
 
-#focus-slide[Describing Gadgets #speaker-note(time: 0.25)[
+#focus-slide[Describing Gadgets #speaker-note(time: 0.1)[
   - First, how `crackers` represents gadgets.
 ]]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (2fr, 1fr))[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - We use P-Code, the intermediate language of Ghidra.
     - It's a register-transfer language built for reverse engineering, and Ghidra ships SLEIGH specs for 30+ ISAs.
     - It fits: we have to disassemble and analyse gadgets anyway. One semantics means one tool covers every architecture.
@@ -200,7 +200,7 @@
 ]
 
 #cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
-  #speaker-note(time: 1.5)[
+  #speaker-note(time: 0.25)[
     - Spaces are flat byte-addressed state: `register`, `ram`, `unique` for temporaries, `const`.
     - A varnode is a fixed location: space, offset, size. Overlapping varnodes model aliasing such as `EAX` inside `RAX`.
     - Each op reads input varnodes and writes at most one output; `LOAD` and `STORE` handle pointers into `ram`.
@@ -229,7 +229,7 @@
 ]
 
 #cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.25)[
     - We discover gadgets forward: decode from every byte offset, not the classic find-`ret`-and-look-back.
     - Lift each start to P-Code and read it as a straight line until the first branch or the length limit.
     - Walk the table: offsets 2 and 6 don't decode and are dropped. Everything here is a linear, single-block gadget. That limitation comes back later.
@@ -298,12 +298,12 @@
   ))
 ]
 
-#focus-slide[Synthesising Chains #speaker-note(time: 0.25)[
+#focus-slide[Synthesising Chains #speaker-note(time: 0.1)[
   - Now the synthesis itself.
 ]]
 
 #cols-slide(title: "Specification Form", columns: (2fr, 1fr))[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - We need a spec language that maps easily onto our model of gadget effects.
     - Click: P-Code programs can be specifications. The spec is a reference program, written in the same language as the gadgets.
   ]
@@ -320,7 +320,7 @@
 ]
 
 #slide(title: "Modeling P-Code")[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - Gadgets and specs are both P-Code, so the solver has to reason about P-Code directly.
     - P-Code has no formal semantics, only documentation and the SLEIGH sources. Naus et al. later gave an operational semantics.
     - There was no SMT encoding we could adopt, so we built one.
@@ -354,7 +354,7 @@
 ]
 
 #cols-slide(title: [P-Code SMT Encoding])[
-  #speaker-note(time: 1.75)[
+  #speaker-note(time: 0.5)[
     - The encoding is over bit-vectors and arrays. Each space is a byte-addressed array.
     - Four layers: state; read a varnode out of a state; operate, a state-free meaning for each opcode; write a value back to a state.
     - Read, operate, write for each op gives a gadget's final state as a term over its initial state: panels (a) and (b).
@@ -379,7 +379,7 @@
   1fr,
   3fr,
 ))[
-  #speaker-note(time: 1.5)[
+  #speaker-note(time: 0.75)[
     - The reference program is cut into steps; partitions are tried shortest first, and N steps means exactly N gadgets.
     - Each step gets a pool of candidate gadgets. The outer SAT problem picks one per step; the inner SMT problem checks the chain model.
     - On UNSAT, the core becomes a conflict clause. When no selection is left, move on to the next partition.
@@ -406,7 +406,7 @@
 #let famtag(c, body) = text(fill: c, weight: "medium", body)
 
 #slide(title: [The chain model])[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.5)[
     - Gadget states on top, reference-program states below. Four families of constraint.
     - Consistency: each gadget's output state is the next one's input. Branch: each gadget's next PC is the next gadget's address.
     - Semantics: each step's outputs must agree with its gadget's outputs. Pre and post: the spec, on the first and last states.
@@ -455,7 +455,7 @@
 })
 
 #cols-slide(title: [Chain model: a satisfiable candidate], columns: (1.15fr, 1fr))[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - A step that sets `RAX` = 0x3b and `RSI` = 0, against the gadget `pop rax; pop rsi; ret`.
     - The gadget reads all three values from memory at `rsp`, so the solver just picks those bytes.
     - SAT, and the model's initial memory is the chain's payload.
@@ -490,7 +490,7 @@
 ]
 
 #cols-slide(title: [Chain model: a conflict], columns: (1.15fr, 1fr))[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.5)[
     - Same step, different gadget: `pop rax; mov rsi, rdi; ret`.
     - Say the precondition fixes `rdi` = 0x1000. The step needs `rsi` = 0, the gadget copies `rdi` into it: no choice of bytes helps.
     - The UNSAT core names only the precondition and this pairing, so the conflict clause says never use this gadget for this step, and SAT never proposes it again.
@@ -532,12 +532,12 @@
   ))
 ]
 
-#focus-slide[Evaluation #speaker-note(time: 0.25)[
+#focus-slide[Evaluation #speaker-note(time: 0.1)[
   - How we evaluated `crackers`.
 ]]
 
 #slide(title: "Why a new benchmark?")[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.25)[
     - We needed to compare against other tools, but earlier work tested on small fixed sets of binaries.
     - Our first draft reproduced SGC's evaluation on 5 common binaries; the USENIX reviewers asked for something broader.
     - There was no large benchmark for CR synthesis.
@@ -550,7 +550,7 @@
 ]
 
 #slide(title: "A large CR synthesis benchmark")[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - About 1000 x64 binaries from the ALLSTAR dataset.
     - One fixed spec that every tool can express: call `0xfacefeed(0xdeadbeef, 0x40, 0x7b)`. 30-minute timeout.
     - It measures ideal synthesis ability, with no realistic exploit constraints.
@@ -567,7 +567,7 @@
   title: [Results (USENIX Security '25)],
   footer: [Main eval is `crackers` VS `SGC`; other tools evaluated for context],
 )[
-  #speaker-note(time: 1.5)[
+  #speaker-note(time: 0.75)[
     - Success rates from the paper: `crackers` 92%, SGC 53%, exrop 35%, angrop 25%.
     - Median time per kB: `crackers` 0.11 s against SGC's 9.7 s. exrop is as fast or faster on small files, which points to a startup cost.
     - The main comparison is against SGC; the others are context.
@@ -579,7 +579,7 @@
 ]
 
 #cols-slide(title: [What is new in crackers?], columns: (2fr, 1fr))[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.25)[
     - Three contributions: the P-Code SMT encoding, conflict-driven synthesis, and the benchmark.
     - Built on known techniques: Ghidra's P-Code and SAT/SMT with UNSAT cores.
   ]
@@ -606,7 +606,7 @@
 ]
 
 #slide(title: "Limitations")[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.25)[
     - The evaluation ignores real-world constraints, which makes a fair comparison hard with tools that enforce them, like angrop and exrop.
     - It doesn't admit complex gadgets or complex specs, the reference program fixes the order of operations, and it still needs downsampling.
     - Under Paper 2's stricter benchmark, only 141 of the 347 chains `crackers` generated on x64 facefeed verified. That's the bridge to Paper 2.

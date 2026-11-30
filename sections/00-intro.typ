@@ -2,7 +2,7 @@
 #import "../oxford-colors.typ" as ox
 #import "@preview/cetz:0.3.4" as cetz
 
-#focus-slide()[Thank you! #speaker-note(time: 0.25, check: true)[
+#focus-slide()[Thank you! #speaker-note(time: 0.1, check: true)[
   - Thank the assessors for reading the report and for their time.
   - This slide sits second in the deck. If it's meant as the closing slide, move it after Submission timeline.
 ]]
@@ -41,7 +41,7 @@
 })
 
 #slide(title: "About me")[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.25)[
     - Just finished year 3 of the DPhil.
     - Before that I worked in industry on binary reverse engineering and vulnerability analysis: hence the bytes.
     - I came here to learn formal methods for security, drawn by Tom's research and his former students.
@@ -60,7 +60,7 @@
 ]
 
 #slide(title: "About me")[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.25)[
     - Three years in total, and I've just relocated to the US.
     - Full-time DPhil alongside a half-time role as a Senior Researcher/Engineer at Johns Hopkins APL.
     - The Department waived the teaching requirement because of those work commitments.
@@ -83,7 +83,7 @@
 ]
 
 #slide(title: "Presentation Roadmap")[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.25)[
     - Quick map of the talk: overview of the topic, the research goals, Paper 1 (USENIX Security '25), Paper 2 and possibly a third, then the publication and submission timelines.
   ]
   - Topic Overview

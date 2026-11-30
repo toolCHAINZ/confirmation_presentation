@@ -1,14 +1,14 @@
 #import "../oxford-theme.typ": *
 #import "../oxford-colors.typ" as ox
 
-#title-slide[Plans for Submission #speaker-note(time: 0.25)[
+#title-slide[Plans for Submission #speaker-note(time: 0.1)[
   - What's left, and how it gets submitted.
 ]]
 
 // ── Remaining work ──────────────────────────────────────────────────────
 
 #cols-slide(title: [Remaining work])[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.5)[
     - Frame this as the direct response to the reviews.
     - Code: sound guarded validation, checking each prefix link against both the taken and not-taken paths; preservation obligations, so an arm's inputs survive the prefix and padding; and a release with a Dockerised benchmark.
     - Experiments: add RiscyROP, run Arcanist and Ropbot on guarded tasks, rerun the guarded suite under path-symbolic validation with more real-world guards, and measure scaling.
@@ -25,7 +25,7 @@
 ]
 
 #slide(title: [Evaluation plan])[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - Four research questions: expressiveness and performance are partly done; scale and guarded chains haven't started.
     - Guarded chains get path-symbolic revalidation plus the wget CVE-2017-13089 case study and more real targets.
   ]
@@ -55,7 +55,7 @@
 // ── Publication plans ───────────────────────────────────────────────────
 
 #slide(title: [Publication plan])[
-  #speaker-note(time: 1)[
+  #speaker-note(time: 0.25)[
     - `crackers` is published at USENIX Security '25 and feeds chapters 3 to 5.
     - `simulacrop` goes to USENIX WOOT '27 around December, after the S&P and USENIX rejections; chapters 6 and 8.
     - Guarded synthesis becomes a separate third paper, CCS '27 or USENIX Security '28, once its validation is sound; chapter 7.
@@ -88,7 +88,7 @@
 ]
 
 #cols-slide(title: [Revising simulacrop], columns: (1fr, 1fr, 1.2fr))[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.5)[
     - Reviewers said: too many contributions, unclear novelty against Ropbot, Arcanist and RiscyROP; guarded chains unsound; CPA and SpIL not evaluated.
     - So: split off guarded synthesis, make validation sound and revalidate everything, add an ablation, a spec comparison table and RiscyROP.
     - If WOOT says no: RAID or ACSAC '27, and a preprint and code release regardless. The thesis doesn't depend on acceptance.
@@ -112,7 +112,7 @@
 // ── Thesis submission ───────────────────────────────────────────────────
 
 #slide(title: [Thesis structure])[
-  #speaker-note(time: 1.25)[
+  #speaker-note(time: 0.25)[
     - Nine chapters. Background, P-Code modelling and conflict-driven synthesis are drafted; the introduction and goal-directed synthesis are in progress.
     - The rest are outlines, but each maps onto a written paper, so it's mostly porting and expanding, not new writing.
   ]
@@ -142,7 +142,7 @@
 ]
 
 #slide(title: [Submission timeline])[
-  #speaker-note(time: 1.5, check: true)[
+  #speaker-note(time: 0.5, check: true)[
     - Code freeze at the WOOT deadline, 17 December. After that it's writing.
     - Chapter 5 over December and January, chapters 6 to 8 in January, introduction and prospects in February, full draft to Tom by the end of February.
     - Revisions in March and submission at the end of Hilary, viva around June. All dates are provisional; say plainly if any feel tight.
