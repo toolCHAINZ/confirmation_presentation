@@ -336,7 +336,126 @@
   )
 ]
 
-#todo[need a slide here using the dissertation's chain model diagram explaining how we tie the reference program to the candidate. May need multiple examples, would probably be nice to have an example (e.g. ref program writes eax and ebx and then we have a gadget that pops both)]
+// ── Chain model: how a candidate is tied to the reference program ──────
+// Colours follow the constraint families in figures/chain-model.pdf.
+#let fam = (
+  consistency: ox.oxceruleanblue,
+  branch: ox.oxplum,
+  semantics: ox.oxgreen,
+  spec: ox.oxsienna,
+)
+#let famtag(c, body) = text(fill: c, weight: "medium", body)
+
+#slide(title: [The chain model])[
+  #align(center, box(
+    clip: false,
+    inset: (top: -2.2em, bottom: -.6em),
+    image("../figures/chain-model.pdf", width: 74%),
+  ))
+  #set text(size: 15pt)
+  #align(center, grid(
+    columns: (auto, auto, auto, auto),
+    column-gutter: (.6em, 2em, .6em),
+    row-gutter: .6em,
+    align: (right, left, right, left),
+    famtag(fam.consistency)[consistency],
+    [$Sigma^k_"out" ≐ Sigma^(k+1)_"in"$: run in sequence],
+    famtag(fam.semantics)[semantics],
+    [outputs of $s_k$: $Sigma^k_"out"$ agrees with $Theta^k_"out"$],
+    famtag(fam.branch)[branch],
+    [$"next"(g_k) = "addr"(g_(k+1))$],
+    famtag(fam.spec)[pre / post],
+    [the specification, on $Sigma^1_"in"$ and $Sigma_top$],
+  ))
+  #v(.2em)
+  #align(center, diag-label[Reference inputs are free: only a step's #emph[outputs] constrain its gadget])
+]
+
+// One step of the running example, and a gadget covering it.
+#let stack-fig(cells) = cetz.canvas(length: 1cm, {
+  import cetz.draw: *
+  let (w, h) = (3.4, 0.9)
+  for (i, (off, val, c, why)) in cells.enumerate() {
+    let y = -i * h
+    rect((0, y), (w, y + h), fill: c.lighten(85%), stroke: 0.6pt + c)
+    content((w / 2, y + h / 2), text(size: 15pt, font: mono-font, val))
+    content((-0.2, y + h / 2), anchor: "east", text(
+      size: 13pt,
+      font: mono-font,
+      fill: diag.label,
+      off,
+    ))
+    content((w + 0.2, y + h / 2), anchor: "west", text(size: 13pt, fill: c, why))
+  }
+})
+
+#cols-slide(title: [Chain model: a satisfiable candidate], columns: (1.15fr, 1fr))[
+  #set text(size: 18pt)
+  #set align(horizon)
+  #grid(
+    columns: (1fr, 1fr),
+    column-gutter: 1em,
+    [#stress[Step $s_1$] #muted[(reference)] \
+      #scale(125%, reflow: true, origin: left, diag-gadget([`RAX = COPY 0x3b:8`], [`RSI = COPY 0x0:8`]))],
+    [#stress[Gadget $g_1$] #muted[(candidate)] \
+      #scale(125%, reflow: true, origin: left, diag-gadget([`pop rax`], [`pop rsi`], [`ret`]))],
+  )
+  #v(.4em)
+  - Both P-Code ops in one step: outputs `RAX`, `RSI`
+  - #famtag(fam.semantics)[semantics]:
+    $Sigma^1_"out" [mono("rax")] = Theta^1_"out" [mono("rax")] = mono("0x3b")$ \
+    #h(5.5em) $Sigma^1_"out" [mono("rsi")] = Theta^1_"out" [mono("rsi")] = 0$
+  - #famtag(fam.branch)[branch]: $"next"(g_1) = "addr"(g_2)$
+  - $g_1$ reads all three from memory at `rsp`, so the solver picks the bytes
+][
+  #align(center + horizon, stack(
+    spacing: 1em,
+    stack-fig((
+      ([rsp], [0x3b], fam.semantics, [`rax`]),
+      ([rsp+8], [0x0], fam.semantics, [`rsi`]),
+      ([rsp+16], [addr($g_2$)], fam.branch, [next]),
+    )),
+    diag-label[#text(fill: ox.success)[SAT]: the model's initial memory\ #emph[is] the chain's payload],
+  ))
+]
+
+#cols-slide(title: [Chain model: a conflict], columns: (1.15fr, 1fr))[
+  #set text(size: 18pt)
+  #set align(horizon)
+  #grid(
+    columns: (1fr, 1fr),
+    column-gutter: 1em,
+    [#stress[Step $s_1$] #muted[(reference)] \
+      #scale(125%, reflow: true, origin: left, diag-gadget([`RAX = COPY 0x3b:8`], [`RSI = COPY 0x0:8`]))],
+    [#stress[Gadget $g'_1$] #muted[(candidate)] \
+      #scale(125%, reflow: true, origin: left, diag-gadget([`pop rax`], ([`mov rsi, rdi`], diag.highlight), [`ret`]))],
+  )
+  #v(.4em)
+  - #famtag(fam.spec)[pre]: $Sigma^1_"in" [mono("rdi")] = mono("0x1000")$ #muted[(for example)]
+  - #famtag(fam.semantics)[semantics]:
+    $Sigma^1_"out" [mono("rsi")] = Sigma^1_"in" [mono("rdi")] = 0$
+  - Contradiction: no choice of bytes helps
+][
+  #set text(size: 16pt)
+  #align(center + horizon, stack(
+    spacing: 1em,
+    table(
+      columns: (auto, auto),
+      stroke: none,
+      align: (left, center),
+      inset: (x: .6em, y: .35em),
+      table.header(diag-label[tracked assertion], diag-label[in core]),
+      table.hline(stroke: 0.5pt + ox.rule),
+      famtag(fam.spec)[pre], text(fill: ox.danger)[#sym.checkmark],
+      famtag(fam.semantics)[semantics $(s_1, g'_1)$], text(fill: ox.danger)[#sym.checkmark],
+      famtag(fam.branch)[branch $(g'_1)$], muted[--],
+      famtag(fam.consistency)[consistency], muted[--],
+    ),
+    sym.arrow.b,
+    grayed(text-size: 18pt)[conflict clause: $not (s_1 and g'_1)$],
+    diag-label[UNSAT core names only the decisions it mentions;\ SAT never proposes $g'_1$ for $s_1$ again],
+  ))
+]
 
 #slide(title: "Evaluation")[
   - Needed a way to evaluate our method against others

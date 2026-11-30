@@ -18,6 +18,7 @@ figures:
        {{dissertation}}/pcode-smt-layers.pdf \
        {{dissertation}}/step-partitions.pdf \
        {{dissertation}}/synthesis-loop.pdf \
+       {{dissertation}}/chain-model.pdf \
        {{dissertation}}/search-loop.pdf \
        {{dissertation}}/patch-encoding.pdf \
        {{dissertation}}/basic-constraints.pdf \

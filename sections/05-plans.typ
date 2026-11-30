@@ -118,24 +118,25 @@
 
 #slide(title: [Submission timeline])[
   // All dates provisional. WOOT ’27 cycle 1: due 17 Dec 2026 (AoE), notification Feb 2027.
-  #todo[thesis.tex says Hilary 2027 but this shows Sep 2027]
+  // Code freeze at the WOOT deadline; everything after is writing. Hilary 2027
+  // full term is 17 Jan -- 13 Mar: draft to supervisor and submission both fall in it.
   #align(center + horizon, box(width: 92%, gantt(
     start: (2026, 12),
-    end: (2027, 12),
+    end: (2027, 6),
     gt-group[Research],
-    gt-task((2026, 12), (2027, 2), color: ox.ongoing)[Code changes],
-    gt-task((2027, 1), (2027, 4), color: ox.ongoing)[Experiments],
+    gt-task((2026, 12), (2026, 12), color: ox.ongoing)[Code changes + experiments],
     gt-group[Publication],
-    gt-milestone((2026, 12))[`simulacrop` → WOOT ’27],
+    gt-milestone((2026, 12))[`simulacrop` → WOOT ’27 (17 Dec)],
     gt-milestone((2027, 2))[WOOT notification],
     gt-group[Thesis],
     gt-task((2026, 12), (2027, 1), color: ox.paper1)[Ch. 5 (from `crackers`)],
-    gt-task((2027, 1), (2027, 3), color: ox.paper2)[Ch. 6--7],
-    gt-task((2027, 4), (2027, 5), color: ox.paper2)[Ch. 8],
-    gt-task((2027, 5), (2027, 6), color: ox.oxsienna)[Ch. 1, 9, polish],
-    gt-milestone((2027, 6))[Full draft to supervisor],
-    gt-task((2027, 7), (2027, 8), color: ox.oxsienna)[Revisions],
-    gt-milestone(key: true, (2027, 9))[Submission],
-    gt-milestone((2027, 12))[Viva],
+    gt-task((2027, 1), (2027, 1), color: ox.paper2)[Ch. 6--8],
+    gt-task((2027, 2), (2027, 2), color: ox.oxsienna)[Ch. 1, 9, polish],
+    gt-milestone((2027, 2))[Full draft to supervisor],
+    gt-task((2027, 3), (2027, 3), color: ox.oxsienna)[Revisions],
+    gt-milestone(key: true, (2027, 3))[Submission (end of Hilary)],
+    gt-milestone((2027, 6))[Viva],
+    gt-group[Term],
+    gt-task((2027, 1), (2027, 3), color: ox.rule.darken(15%))[Hilary 2027],
   )))
 ]

@@ -146,6 +146,7 @@
 ]
 
 #cols-slide(title: "Two algorithms", columns: (2fr, 3fr))[
+  #todo[idk where to put this]
   - My current work, in two parts
     - A  #stress[linear] CR algorithm
       - Handles side-effects
@@ -352,41 +353,7 @@
   ])
 ]
 
-#todo[replace some of this discussion with a single slide that shows first how a normal gadget works; small cfg showing the location and value states of a simple gadget and how it merges at the exit. Can have the legitimage guard case from the following slides as a second example maybe]
-
-#cols-slide(title: [Gadget exits], columns: (1fr, 1.2fr))[
-  - Exits must be #stress[controllable]: Indirect or Computed
-    - x64 `ret` #sym.arrow \ $"Computed"(mono("RIP"), "Offset"(mono("rsp"), k))$
-  - Paths merge only at #emph[matching] locations
-    - Distinct exits stay separate: one $Phi$ each
-  - Two exits #sym.arrow a #stress[guard gadget], the basis of guarded chains
-][
-  #align(center + horizon, stack(
-    spacing: 1.2em,
-    scale(130%, reflow: true, diag-gadget(
-      [`test rcx, rcx`],
-      [`jz L`],
-      ([`jmp rax`], diag.highlight),
-      [`L: ret`],
-    )),
-    {
-      set text(size: 14pt)
-      table(
-        columns: 2,
-        stroke: none,
-        align: (left, left),
-        inset: (x: .6em, y: .3em),
-        table.header(diag-label[path], diag-label[exit location]),
-        table.hline(stroke: 0.5pt + ox.rule),
-        [$mono("rcx") = 0$], $"Computed"(mono("RIP"), "Offset"(mono("rsp"), 0))$,
-        [$mono("rcx") != 0$], $"Computed"(mono("RIP"), "Entry"(mono("rax")))$,
-      )
-    },
-    diag-label[Exits differ, so no join: two effect sets $Phi_1, Phi_2$],
-  ))
-]
-
-#cols-slide(title: [Value lattice], columns: (1fr, 1.7fr))[
+#cols-slide(title: [Value lattice], columns: (1fr, 1.5fr))[
   - #stress[What] does each varnode hold?
   - Elements are SpIL terms
   - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
@@ -394,33 +361,102 @@
   - Joins lose precision, never soundness
     - $top$ is a clobber the search must avoid relying on
 ][
-  #align(center + horizon, stack(
-    spacing: 1.2em,
-    flat-lattice(
-      (
-        ([$1$], [Const]),
-        ([$"Entry"(mono("rdx"))$], [Entry]),
-        ([$"Entry"(mono("rsp")) + 16$], [BinOp]),
-      ),
-      gap: 3,
-      hl: (0, 1),
+  #align(center + horizon, flat-lattice(
+    (
+      ([$1$], [Const]),
+      ([$"Entry"(mono("rdx"))$], [Entry]),
+      ([$"Entry"(mono("rsp")) + 16$], [BinOp]),
     ),
-    {
-      set text(size: 14pt)
-      table(
-        columns: 4,
-        stroke: none,
-        align: (left, center, center, center),
-        inset: (x: .6em, y: .3em),
-        table.header([], diag-label[path A], diag-label[path B], diag-label[join]),
-        table.hline(stroke: 0.5pt + ox.rule),
-        `rdi`, $"Offset"(mono("rsp"), 0)$, $"Offset"(mono("rsp"), 0)$, text(fill: ox.success)[$"Offset"(mono("rsp"), 0)$],
-        `rdx`, $"Entry"(mono("rdx"))$, $1$, text(fill: ox.danger)[$top$],
-        `rsp`, $"Entry"(mono("rsp")) + 16$, $"Entry"(mono("rsp")) + 16$, text(fill: ox.success)[$"Entry"(mono("rsp")) + 16$],
-      )
-    },
-    diag-label[the multi-path gadget from later: `jz` skips `mov rdx, 1`],
+    gap: 3,
+    hl: (0, 1),
   ))
+]
+
+// The CPA run on two small gadgets: abstract states (location ℓ, values) on
+// the CFG edges. Left: paths reconverge at a matching location and join.
+// Right: the guard gadget's two exits have different locations, so no join.
+#let cpa-cfg(body) = fletcher.diagram(
+  ..diag-fletcher,
+  spacing: (1.2em, 1.5em),
+  edge-stroke: diag.stroke,
+  body,
+)
+#let blk(pos, name, ..lines) = fletcher.node(
+  pos,
+  align(left, text(size: 13pt, stack(spacing: .3em, ..lines.pos()))),
+  name: name,
+  inset: .5em,
+)
+#let st(body) = text(size: 11pt, body)
+#let exit-node(pos, name, c, body, inset: .7em) = fletcher.node(
+  pos,
+  {
+    set par(leading: .7em)
+    text(size: 12pt, body)
+  },
+  name: name,
+  fill: c.lighten(88%),
+  stroke: 0.6pt + c,
+  inset: inset,
+)
+#let ex(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
+#let comp(v) = $"Computed"(mono("RIP"), #v)$
+#let off(k) = $"Offset"(mono("rsp"), #k)$
+#let ins(addr, code) = [#text(fill: diag.label, raw(addr)) #h(.4em) #code]
+#let ram(a) = $mono("ram")[mono(#a)]$
+
+#cols-slide(title: [The CPA on a gadget], columns: (1.1fr, 1fr), gutter: 1.5em)[
+  #align(center, stress[Paths reconverge: join])
+  #v(.4em)
+  #align(center, cpa-cfg({
+    // Fake but consistent x64 addresses: L = 0x40100f.
+    blk((0, 0), <a0>, ins("401000", `mov rsi, rbx`), ins("401003", `test rcx, rcx`), ins("401006", `jz 40100f`))
+    blk((1, 1), <a1>, ins("401008", `mov rdx, 1`))
+    blk((0, 2), <a2>, ins("40100f", `pop rdi`), ins("401010", `ret`))
+    ex(<a0>, <a1>, label: st[
+      $ell = #ram("0x401008")$ \
+      $mono("rsi") |-> "Entry"(mono("rbx"))$ \
+      $mono("rdx") |-> "Entry"(mono("rdx"))$
+    ], label-side: left, label-pos: 0.6, label-sep: .6em)
+    ex(<a0>, <a2>, label: st[
+      $ell = #ram("0x40100f")$ \
+      $mono("rsi") |-> "Entry"(mono("rbx"))$ \
+      $mono("rdx") |-> "Entry"(mono("rdx"))$
+    ], label-side: right, label-sep: .6em)
+    ex(<a1>, <a2>, label: st[
+      $ell = #ram("0x40100f")$ \
+      $mono("rsi") |-> "Entry"(mono("rbx"))$ \
+      $mono("rdx") |-> 1$
+    ], label-side: left, label-pos: 0.3, label-sep: .6em)
+    exit-node((0, 3), <a3>, ox.success)[
+      $ell = #comp(off(8))$ \
+      $Phi = {mono("rdi") |-> #off(0), med mono("rsi") |-> "Entry"(mono("rbx")),$ \
+      $mono("rdx") |-> top, med mono("rsp") |-> "Entry"(mono("rsp")) + 16}$
+    ]
+    ex(<a2>, <a3>)
+  }))
+][
+  #align(center, stress[Exits differ: two effects])
+  #v(.4em)
+  #align(center, fletcher.diagram(
+    ..diag-fletcher,
+    spacing: (1em, 2.2em),
+    edge-stroke: diag.stroke,
+    {
+      blk((0.5, 0), <b0>, [`test rcx, rcx`], [`jz L`])
+      blk((0, 1), <b1>, [`jmp rax`])
+      blk((1, 1), <b2>, [`L: ret`])
+      ex(<b0>, <b1>, label: st[$mono("rcx") != 0$], label-side: right, label-sep: .5em)
+      ex(<b0>, <b2>, label: st[$mono("rcx") = 0$], label-side: left, label-sep: .5em)
+      let exit-lbl(phi, v) = align(center, text(size: 11pt)[#phi \ $ell = #comp(v)$])
+      exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl($Phi_1$, $"Entry"(mono("rax"))$))
+      exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl($Phi_2$, off(0)))
+      ex(<b1>, <b3>)
+      ex(<b2>, <b4>)
+    },
+  ))
+  #v(.6em)
+  #align(center, diag-label[Different $ell$: kept apart.\ Two controllable exits make a #stress[guard gadget]])
 ]
 
 #cols-slide(title: [One language, two roles])[
