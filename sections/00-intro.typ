@@ -3,8 +3,7 @@
 #import "@preview/cetz:0.3.4" as cetz
 
 #focus-slide()[Thank you! #speaker-note(time: 0.1, check: true)[
-    - Thank the assessors for reading the report and for their time.
-    - This slide sits second in the deck. If it's meant as the closing slide, move it after Submission timeline.
+    "Thanks for making time in your schedules, etc"
   ]]
 
 // One small figure per point, drawn in the deck's diagram style.
