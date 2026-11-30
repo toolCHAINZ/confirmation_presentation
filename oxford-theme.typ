@@ -447,6 +447,11 @@
     syntaxes: "pcode.sublime-syntax",
     theme: "oxford.tmTheme",
   )
+  // Inline ```pcode …``` needs the syntax too, not just code blocks.
+  show raw.where(lang: "pcode"): set raw(
+    syntaxes: "pcode.sublime-syntax",
+    theme: "oxford.tmTheme",
+  )
   show raw.where(block: true): it => block(
     width: 100%,
     fill: ox.surface,

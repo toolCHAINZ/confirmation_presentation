@@ -455,36 +455,6 @@
   ))
 ]
 
-#cols-slide(title: [SpIL: an IL for Gadget Semantics], columns: (1.2fr, 1fr))[
-  #speaker-note(time: 0.4)[
-    "Effects are written in SpIL: bit-vector ASTs of P-Code operations, with the same semantics as the SMT encoding."
-
-    "Values are over the entry state: a varnode on entry, stack data at `rsp + k`, constants, and binds that SMT solves for later."
-
-    "Locations are either direct, a varnode, or indirect, through a pointer value. For `pop rax; ret`: `rax` comes from the stack, and `rsp` goes up by 16."
-  ]
-  - #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code operations
-  - Describes a gadget's effect on memory via the same semantics as our P-Code #sym.arrow SMT encoding
-  - State expressed in terms of $Sigma_0$
-    - $"Entry"(n)$: varnode $n$ on entry
-    - $"Offset"(mono("rsp"), k_n)$: stack data of width $n$ at $mono("rsp") + k$
-    - Constants; $"Bind"_i$, solved by SMT
-  - Locations $ell$: $"Direct"(n)$ or $"Indirect"(v)$
-
-][
-  #set text(size: 16pt)
-  #align(center + horizon, stack(
-    spacing: 1em,
-    scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
-    $
-      Phi = { & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
-              & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
-                }
-    $,
-    diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
-  ))
-]
-
 // Hasse diagram of a flat join-semilattice: ⊤ over a row of incomparable elements.
 // Each element is (body, caption); `gap` inserts an ellipsis column before index `dots`.
 #let flat-lattice(elems, gap: none, width: 15, hl: ()) = cetz.canvas(
@@ -531,43 +501,38 @@
   #speaker-note(time: 0.2)[
     "The compound state has two parts. The first is: where is control?"
 
-    "That's either a concrete address in the gadget, an indirect branch through a varnode, or a computed branch where we also know the target value."
+    "That's either a constant address in the gadget, or an indirect branch, where we track the target as a value."
 
     "The lattice is flat: two different locations join to top."
   ]
   - Compound state, part one: #stress[where] is control?
-  - Three kinds of location
+  - Two kinds of location
     - #stress[Const]: a concrete address inside the gadget
-    - #stress[Indirect]$(n)$: a branch through varnode $n$
-    - #stress[Computed]$(n, v)$: the same, with known SpIL target $v$
+    - #stress[Indirect]$(v)$: a branch to target value $v$
   - Flat: distinct locations join to $top$
 ][
   #align(center + horizon, flat-lattice(
     (
       ([`0x401a2c`], [Const]),
-      ([`RIP`], [Indirect]),
-      ([$"Offset"(mono("rsp"), 0)$], [Computed]),
-      ([$"Offset"(mono("rsp"), 8)$], [Computed]),
+      ([`0x401a31`], [Const]),
+      ([$"Entry"(mono("rax"))$], [Indirect]),
+      ([$"Load"(mono("rsp"), 0)$], [Indirect]),
     ),
     width: 16,
-    hl: (2,),
   ))
-  #align(center, diag-label[
-    Computed locations shown by their target $v$. \
-    $"Computed"(n, v)$ refines $"Indirect"(n)$, but they still join to $top$
-  ])
+  #align(center, diag-label[Indirect locations shown by their target $v$])
 ]
 
 #cols-slide(title: [Value lattice], columns: (1fr, 1fr))[
   #speaker-note(time: 0.2)[
-    "The second part: what does each varnode hold? The elements here are SpIL expressions."
+    "The second part: what does each varnode hold? The elements are symbolic values over the entry state."
 
     "This one's flat too: two equal values join to themselves, anything else goes to top, and a write on only one path is also top."
 
     "Joins lose precision but never soundness: a top value can't satisfy any requirement."
   ]
   - Compound state, part two: #stress[what] does each varnode hold?
-  - Elements are SpIL expressions
+  - Elements are symbolic values over the entry state
   - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
     - A write on only one path is also $top$
   - Joins lose precision, never soundness
@@ -580,7 +545,6 @@
       ([$"Entry"(mono("rsp")) + 16$], [BinOp]),
     ),
     gap: 3,
-    hl: (0, 1),
   ))
 ]
 
@@ -612,8 +576,8 @@
   inset: inset,
 )
 #let ex(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
-#let comp(v) = $"Computed"(mono("RIP"), #v)$
-#let off(k) = $"Offset"(mono("rsp"), #k)$
+#let comp(v) = $"Indirect"(#v)$
+#let off(k) = $"Load"(mono("rsp"), #k)$
 #let ins(addr, code) = [#text(fill: diag.label, raw(addr)) #h(.4em) #code]
 #let ram(a) = $mono("ram")[mono(#a)]$
 
@@ -622,8 +586,10 @@
   columns: (1.1fr, 1fr),
   gutter: 1.5em,
 )[
-  #speaker-note(time: 0.6)[
+  #speaker-note(time: 0.7)[
     "On the left, the branch around `mov rdx, 1` reconverges at `pop rdi; ret`. The paths join: `rsi` is known, `rdx` becomes top, and control comes from the stack."
+
+    "So a multi-block gadget gets one effect set, essentially for free. Earlier tools pay for this: symbolic execution explodes in paths, or every path becomes its own gadget."
 
     "On the right, one exit is `jmp rax` and the other is `ret`. The locations differ, so they stay separate, as two effects."
 
@@ -728,35 +694,35 @@
   )
 ]
 
-#cols-slide(title: [Multi-path gadgets for free], columns: (
-  1.3fr,
-  1fr,
-))[
-  #speaker-note(time: 0.2)[
-    "Earlier tools pay for multi-block gadgets: either symbolic execution explodes in paths, or every path becomes its own gadget."
+#cols-slide(title: [SpIL: an IL for Gadget Semantics], columns: (1.2fr, 1fr))[
+  #speaker-note(time: 0.4)[
+    "At each exit, we read the compound state off as a summary: an effect set, written in SpIL. SpIL is bit-vector ASTs of P-Code operations, with the same semantics as the SMT encoding."
 
-    "This is a meet-over-all-paths analysis: paths that reconverge get joined, and writes that disagree become top."
+    "Values are over the entry state: a varnode on entry, a load from `rsp + k`, constants, and binds that SMT solves for later. After analysis, stack loads are rewritten into offsets into the chain."
 
-    "So a multi-block gadget gets one effect set, essentially for free."
+    "Locations are either direct, a varnode, or indirect, through a pointer value. For `pop rax; ret`: `rax` comes from the stack, and `rsp` goes up by 16."
   ]
-  - Prior multi-block support comes at a cost
-    - Symbolic execution: path explosion
-    - Path conditions: a gadget per path
-  - A #stress[meet-over-all-paths] analysis: reconverging paths are #stress[joined]
-    - Disagreeing writes become $top$: a sound over-approximation
-  - A multi-block gadget has #stress[one] effect set $Phi$
+  - Each exit's compound state is read off as an #stress[effect summary] $Phi$
+  - Written in #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code ops, same semantics as our SMT encoding
+  - State expressed in terms of $Sigma_0$
+    - $"Entry"(n)$: varnode $n$ on entry
+    - $"Load"(mono("rsp"), k)$: memory at $mono("rsp") + k$ on entry
+      - Later rewritten to $"Offset"(mono("rsp"), k_n)$: chain data of width $n$
+    - Constants; $"Bind"_i$, solved by SMT
+  - Locations $ell$: $"Direct"(n)$ or $"Indirect"(v)$
+
 ][
-  #align(center + horizon, scale(160%, reflow: true, stack(
+  #set text(size: 16pt)
+  #align(center + horizon, stack(
     spacing: 1em,
-    diag-gadget(
-      [`test rcx, rcx`],
-      [`jz L`],
-      ([`mov rdx, 1`], diag.highlight),
-      [`L: pop rdi`],
-      [`ret`],
-    ),
-    diag-label[$mono("rdi") |-> "Offset"(mono("rsp"), 0)$\ $mono("rdx") |-> top$],
-  )))
+    scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
+    $
+      Phi = { & "Direct"(mono("rax")) |-> "Load"(mono("rsp"), 0) \
+              & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
+                }
+    $,
+    diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
+  ))
 ]
 
 #focus-slide[Synthesising #super[(Linear)] Chains #speaker-note(time: 0.1)[

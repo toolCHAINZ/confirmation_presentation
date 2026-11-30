@@ -557,8 +557,8 @@
     column-gutter: 1em,
     [#stress[Step $s_1$] #muted[(reference)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
-        [`RAX = COPY 0x3b:8`],
-        [`RSI = COPY 0x0:8`],
+        [```pcode RAX = COPY 0x3b:8```],
+        [```pcode RSI = COPY 0x0:8```],
       ))],
     [#stress[Gadget $g_1$] #muted[(candidate)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
@@ -602,8 +602,8 @@
     column-gutter: 1em,
     [#stress[Step $s_1$] #muted[(reference)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
-        [`RAX = COPY 0x3b:8`],
-        [`RSI = COPY 0x0:8`],
+        [```pcode RAX = COPY 0x3b:8```],
+        [```pcode RSI = COPY 0x0:8```],
       ))],
     [#stress[Gadget $g'_1$] #muted[(candidate)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
@@ -637,6 +637,119 @@
     sym.arrow.b,
     grayed(text-size: 18pt)[conflict clause: $not (s_1 and g'_1)$],
     diag-label[UNSAT core names only the decisions it mentions;\ SAT never proposes $g'_1$ for $s_1$ again],
+  ))
+]
+
+#cols-slide(title: [User-Configurable Constraints], columns: (1fr, 1.55fr))[
+  #speaker-note(time: 0.4)[
+    "So the model's initial memory is the payload. But where is that memory?"
+
+    "`crackers` imposes no layout of its own. There's no stack discipline: memory is just free bytes, and the solver puts the chain wherever the gadgets happen to read it."
+
+    "So the layout comes from the user, as constraints. Preconditions tie the initial registers to bytes of an input buffer, and read ranges say gadgets may only read RAM from inside that buffer."
+
+    "Here's the dnsmasq case study from the paper, CVE-2017-14493 on aarch64: a stack overflow from a DHCP6 option. From the crash, `pc` is the eight bytes at offset 0x32 of the option buffer, which also sit at `sp` minus 0x168. Every other register is pinned to its crash-dump value."
+
+    "We synthesise `mov w0, #1; b exit`, read the buffer back out of the model, send it, and `dnsmasq` exits with code 1."
+
+    "That flexibility is the upside. The downside is that nothing structures the chain unless you say so, which comes back when we get to Ropbot's patches."
+  ]
+  #set text(size: 17pt)
+  - No built-in layout: initial RAM is #stress[free bytes]
+  - Layout is a #stress[user constraint]
+    - #famtag(fam.spec)[pre]: registers #sym.arrow input bytes
+    - #stress[Read ranges]: RAM reads stay in the buffer
+  - Lets us model #stress[one-off] exploit setups
+  #v(.4em)
+  #set text(size: 15pt)
+  #muted[CVE-2017-14493 (`dnsmasq`, aarch64)] \
+  #muted[Reference: `mov w0, #1; b exit`]
+][
+  // ── dnsmasq: the DHCP6 option is memcpy'd onto the stack; the chain is
+  //    constrained to read only from that copy, and the initial pc is the
+  //    copied bytes at option offset 0x32 (= sp - 0x168). Paper §Real-World Usage.
+  #let buf-fig = cetz.canvas(length: 1.2cm, {
+    import cetz.draw: *
+    let (w, h) = (2.9, 0.82)
+    let (px, sx) = (0, 6.2) // packet column, stack column
+    let free = (fill: diag.fill, stroke: diag.stroke)
+    let pcc = (fill: fam.spec.lighten(85%), stroke: 0.8pt + fam.spec)
+    let cell(x, i, body, style) = {
+      rect((x, -i * h), (x + w, -(i + 1) * h), ..style)
+      content((x + w / 2, -(i + .5) * h), text(size: 14pt, body))
+    }
+    let side(x, i, body, anchor) = content(
+      (x, -(i + .5) * h),
+      anchor: anchor,
+      text(size: 12pt, font: mono-font, fill: diag.label, body),
+    )
+
+    // Column titles.
+    content((px + w / 2, 1.05), text(size: 15pt, weight: "medium")[DHCP6 packet])
+    content((px + w / 2, .5), diag-label[`CLIENT_LINKLAYER_ADDR`])
+    content((sx + w / 2, 1.05), text(size: 15pt, weight: "medium")[Stack (RAM)])
+    content((sx + w / 2, .5), diag-label[fixed-size buffer])
+
+    // Packet: attacker-controlled length, then the option payload.
+    cell(px, 0, text(fill: ox.danger)[length], free)
+    cell(px, 1, [#sym.dots], free)
+    cell(px, 2, [`pc` bytes], pcc)
+    cell(px, 3, [#sym.dots], free)
+    side(px - .15, 1, [+0x00], "east")
+    side(px - .15, 2, [+0x32], "east")
+    side(px - .15, 3, [+0x3a], "east")
+
+    // Stack: the copied option, then whatever it overflows into.
+    cell(sx, 1, [#sym.dots], free)
+    cell(sx, 2, [addr($g_1$)], pcc)
+    cell(sx, 3, [#sym.dots], free)
+    cell(sx, 4, text(fill: diag.label)[overflow #sym.arrow.b], (
+      fill: none,
+      stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"),
+    ))
+    side(sx + w + .15, 2, [sp − 0x168], "west")
+
+    // memcpy: each option byte lands on the stack.
+    for i in (1, 2, 3) {
+      line(
+        (px + w + .1, -(i + .5) * h),
+        (sx - .1, -(i + .5) * h),
+        stroke: if i == 2 { 0.9pt + fam.spec } else { diag.wire },
+        mark: diag.mark,
+      )
+    }
+    content(((px + w + sx) / 2, -1.2 * h), diag-label[`memcpy`])
+
+    // Read range: gadgets may read RAM only within the copied option.
+    let rx = sx + w + 2.45
+    line(
+      (rx - .12, -h),
+      (rx, -h),
+      (rx, -4 * h),
+      (rx - .12, -4 * h),
+      stroke: diag.group,
+    )
+    content((rx + .15, -2.5 * h), anchor: "west", text(
+      size: 13pt,
+      fill: diag.group-label,
+    )[read\ range])
+
+    // Initial registers.
+    let ry = -6.2 * h
+    rect((px - 1.1, ry + .45), (rx + 1.1, ry - 1.0), ..diag-rect)
+    content((px - .85, ry + .1), anchor: "west", text(size: 14pt)[
+      #famtag(fam.spec)[pre] #std.h(.3em)
+      `pc` $=$ buf[0x32..0x3a] $=$ mem[`sp` $-$ 0x168]
+    ])
+    content((px - .85, ry - .55), anchor: "west", text(size: 14pt)[
+      #famtag(fam.spec)[pre] #std.h(.3em) every other register $=$ its crash-dump value
+    ])
+  })
+
+  #align(center + horizon, stack(
+    spacing: .9em,
+    buf-fig,
+    diag-label[Packet bytes read back from the model's RAM; `dnsmasq` exits with code 1],
   ))
 ]
 
