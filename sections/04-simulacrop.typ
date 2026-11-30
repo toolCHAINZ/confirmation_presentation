@@ -514,7 +514,7 @@
   )))
 ]
 
-#focus-slide[Synthesising Chains]
+#focus-slide[Synthesising #super[(Linear)] Chains]
 
 #cols-slide(title: [Effects and goals])[
   #stress[Effects] $ell |-> v$ #muted[(descriptive)]
@@ -623,82 +623,6 @@
   #align(center + horizon, image("../figures/search-loop.pdf", height: 100%))
 ]
 
-#cols-slide(title: [What is new in simulacrop?], columns: (2fr, 1fr))[
-  #set text(size: 18pt)
-  #table(
-    columns: (auto, auto),
-    stroke: none,
-    inset: (x: .5em, y: .45em),
-    table.header(stress[Contribution], stress[Addresses]),
-    table.hline(stroke: 0.6pt + ox.rule),
-    [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets], [Branching gadgets are expensive],
-    [An #stress[algebra over SpIL]: matching effects against goals], [Register-only specs; no indirect side-effects],
-    [A backwards #stress[precondition search] over that algebra], [Richer specs at Ropbot's scale],
-    [Practical synthesis of #stress[guarded] specifications], [Specs no tool can express],
-  )
-][
-  #grayed(text-size: 16pt)[
-    #align(left)[
-      Built on known techniques:
-      - The CPA framework @beyer2007cpa
-      - Ropbot's patches @zeng2026ropbot
-    ]
-  ]
-]
-
-#slide(title: [Design goals, revisited])[
-  // ✓ met · ~ partly met · ✗ not met. Columns coloured by paper.
-  #let mark(fill, body) = text(size: 1.35em, fill: fill, weight: "bold", body)
-  #let yes = mark(ox.success, sym.checkmark)
-  #let part = mark(ox.oxsienna)[\~]
-  #let no = mark(ox.danger, sym.times)
-  #let goal(body) = (
-    table.cell(colspan: 3, inset: (top: .7em, bottom: .25em), stress(body)),
-  )
-  #let row(body, a, b, note: none) = (
-    [#body#if note != none [ #text(size: .75em, fill: ox.muted, note)]],
-    a,
-    b,
-  )
-  #set text(size: 18pt)
-  #align(center + horizon, table(
-    columns: (auto, 7em, 7em),
-    align: (left + horizon, center + horizon, center + horizon),
-    stroke: none,
-    inset: (x: .6em, y: .3em),
-    table.header(
-      [],
-      text(font: mono-font, fill: ox.paper1, weight: "medium")[crackers],
-      text(font: mono-font, fill: ox.paper2, weight: "medium")[simulacrop],
-    ),
-    table.hline(stroke: 0.6pt + ox.rule),
-    ..goal[1. Greater Expressive Power],
-    ..row(
-      [Specs other tools support],
-      part,
-      yes,
-      note: [(`crackers`: no function-call chaining)],
-    ),
-    ..row([Specs no other tool supports], no, yes, note: [(guarded chains)]),
-    ..goal[2. Greater Synthesis Flexibility],
-    ..row([No semantic binning of gadgets], yes, yes),
-    ..row(
-      [No fixed gadget shape],
-      no,
-      yes,
-      note: [(multi-block, guard gadgets)],
-    ),
-    ..row([No architecture-specific assumptions], yes, yes),
-    ..goal[3. Without Compromising on Scale],
-    ..row(
-      [Match or beat existing tools],
-      part,
-      yes,
-      note: [(`crackers`: idealised benchmark)],
-    ),
-  ))
-]
-
 #focus-slide[Guarded Synthesis]
 
 #cols-slide(title: [Guarded chains], columns: (1.1fr, 1fr))[
@@ -766,17 +690,88 @@
   ))
 ]
 
-#cols-slide(title: [Where guarded synthesis falls short])[
-  #stress[Soundness]
-  - Per-path validation ran angr with one concrete return value per branch
-  - Reviewer counterexample: a guard testing $2x = 0$ also accepts #box[$x = mono("0x80000000")$]
-  - Stricter revalidation: most x64 guarded chains became #text(fill: ox.danger)[invalid]
-    - e.g. `g.facefeed`: 354 verified #sym.arrow 0
-  - Arm inputs must also survive the prefix and padding
+#cols-slide(title: [What is new in simulacrop?], columns: (2fr, 1fr))[
+  #set text(size: 18pt)
+  #table(
+    columns: (auto, auto),
+    stroke: none,
+    inset: (x: .5em, y: .45em),
+    table.header(stress[Contribution], stress[Addresses]),
+    table.hline(stroke: 0.6pt + ox.rule),
+    [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets], [Branching gadgets are expensive],
+    [An #stress[algebra over SpIL]: matching effects against goals], [Only-data-movement specs; no indirect side-effects],
+    [A backwards #stress[precondition search] over that algebra], [Richer specs at Ropbot's scale],
+    [Practical synthesis of #stress[guarded] specifications], [Specs no tool can express],
+  )
 ][
-  #stress[Scale]
-  - Every guard gadget is tried for every guard in the spec
-  - Three nested guards (`g.dup+root`): 20 of 32 time out
-  #v(.6em)
-  #grayed(text-size: 18pt)[Fixing both is the current work: see the plan]
+  #grayed(text-size: 16pt)[
+    #align(left)[
+      Built on known techniques:
+      - The CPA framework @beyer2007cpa
+      - Ropbot's patches @zeng2026ropbot
+    ]
+  ]
 ]
+
+#slide(title: [Design goals, revisited])[
+  // ✓ met · ~ partly met · ✗ not met. Columns coloured by paper.
+  #let mark(fill, body) = text(size: 1.35em, fill: fill, weight: "bold", body)
+  #let yes = mark(ox.success, sym.checkmark)
+  #let part = mark(ox.oxsienna)[\~]
+  #let no = mark(ox.danger, sym.times)
+  #let goal(body) = (
+    table.cell(colspan: 3, inset: (top: .7em, bottom: .25em), stress(body)),
+  )
+  #let row(body, a, b, note: none) = (
+    [#body#if note != none [ #text(size: .75em, fill: ox.muted, note)]],
+    a,
+    b,
+  )
+  #set text(size: 18pt)
+  #align(center + horizon, table(
+    columns: (auto, 7em, 7em),
+    align: (left + horizon, center + horizon, center + horizon),
+    stroke: none,
+    inset: (x: .6em, y: .3em),
+    table.header(
+      [],
+      text(font: mono-font, fill: ox.paper1, weight: "medium")[crackers],
+      text(font: mono-font, fill: ox.paper2, weight: "medium")[simulacrop],
+    ),
+    table.hline(stroke: 0.6pt + ox.rule),
+    ..goal[1. Greater Expressive Power],
+    ..row(
+      [Specs other tools support],
+      part,
+      yes,
+      note: [(`crackers`: no function-call chaining)],
+    ),
+    ..row([Specs no other tool supports], no, yes, note: [(guarded chains)]),
+    ..goal[2. Greater Synthesis Flexibility],
+    ..row([No semantic binning of gadgets], yes, yes),
+    ..row(
+      [No fixed gadget shape],
+      no,
+      yes,
+      note: [(multi-block, guard gadgets)],
+    ),
+    ..row([No architecture-specific assumptions], yes, yes),
+    ..goal[3. Without Compromising on Scale],
+    ..row(
+      [Match or beat existing tools],
+      part,
+      yes,
+      note: [(`crackers`: idealised benchmark)],
+    ),
+  ))
+]
+
+#focus-slide[Evaluation #super[(Linear)]]
+
+#todo[some of the charts since we can, some of the tables; all can be found in the paper]
+
+#focus-slide[Evaluation #super[(Guarded)]]
+
+#todo[some of the charts since we can, some of the tables; all can be found in the paper]
+
+#todo[add new head-to-head with ropc results; significant as it's the only other non-linear synthesizer]
