@@ -768,10 +768,188 @@
 
 #focus-slide[Evaluation #super[(Linear)]]
 
-#todo[some of the charts since we can, some of the tables; all can be found in the paper]
+// Numbers: simulacrop_paper/tables/linear-results-{x64,multiarch}.tex (17 Oct).
+
+// Horizontal bar for a verified/N rate; `n` = verified, `of` = sample count.
+#let rate-bar(n, of, fill, width: 9cm) = {
+  let f = n / of
+  box(width: width, height: .9em, fill: ox.surface, radius: 2pt, align(
+    left,
+    box(width: f * 100%, height: 100%, fill: fill, radius: 2pt),
+  ))
+  h(.5em)
+  text(size: .85em)[#n / #of]
+}
+#let tool(c, name) = text(font: mono-font, fill: c, weight: "medium", name)
+
+#cols-slide(title: [Linear benchmark], columns: (1.5fr, 1fr))[
+  #set text(size: 18pt)
+  - Ropbot's benchmark @zeng2026ropbot: ALLSTAR @allstar2019, 30-min timeout
+    - Largely informed by the one we built for `crackers`
+  - Tasks:
+    - `facefeed`: call with 3 constant args #muted[(all 4 archs)]
+    - `mmap`: set 7 registers; `execve`: `system("/bin/sh")`
+    - `dup`: `dup(); dup(); system("/bin/sh")`
+  - Every chain checked #stress[independently] by angr, with strict memory permissions
+  - Only #stress[Verified] chains count as successes
+][
+  #grayed(text-size: 18pt)[
+    #align(left)[
+      #text(fill: ox.success)[*Verified*]: angr reaches the goal state \
+      #text(fill: ox.danger)[*Invalid*]: wrong end state or illegal access \
+      #text(fill: ox.muted)[*Unknown*]: angr cannot execute the chain
+    ]
+  ]
+]
+
+#slide(title: [Linear results: x64])[
+  #set text(size: 18pt)
+  #let best(body) = text(fill: ox.paper2, weight: "bold", body)
+  #let na = muted[--]
+  #align(center + horizon, table(
+    columns: (auto, auto, 5.5em, 5.5em, 5.5em, 5.5em, 5.5em),
+    align: (left + horizon,) + (center + horizon,) * 6,
+    stroke: none,
+    inset: (x: .5em, y: .45em),
+    table.header(
+      stress[Task], stress[$N$],
+      tool(ox.ink)[arcanist], tool(ox.paper1)[crackers], tool(ox.ink)[exrop],
+      tool(ox.ink)[ropbot], tool(ox.paper2)[simulacrop],
+    ),
+    table.hline(stroke: 0.6pt + ox.rule),
+    [`facefeed`], [1022], [296], [141], [357], [637], best[645],
+    [`mmap`], [65], [0], [0], [4], [21], best[31],
+    [`execve`], [272], na, [0], [90], [242], best[244],
+    [`dup`], [37], na, na, [21], best[37], [36],
+    table.hline(stroke: 0.6pt + ox.rule),
+    table.cell(colspan: 2)[#muted[Invalid (`facefeed`)]],
+    [82], text(fill: ox.danger)[131], [0], [0], [0],
+  ))
+  #align(center, diag-label[Verified chains. `crackers` generated 347 `facefeed` chains, but 131 are invalid under strict memory checks.])
+]
+
+#cols-slide(title: [Linear results: time])[
+  #align(center, image("../figures/scatter-x64-facefeed-gadget.pdf", width: 100%))
+  #align(center, diag-label[x64 `facefeed`. Gadget collection: median 1.2 s vs. 1.4 s])
+][
+  #align(center, image("../figures/scatter-x64-facefeed-chain.pdf", width: 100%))
+  #align(center, diag-label[Chain build: median #stress[0.1 s] vs. 3.1 s (\~30×)])
+]
+
+#slide(title: [Linear results: other architectures])[
+  #set text(size: 18pt)
+  #let rb = ox.oxsienna
+  #let sc = ox.paper2
+  #let row(arch, r, s) = (
+    text(font: mono-font)[#arch], tool(rb)[ropbot], rate-bar(..r, rb),
+    [], tool(sc)[simulacrop], rate-bar(..s, sc),
+  )
+  #align(center + horizon, grid(
+    columns: (auto, auto, auto),
+    align: (left + horizon,) * 3,
+    column-gutter: 1em,
+    row-gutter: .4em,
+    ..row([mipsel], (287, 1000), (358, 1000)),
+    grid.cell(colspan: 3, v(.1em)),
+    ..row([aarch64], (57, 172), (57, 172)),
+    grid.cell(colspan: 3, v(.1em)),
+    ..row([riscv], (360, 1000), (343, 1000)),
+  ))
+  #v(.2em)
+  #set text(size: 17pt)
+  - Same algorithm, no per-architecture code: everything comes from SLEIGH
+  - Chain build is faster everywhere; the few mipsel invalids are a #stress[delay-slot] bug in the CPA
+  - `crackers` on aarch64: 53 generated, #text(fill: ox.danger)[52 invalid]
+]
 
 #focus-slide[Evaluation #super[(Guarded)]]
 
-#todo[some of the charts since we can, some of the tables; all can be found in the paper]
+// Numbers: simulacrop_paper/tables/guarded-results-{x64,multiarch}.tex (17 Oct);
+// "vs. linear" = Ver. guarded / Ver. linear from the linear tables.
+// (guarded-relative-results.tex predates the revalidation and is stale.)
 
-#todo[add new head-to-head with ropc results; significant as it's the only other non-linear synthesizer]
+#cols-slide(title: [Guarded benchmark], columns: (1.6fr, 1fr))[
+  #set text(size: 18pt)
+  - New tasks mirroring the linear ones:
+    - `g.facefeed`: if `rax == 0` then `facefeed` else `ca11ab1e(0)`
+    - `g.mmap`: `mmap`; on $-1$, `exit(1)` #muted[(failure handling)]
+    - `g.execve`: shell only if `geteuid() == 0` #muted[(targeting)]
+    - `g.dup`: check both `dup2` results
+    - `g.dup+root`: plus a root check: #stress[3 nested guards]
+  - `g.facefeed` on all 4 architectures; the rest on x64
+  - Paper verifier: one angr run #stress[per spec path], return values fixed
+    - Misses guard inputs no path exercises; revalidated with a stricter checker
+][
+  #grayed(text-size: 18pt)[
+    #align(left)[
+      No other synthesiser in the linear benchmark can #emph[express] these specs.
+
+      Only `simulacrop` is evaluated #muted[(but see `ropc`, next)].
+    ]
+  ]
+]
+
+#slide(title: [Guarded results])[
+  #set text(size: 17pt)
+  #let bad(body) = text(fill: ox.danger, body)
+  #let ok(body) = text(fill: ox.success, weight: "bold", body)
+  #align(center + horizon, table(
+    columns: (auto, auto, auto, 4em, 4em, 4em, 4em, 5.5em),
+    align: (left + horizon,) * 2 + (center + horizon,) * 6,
+    stroke: none,
+    inset: (x: .5em, y: .38em),
+    table.header(
+      stress[Task], stress[Arch], stress[$N$], stress[Gen.], stress[Ver.],
+      stress[Inv.], stress[T/O], stress[vs. linear],
+    ),
+    table.hline(stroke: 0.6pt + ox.rule),
+    [`g.facefeed`], [x64], [1022], [381], bad[0], bad[358], [13], bad[0%],
+    [], [mipsel], [1000], [168], ok[160], [5], [10], [45%],
+    [], [aarch64], [172], [9], ok[9], [0], [0], [16%],
+    [], [riscv], [1000], [93], ok[74], [1], [20], [22%],
+    table.hline(stroke: 0.4pt + ox.rule),
+    [`g.mmap`], [x64], [65], [13], ok[13], [0], [1], [42%],
+    [`g.execve`], [x64], [87], [64], bad[0], bad[63], [4], bad[0%],
+    [`g.dup`], [x64], [37], [34], bad[0], bad[34], [1], bad[0%],
+    [`g.dup+root`], [x64], [32], [6], bad[0], [1], bad[20], bad[0%],
+  ))
+  #align(center, diag-label[Most x64 guarded chains are #text(fill: ox.danger)[invalid] under the stricter verifier (revalidation); `g.dup+root` times out on 20/32.])
+]
+
+#cols-slide(title: [Head-to-head: ropc], columns: (1.1fr, 1fr))[
+  #set text(size: 18pt)
+  - `ropc` @pakt_ropc: the #stress[only other] ROP compiler with conditional control flow
+    - x86 (32-bit) only, so a new x86 ALLSTAR dataset ($N = 339$)
+    - Same goals, written in its ROPL language
+    - Six documented patches to get it running; each only helps `ropc`
+  - `ropc` matches its IR to gadgets #emph[exactly]
+    - Needs `esp += r` for every jump: present in only 15 binaries
+    - Branches need `lahf` plus multiply and divide gadgets
+][
+  #set text(size: 18pt)
+  #align(center + horizon, stack(
+    spacing: 1em,
+    table(
+      columns: (auto, 5em, 5em),
+      align: (left + horizon, center + horizon, center + horizon),
+      stroke: none,
+      inset: (x: .5em, y: .45em),
+      table.header([], stress[`facefeed`], stress[`g.facefeed`]),
+      table.hline(stroke: 0.6pt + ox.rule),
+      tool(ox.ink)[ropc], text(fill: ox.danger)[0], text(fill: ox.danger)[0],
+      tool(ox.paper2)[simulacrop], text(fill: ox.success, weight: "bold")[242], text(fill: ox.success, weight: "bold")[40],
+    ),
+    diag-label[Verified chains of 339],
+    table(
+      columns: (1fr, auto, auto),
+      align: (left, center, center),
+      stroke: none,
+      inset: (x: .4em, y: .25em),
+      table.header(muted[`ropc` failure], muted[ff], muted[g.ff]),
+      table.hline(stroke: 0.4pt + ox.rule),
+      [missing gadget class], [322], [337],
+      [register allocation assert], [14], [0],
+      [30-min timeout], [3], [2],
+    ),
+  ))
+]

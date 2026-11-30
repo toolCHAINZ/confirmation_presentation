@@ -27,6 +27,7 @@ figures:
        {{dissertation}}/guarded-patch.pdf \
        {{dissertation}}/guarded-scheduling.pdf \
        {{dissertation}}/scatter-x64-facefeed-chain.pdf \
+       {{dissertation}}/scatter-x64-facefeed-gadget.pdf \
        figures/
     cp ../dissertation/figures/newlogo.pdf figures/oxford-logo.pdf
     cp ../simulacrop_paper/listings/guarded_gadget.pdf figures/guarded-gadget.pdf
