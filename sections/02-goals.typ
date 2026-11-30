@@ -7,26 +7,25 @@
 #import "../ratings.typ": *
 
 #title-slide[Automated CR Synthesis #speaker-note(time: 0.1)[
-    - Now the problem this thesis is about.
+    "We've seen what a code-reuse attack is, so now, being computer scientists, we must ask `Can we automate that?`"
   ]]
 
 #blank-slide()[
   #speaker-note(time: 0.25, title: [The question])[
-    - This is the question: given a specification and a binary, can we build the attack automatically?
-    - Pause on it. The rest of the talk is two answers to it.
+    "Briefly, the code-reuse-synthesis problem asks ..."
   ]
   Given a #stress[specification] and a #stress[binary], can we automatically construct a CR Attack?
 ]
 
-#focus-slide[A wide design space #speaker-note(time: 0.1)[
-    - Three questions shape every synthesiser: what the spec looks like, what counts as a gadget, and how you search.
+#focus-slide[A Wide Design Space #speaker-note(time: 0.1)[
+    "Answering that question requres answering several follow-up questions: there's a wide design space here"
   ]]
 
 #cols-slide(title: "Specifications")[
   #speaker-note(time: 0.5)[
-    - What form does the specification take, and how expressive should it be?
-    - Walk the ladder: concrete register values (`rax = 59`), data movement (`rdi ← rsp + 8`), operations and memory, and finally logic: if this, then that.
-    - The chart has no units on purpose: synthesis gets much harder as the spec gets more expressive. Most tools stop at the first two rungs.
+    "First: what does a specification look like, and how expressive should it be?"
+
+    "Some types of goals are harder to synthesize than others..."
   ]
   - What is the form of the specification?
   - How expressive should it be?
@@ -68,11 +67,13 @@
 
 #cols-slide(title: "Gadgets", columns: (1fr, 2fr))[
   #speaker-note(time: 0.5)[
-    - What counts as a gadget? The simple case is a straight run ending in `ret`. A complicated one branches inside and reconverges.
-    - How do we find them? The classic way finds every `ret` and looks backward. The alternative decodes from every byte offset.
-    - On x86, decoding from unaligned offsets turns up gadgets the compiler never meant to emit.
+    "Next: what counts as a gadget? The first tools used only straight-line sequences ending in ret."
+
+    "Later approaches found improved success by allowing other types of dispatch, or multiple basic blocks"
+
+    "And how do we find them? The classic approach finds every `ret` and looks backwards. The alternative is to decode from every byte offset."
   ]
-  - What counts as a gadget?
+  - What is a gadget?
   - How do we find them?
 ][
   #set text(size: 14pt)
@@ -182,10 +183,13 @@
 
 #cols-slide(title: "Synthesis", columns: (1fr, 2fr))[
   #speaker-note(time: 0.5)[
-    - Three problems in the search itself.
-    - Control flow: every gadget has to hand off to the next. A `ret` reads `[rsp]`; a `jmp rax` needs `rax` set up first.
-    - Side effects: a stray `mov [rbx], rax` crashes unless `rbx` points somewhere writable.
-    - Scale: a typical libc has around 10^5 gadgets, so chains of length k have about 10^5k candidates.
+    "Finally, the search itself. There are three problems here."
+
+    "Control flow: every gadget has to hand off to the next one. A `ret` reads from `[rsp]`; a `jmp rax` needs `rax` set up beforehand."
+
+    "Side effects: gadgets do things you didn't ask for. A stray `mov [rbx], rax` crashes unless `rbx` happens to point somewhere writable."
+
+    "And scale: a typical libc has something like 10^5 gadgets, so there are around 10^5k chains of length k."
   ]
   - How to maintain control-flow?
   - How to avoid crashing side-effects?
@@ -271,7 +275,8 @@
 ]
 
 #focus-slide[Existing Approaches\ (a sample) #speaker-note(time: 0.1)[
-    - A sample of existing approaches, each rated on expressive power, flexibility and scalability.
+    "Here's a sample of existing approaches. I'll rate each one on expressive power, flexibility and scalability."
+    "The dissertation goes over more of these, and in more detail, but these serve to set the scene"
   ]]
 
 #cols-slide(title: "The Old-Fashioned Way", footer: rating-notes(
@@ -280,9 +285,11 @@
   scale: "Hours to days of expert effort",
 ))[
   #speaker-note(time: 0.25)[
-    - Shacham introduced ROP and proved it Turing-complete, but gave no automated technique.
-    - Practitioners still hand-write chains, because tools lack platform support or can't express the spec they need.
-    - Rating: anything the expert can express, on any platform, but it costs hours to days of expert effort.
+    "Shacham introduced ROP and showed it was Turing-complete, but didn't give an automated way to build chains."
+
+    "In practice, a lot of practitioners still write chains by hand, because the tools don't support their platform or can't express what they need."
+
+    "So you can express anything the expert can, on any platform, but it costs hours to days of expert time."
   ]
   - ROP introduced by Shacham @shacham2007geometry
     - Proven Turing-Complete
@@ -298,8 +305,9 @@
   scale: "Simple and fast",
 ))[
   #speaker-note(time: 0.25)[
-    - A practitioner tool from 2011, mainly an aid to manual work.
-    - Its autochainer builds the `execve` chain only: a fixed spec from fixed x86 gadget patterns. Simple and fast.
+    "ROPGadget is a practitioner tool from 2011. It's mostly an aid for manual work."
+
+    "It does have an autochainer, but it only builds the one `execve` chain, from fixed x86 gadget patterns. Simple and fast, but that's all it does."
   ]
   - Exploit Practitioner tool published in 2011 @salwan2011ropgadget
   - Mainly an aid in manual synthesis
@@ -314,8 +322,9 @@
   scale: "Not specifically evaluated",
 ))[
   #speaker-note(time: 0.25)[
-    - Schwartz et al., 2011: the first academic synthesiser. No artifact is available.
-    - Linear computation plus function calls, but gadgets are sorted into fixed semantic categories, which limits side effects. Scale wasn't evaluated.
+    "Q, from Schwartz et al. in 2011, was the first academic synthesiser. Unfortunately there's no artifact available."
+
+    "It handles linear computation and function calls, but it sorts gadgets into fixed semantic categories, which limits how it deals with side effects. Scale wasn't evaluated."
   ]
   - Schwartz @schwartz2011q, 2011
   - No artifact available
@@ -330,8 +339,9 @@
   scale: "Not specifically evaluated",
 ))[
   #speaker-note(time: 0.25)[
-    - Schloegel et al., 2021: the whole synthesis problem in SMT.
-    - Spec is concrete register assignments. Very flexible, because any chain the solver admits is allowed, but limited scalability.
+    "SGC, from Schloegel et al. in 2021, puts the whole synthesis problem into SMT."
+
+    "Specifications are concrete register assignments. It's very flexible, since any chain the solver accepts is allowed, but that costs it scalability."
   ]
   - Schloegel @schloegel2021sgc, 2021
   - Synthesis fully done in SMT
@@ -341,20 +351,28 @@
 ]
 
 #cols-slide(title: "RISCy ROP", footer: rating-notes(
-  spec: "Arbitrary function calls (register setup + call)",
+  spec: "Register control only (set registers, then call)",
   flex: "Symbolic execution; first to target RISC-V and ARM64",
-  scale: "Multi-stage chains for nginx and libc binaries",
+  scale: "Gadget analysis times out on 22–28% of binaries; ~5× fewer verified chains than Ropbot",
 ))[
-  #speaker-note(time: 0.25, check: true)[
-    - Cloosters et al., 2022: gadget analysis by symbolic execution, and the first to target RISC-V and ARM64, which have no stack-based `ret`.
-    - Spec: arbitrary function calls. Showed multi-stage chains for nginx and libc.
-    - Its scores here are identical to SGC's (2.5, 5, 1.5). Check that's intended and not a copy-paste.
+  #speaker-note(time: 0.25)[
+    "RiscyROP, from Cloosters et al. in 2022, analyses gadgets with symbolic execution. It was the first to target RISC-V and ARM64, which don't have a stack-based `ret`."
+
+    "Specifications are limited to register control: put values in registers, then jump to a target. Nothing more expressive than that."
+
+    "It builds chains by searching backwards from the goal, which is similar in spirit to what I do in `simulacrop`. But it's a backtracking search."
+
+    "On scale, I'm using Ropbot's evaluation, on the same call-with-three-constant-arguments task. On aarch64, RiscyROP verified 9 of 172 chains against Ropbot's 53. On riscv, 77 of 1000 against 362. Its gadget analysis hit the 25-minute timeout on about a quarter of binaries."
   ]
   - Cloosters @cloosters2022riscyrop, 2022
-  - Gadget analysis via symbolic execution
-  - Targets RISC ISAs with no stack-based `ret`
+  - Symbolic gadget analysis
+  - RISC ISAs: no stack `ret`
+  - #stress[Backtracking] backwards search
+  - Ropbot's eval @zeng2026ropbot:
+    - aarch64: 9 / 172 #muted[(vs. 53)]
+    - riscv: 77 / 1000 #muted[(vs. 362)]
 ][
-  #rating(none, spec: 2.5, flex: 5, scale: 1.5, size: 5cm)
+  #rating(none, spec: 2, flex: 3.5, scale: 1.5, size: 5cm)
 ]
 
 #cols-slide(title: "Ropbot", footer: rating-notes(
@@ -363,9 +381,11 @@
   scale: "High performance across benchmarks + real-world usage",
 ))[
   #speaker-note(time: 0.25)[
-    - Zeng et al., NDSS 2026: the current state of the art.
-    - Spec: concrete assignments, data movement and function calls. Symbolic execution plus a graph search. Strong performance on benchmarks and real-world use.
-    - I'll come back to it in detail: Paper 2 builds on its ideas.
+    "Ropbot, from Zeng et al. at NDSS 2026, is the current state of the art."
+
+    "Specs can be concrete assignments, data movement and function calls. It uses symbolic execution plus a graph search, and does well on both benchmarks and real-world targets."
+
+    "I'll come back to it in more detail, because Paper 2 builds on its ideas."
   ]
   - Zeng @zeng2026ropbot, 2026
   - Current state-of-the-art
@@ -374,15 +394,18 @@
 ]
 
 #title-slide[Design Goals #speaker-note(time: 0.1)[
-    - What I set out to do better.
+    "So, given all that: what did I set out to do better?"
   ]]
 
 #blank-slide[
   #speaker-note(time: 1, title: [Design goals])[
     - Three clicks.
-    - Expressive power: support every spec other tools support, plus specs no tool supports.
-    - Flexibility: no binning of gadgets into categories, no assumed gadget shape, no architecture-specific assumptions.
-    - Without giving up scale: match or beat existing tools where the specs overlap.
+
+    "First, greater expressive power: support every specification other tools support, plus specifications no tool supports."
+
+    "Second, greater flexibility: don't bin gadgets into semantic categories, and don't hardcode assumptions about gadget shape or architecture."
+
+    "Third, do that without giving up scale: we should still match or beat existing tools where the specs overlap."
   ]
   #stress[1. Greater Expressive Power]
   - Support all specifications supported by other tools.
@@ -399,8 +422,9 @@
 
 #slide[
   #speaker-note(time: 0.5, title: [Two algorithms])[
-    - I've developed two algorithms with these goals. They strike different balances.
-    - Algorithm 1 is `crackers`, published at USENIX Security 2025. Algorithm 2 is `simulacrop`, being prepared for submission.
+    "I've developed two algorithms with these goals in mind. They strike different balances between them."
+
+    "The first is `crackers`, published at USENIX Security 2025. The second is `simulacrop`, which I'm preparing for submission."
   ]
   - Developed two algorithms for CR synthesis
     - Both had these goals, both achieved a different balance
