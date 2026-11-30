@@ -66,8 +66,10 @@
     align: center + top,
     fig(about-years), fig(about-bytes), fig(about-venn),
     [Just finished #stress[year 3] of the DPhil],
-    [Before that: industry, in #stress[binary reverse engineering] and #stress[vulnerability analysis]],
-    [Here to learn #stress[formal methods] for security, drawn by Tom's research and former students],
+    [Previous experience in industry
+    
+     #stress[Reverse Engineering] & #stress[Vulnerability Analysis]],
+    [Interested in #stress[formal methods] and #stress[security]],
   ))
 ]
 
@@ -78,11 +80,11 @@
     - The Department waived the teaching requirement because of those work commitments.
   ]
   #cols(columns: (1fr, 1fr))[
-    - 3 years total, just relocated to the US
-    - Pursued the DPhil full-time while working half-time for my US-based employer
-      - Senior Researcher/Engineer, Johns Hopkins Applied Physics Laboratory
-    - The Department allowed me to waive the mandatory teaching requirement due
-      to my existing work commitments.
+    - Departed Oxford (sadly) after 3 years
+    - Full-time DPhil, part time industry
+      - Senior Researcher/Engineer
+      - Johns Hopkins Applied Physics Laboratory
+    - Class Teaching requirement waived by Computer Science Department
   ][
     // Sized so both marks read with similar visual weight: the near-square
     // Oxford logo by height, the wide APL wordmark by width.
@@ -98,11 +100,12 @@
   #speaker-note(time: 0.25)[
     - Quick map of the talk: overview of the topic, the research goals, Paper 1 (USENIX Security '25), Paper 2 and possibly a third, then the publication and submission timelines.
   ]
-  - Topic Overview
+  - Code-Reuse Attacks
+  - Existing Synthesis Approaches
   - Research Goals
   - Paper 1 - USENIX 2025
   - Paper 2 (Paper 3?) - unpublished
-  - Publication Timeline
-  - Submission Timeline
+  - Planned Publication Timeline
+  - Planned Submission Timeline
 ]
 
