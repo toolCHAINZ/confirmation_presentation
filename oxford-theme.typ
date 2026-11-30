@@ -11,6 +11,37 @@
 #import "@preview/typslides:1.4.0": *
 #import "@preview/typslides:1.4.0" as ts
 #import "oxford-colors.typ" as ox
+#import "speaker-notes.typ": *
+
+// ── Slide functions with page markers ─────────────────────────────────
+// Each wraps its typslides namesake and drops an invisible marker on every
+// page, so `just pdfpc` / `just notes` can map PDF pages to slides (subslides
+// included). Use these, not `ts.*`, or the slide's page goes unmarked.
+#let slide(title: none, ..args, body) = ts.slide(
+  title: title,
+  ..args,
+  slide-marker(title) + body,
+)
+#let blank-slide(..args, body) = ts.blank-slide(
+  ..args,
+  slide-marker(none, kind: "blank") + body,
+)
+#let focus-slide(..args, body) = ts.focus-slide(
+  ..args,
+  slide-marker(body, kind: "focus") + body,
+)
+#let title-slide(body, ..args) = ts.title-slide(
+  slide-marker(body, kind: "section") + body,
+  ..args,
+)
+#let bibliography-slide(bib-call, ..args) = ts.bibliography-slide(
+  slide-marker("References", kind: "references") + bib-call,
+  ..args,
+)
+#let front-slide(title: none, ..args) = ts.front-slide(
+  title: slide-marker(title, kind: "front") + title,
+  ..args,
+)
 
 // ── Typography ──────────────────────────────────────────────────────────
 // typslides uses one face for everything; pick it with
@@ -428,4 +459,6 @@
   show strong: set text(weight: "semibold", fill: ox.primary)
   set table(stroke: none)
   body
+  // Marks the last page for speaker-notes.typ.
+  [#metadata(none) <ox-end>]
 }

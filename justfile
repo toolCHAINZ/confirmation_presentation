@@ -35,8 +35,31 @@ figures:
     cp {{crackers}}/presentation/flowchart.svg figures/crackers-flowchart.svg
     cp {{crackers}}/presentation/Ghidra_logo.svg figures/ghidra.svg
 
-build:
-    typst compile main.typ
+# Slides plus main.pdfpc, so pdfpc's presenter view always matches the PDF.
+build *inputs: (pdf inputs) (pdfpc inputs)
+
+pdf *inputs:
+    typst compile {{inputs}} main.typ
+
+# pdfpc reads speaker notes from main.pdfpc, page by page. Regenerated from the
+# #speaker-note calls in the slide source (typst >= 0.15 for `typst eval`).
+# Pass the same --input flags as the PDF build, or the pages won't line up.
+pdfpc *inputs:
+    typst eval {{inputs}} --in main.typ '{ import "speaker-notes.typ": pdfpc; pdfpc() }' > main.pdfpc
+
+# The same notes as notes.pdf, to keep open beside the slides.
+notes *inputs:
+    mkdir -p out
+    typst eval {{inputs}} --in main.typ '{ import "speaker-notes.typ": notes-data; notes-data() }' > out/notes.json
+    typst compile notes.typ notes.pdf
+
+# Slides, main.pdfpc and notes.pdf.
+all *inputs: (build inputs) (notes inputs)
+
+# Present with pdfpc; in Zoom, share only the audience window. One screen:
+# `just present --windowed=both` opens both views as ordinary windows.
+present *flags: build
+    pdfpc {{flags}} main.pdf
 
 watch:
     typst watch main.typ
@@ -51,8 +74,7 @@ todos:
     @grep -rn --include='*.typ' '#todo' sections main.typ || echo "No TODOs 🎉"
 
 # Build with all #todo tags hidden.
-final:
-    typst compile --input todos=hide main.typ
+final: (build "--input todos=hide")
 
 # Format all typst documents
 fmt:
