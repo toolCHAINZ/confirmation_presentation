@@ -24,7 +24,8 @@ jobs:
         run: typst compile --font-path fonts main.typ main.pdf
 
       - name: Generate pdfpc speaker notes
-        run: typst eval --font-path fonts --in main.typ '{ import "speaker-notes.typ": pdfpc; pdfpc() }' > main.pdfpc
+        run: |
+          typst eval --font-path fonts --in main.typ '{ import "speaker-notes.typ": pdfpc; pdfpc() }' > main.pdfpc
 
       - name: Build notes PDF
         run: |
