@@ -1,6 +1,8 @@
 #import "../oxford-theme.typ": *
 #import "../oxford-colors.typ" as ox
 #import "@preview/cetz:0.3.4" as cetz
+#import "@preview/fletcher:0.5.8" as fletcher
+#import "../ratings.typ": *
 
 #title-slide[`simulacrop`#footnote[Name subject to revision]: Goal-directed Synthesis]
 
@@ -11,7 +13,8 @@
     - Supports many architectures
   - Ropbot defines helpful terminology for CR synthesis, which we adopt
 ][
-  #todo[maybe the ropbot ring diagram in a second col here]
+  // Same scores as the Ropbot slide in 02-goals.
+  #align(center + horizon, rating(none, spec: 3.5, flex: 4, scale: 4, size: 5cm))
 ]
 
 #cols-slide(title: "Background: Ropbot Scalability")[
@@ -49,6 +52,79 @@
       - A path from the $(0,0,0)$ node (no-control) to the $(1,1,1)$ node (full-control)
         maps to a valid chain.
   - Scales well, but specifications only support data movement
+][
+  // Register setting graph for {rax, rbx, rcx}, after ropbot's Fig. 5.
+  // Bits are (rax, rbx, rcx); columns are "registers controlled", left to right.
+  // Every edge is a ROPBlock; a ROPBlock gives an edge at every state it applies
+  // to, but this is a partial graph: only some edges are drawn.
+  // The highlighted path is one valid chain, not the only one.
+  #let rsg = cetz.canvas(length: 1.2cm, {
+    import cetz.draw: *
+    let (dx, dy) = (3, 1.7)
+    let pos = (
+      "000": (0, 0),
+      "100": (dx, dy),
+      "010": (dx, 0),
+      "001": (dx, -dy),
+      "110": (2 * dx, dy),
+      "011": (2 * dx, 0),
+      "101": (2 * dx, -dy),
+      "111": (3 * dx, 0),
+    )
+    let r = 0.38
+    let wire = 0.6pt + ox.header.lighten(35%)
+    let hl-stroke = 1.4pt + ox.accent
+    let hl-mark = (end: ">", fill: ox.accent, scale: 0.7)
+    let lbl(body, fill: diag.label) = text(size: 9pt, fill: fill, body)
+    let edge(a, b, hl: false) = {
+      let (pa, pb) = (pos.at(a), pos.at(b))
+      let (vx, vy) = (pb.at(0) - pa.at(0), pb.at(1) - pa.at(1))
+      let d = calc.sqrt(vx * vx + vy * vy)
+      let (ux, uy) = (vx / d, vy / d)
+      line(
+        (pa.at(0) + ux * r, pa.at(1) + uy * r),
+        (pb.at(0) - ux * (r + .04), pb.at(1) - uy * (r + .04)),
+        stroke: if hl { hl-stroke } else { wire },
+        mark: if hl { hl-mark } else { diag.mark },
+      )
+    }
+    // A sample of edges; not every state or transition is drawn.
+    for (a, b) in (
+      ("000", "100"), // pop rax
+      ("000", "001"), // pop rcx
+      ("100", "110"), // pop rbx
+      ("010", "110"), // pop rax
+      ("001", "011"), // pop rbx
+      ("001", "101"), // pop rax
+      ("110", "111"), // pop rcx
+      ("101", "111"), // pop rbx
+    ) { edge(a, b) }
+
+    // One chain, labelled underneath.
+    for (a, b, body) in (
+      ("000", "010", [`pop rbx; ret`]),
+      ("010", "011", [`pop rcx; ret`]),
+      ("011", "111", [`pop rax; ret`]),
+    ) {
+      edge(a, b, hl: true)
+      let m = ((pos.at(a).at(0) + pos.at(b).at(0)) / 2, 0)
+      content(m, anchor: "north", padding: .12, lbl(fill: ox.accent, body))
+    }
+
+    // A ROPBlock that sets two registers at once skips a column.
+    bezier((.12, .36), (2 * dx - .29, dy + .25), (1, 3), (4.5, 3), stroke: wire, mark: diag.mark)
+    content((2.8, 2.5), anchor: "south", padding: .18, lbl[`pop rax; pop rbx; ret`])
+
+    for (name, p) in pos {
+      circle(p, radius: r, ..diag-node)
+      content(p, text(size: 10pt, font: mono-font, fill: diag.on-node, name))
+    }
+  })
+  #align(center + horizon, stack(
+    spacing: 1em,
+    rsg,
+    diag-label[An example register-setting graph and path for #box[{`rax`, `rbx`, `rcx`}]\ (after Zeng et al., Fig. 5)],
+  ))
 ]
 
 #cols-slide(title: "Background: Ropbot Limitations")[
@@ -69,7 +145,7 @@
     - Allow conditional-branches by unifying re-convergent paths
 ]
 
-#cols-slide(columns: (2fr, 3fr))[
+#cols-slide(title: "Two algorithms", columns: (2fr, 3fr))[
   - My current work, in two parts
     - A  #stress[linear] CR algorithm
       - Handles side-effects
@@ -115,14 +191,81 @@
 
 #focus-slide[Design Decisions]
 
-#slide(title: "How to describe Gadgets?")[
+#cols-slide(title: "How to describe Gadgets?", columns: (1.2fr, 1fr))[
   - Gadget analysis as a #stress[Configurable Program Analysis] (CPA)
-    - Abstract interpretation over the P-Code CFG of each gadget
-    - Bounded and loop-free; states are #stress[joined] where paths reconverge
+    - Abstract interpretation over P-Code
+    - Bounded and loop-free; states are #stress[merged] when paths reconverge
   - An abstract state is a pair of lattice elements
     - #stress[Location]: where control is
     - #stress[Value]: what each relevant varnode holds, over the entry state
-  - Output: one effect summary $Phi$ per gadget exit
+  - Output: one effect $Phi$ per gadget exit
+][
+  // Abstract CFG: a function body (muted) with two gadget regions found at the
+  // bottom: a plain linear run, and a branch whose arms reconverge (joined, ⊔).
+  #let cfg = fletcher.diagram(
+    spacing: (1.4em, 1.1em),
+    edge-stroke: 0.5pt + ox.rule.darken(20%),
+    node-corner-radius: diag.radius,
+    {
+      let blk(pos, name, body: [], hl: none) = fletcher.node(
+        pos,
+        text(size: 11pt, fill: ox.accent, body),
+        name: name,
+        width: 2.2em,
+        height: 1.1em,
+        fill: if hl == "g" { diag.highlight } else if hl == "l" { diag.fill } else { ox.bg },
+        stroke: if hl == "g" { diag.stroke.thickness + ox.accent } else if hl == "l" { diag.stroke } else { 0.5pt + ox.rule.darken(20%) },
+      )
+      let e(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
+      let on = (stroke: diag.stroke.thickness + ox.accent)
+      let lin = (stroke: diag.stroke)
+
+      // Function body.
+      blk((1, 0), <f0>)
+      blk((0, 1), <f1>)
+      blk((2, 1), <f2>)
+      blk((0, 2), <f3>)
+      blk((2, 2), <f4>)
+      blk((1, 3), <f5>)
+      e(<f0>, <f1>)
+      e(<f0>, <f2>)
+      e(<f1>, <f3>)
+      e(<f2>, <f4>)
+      e(<f3>, <f5>)
+      e(<f4>, <f5>)
+
+      // Linear gadget.
+      blk((0, 4), <l0>, hl: "l")
+      blk((0, 5), <l1>, hl: "l")
+      e(<f5>, <l0>)
+      e(<l0>, <l1>, ..lin)
+
+      // Converging gadget: branch, two arms, join.
+      blk((2, 4), <g0>, hl: "g")
+      blk((1.5, 5), <g1>, hl: "g")
+      blk((2.5, 5), <g2>, hl: "g")
+      blk((2, 6), <g3>, hl: "g", body: $union.sq$)
+      e(<f5>, <g0>)
+      e(<g0>, <g1>, ..on, label: text(size: 10pt, fill: ox.accent)[$sigma_1$], label-side: right)
+      e(<g0>, <g2>, ..on, label: text(size: 10pt, fill: ox.accent)[$sigma_2$], label-side: left)
+      e(<g1>, <g3>, ..on)
+      e(<g2>, <g3>, ..on)
+
+      fletcher.node(enclose: (<l0>, <l1>), stroke: (paint: ox.header, thickness: .6pt, dash: "dashed"), fill: none, inset: .45em)
+      fletcher.node(enclose: (<g0>, <g1>, <g2>, <g3>), stroke: diag.group, fill: none, inset: .45em)
+
+      // Exits: one effect summary each.
+      fletcher.node((0, 6), text(size: 12pt, fill: ox.header)[$Phi_"lin"$], name: <pl>, stroke: none, fill: none)
+      fletcher.node((2, 7), text(size: 12pt, fill: ox.accent)[$Phi$], name: <pg>, stroke: none, fill: none)
+      e(<l1>, <pl>, ..lin)
+      e(<g3>, <pg>, ..on)
+    },
+  )
+  #align(center + horizon, stack(
+    spacing: .9em,
+    cfg,
+    diag-label[The analysis finds #text(fill: ox.header)[linear] runs #emph[and]\ #text(fill: ox.accent)[reconverging] branches, joining their states ($union.sq$)],
+  ))
 ]
 
 // Hasse diagram of a flat join-semilattice: ⊤ over a row of incomparable elements.
@@ -144,7 +287,7 @@
       let (body, caption) = elems.at(k)
       k += 1
       let stroke = if k - 1 in hl { diag.group } else { 0.6pt + ox.header.lighten(45%) }
-      line((x, by + bh / 2), (width / 2, ty - 0.42), stroke: stroke)
+      line((x, by + bh / 2), (width / 2, ty), stroke: stroke)
       let bw = dx - 0.3
       rect(
         (x - bw / 2, by - bh / 2),
@@ -161,34 +304,91 @@
   },
 )
 
-#cols-slide(title: [Location lattice], columns: (1fr, 1.7fr))[
-  - #stress[Where] can control be?
-  - A flat lattice: distinct locations join to $top$
-  - Gadget exits must be #stress[Indirect] or #stress[Computed]: a controllable branch
-    - `ret` on x64 #sym.arrow $"Computed"(mono("RIP"), "Offset"(mono("rsp"), 0))$
-  - Paths merge only at #emph[matching] locations
-    - Two distinct symbolic exits stay separate #sym.arrow #stress[guard gadgets]
+#cols-slide(title: [SpIL: the language of effects], columns: (1.2fr, 1fr))[
+  - #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code operations
+    - Same semantics as our P-Code #sym.arrow SMT encoding
+  - Leaves, over the gadget's #emph[entry] state
+    - $"Entry"(n)$: varnode $n$ on entry
+    - $"Offset"(mono("rsp"), k_n)$: stack data of width $n$ at $mono("rsp") + k$
+    - Constants; $"Bind"_i$, solved by SMT
+  - Locations $ell$: $"Direct"(n)$ or $"Indirect"(v)$
+
+][
+  #set text(size: 16pt)
+  #align(center + horizon, stack(
+    spacing: 1em,
+    scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
+    $
+      Phi = {
+        & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
+        & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
+      }
+    $,
+    diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
+  ))
+]
+
+#cols-slide(title: [Location lattice], columns: (1fr, 1.4fr))[
+  - #stress[Where] is control?
+  - Three kinds of location
+    - #stress[Const]: a concrete address inside the gadget
+    - #stress[Indirect]$(n)$: a branch through varnode $n$
+    - #stress[Computed]$(n, v)$: the same, with known SpIL target $v$
+  - Flat: distinct locations join to $top$
 ][
   #align(center + horizon, flat-lattice(
     (
       ([`0x401a2c`], [Const]),
-      ([`0x401a30`], [Const]),
-      ([`[RIP]`], [Indirect]),
-      ([`[rsp]`], [Computed]),
-      ([`[rsp+8]`], [Computed]),
+      ([`RIP`], [Indirect]),
+      ([$"Offset"(mono("rsp"), 0)$], [Computed]),
+      ([$"Offset"(mono("rsp"), 8)$], [Computed]),
     ),
-    gap: 2,
-    hl: (3,),
+    width: 16,
+    hl: (2,),
   ))
   #align(center, diag-label[
-    $"Computed"(n, v)$ refines $"Indirect"(n)$ with its target $v$ \
-    but the two are incomparable: they join to $top$
+    Computed locations shown by their target $v$. \
+    $"Computed"(n, v)$ refines $"Indirect"(n)$, but they still join to $top$
   ])
+]
+
+#todo[replace some of this discussion with a single slide that shows first how a normal gadget works; small cfg showing the location and value states of a simple gadget and how it merges at the exit. Can have the legitimage guard case from the following slides as a second example maybe]
+
+#cols-slide(title: [Gadget exits], columns: (1fr, 1.2fr))[
+  - Exits must be #stress[controllable]: Indirect or Computed
+    - x64 `ret` #sym.arrow \ $"Computed"(mono("RIP"), "Offset"(mono("rsp"), k))$
+  - Paths merge only at #emph[matching] locations
+    - Distinct exits stay separate: one $Phi$ each
+  - Two exits #sym.arrow a #stress[guard gadget], the basis of guarded chains
+][
+  #align(center + horizon, stack(
+    spacing: 1.2em,
+    scale(130%, reflow: true, diag-gadget(
+      [`test rcx, rcx`],
+      [`jz L`],
+      ([`jmp rax`], diag.highlight),
+      [`L: ret`],
+    )),
+    {
+      set text(size: 14pt)
+      table(
+        columns: 2,
+        stroke: none,
+        align: (left, left),
+        inset: (x: .6em, y: .3em),
+        table.header(diag-label[path], diag-label[exit location]),
+        table.hline(stroke: 0.5pt + ox.rule),
+        [$mono("rcx") = 0$], $"Computed"(mono("RIP"), "Offset"(mono("rsp"), 0))$,
+        [$mono("rcx") != 0$], $"Computed"(mono("RIP"), "Entry"(mono("rax")))$,
+      )
+    },
+    diag-label[Exits differ, so no join: two effect sets $Phi_1, Phi_2$],
+  ))
 ]
 
 #cols-slide(title: [Value lattice], columns: (1fr, 1.7fr))[
   - #stress[What] does each varnode hold?
-  - Elements are SpIL terms over the #emph[entry] state
+  - Elements are SpIL terms
   - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
     - A write on only one path is also $top$
   - Joins lose precision, never soundness
@@ -214,30 +414,13 @@
         inset: (x: .6em, y: .3em),
         table.header([], diag-label[path A], diag-label[path B], diag-label[join]),
         table.hline(stroke: 0.5pt + ox.rule),
-        `rdi`, `[rsp]`, `[rsp]`, text(fill: ox.success)[`[rsp]`],
+        `rdi`, $"Offset"(mono("rsp"), 0)$, $"Offset"(mono("rsp"), 0)$, text(fill: ox.success)[$"Offset"(mono("rsp"), 0)$],
         `rdx`, $"Entry"(mono("rdx"))$, $1$, text(fill: ox.danger)[$top$],
         `rsp`, $"Entry"(mono("rsp")) + 16$, $"Entry"(mono("rsp")) + 16$, text(fill: ox.success)[$"Entry"(mono("rsp")) + 16$],
       )
     },
     diag-label[the multi-path gadget from later: `jz` skips `mov rdx, 1`],
   ))
-]
-
-#cols-slide(title: [SpIL: Simulac-ROP P-Code IL], columns: (1fr, 1fr))[
-  - Bitvector-valued #stress[ASTs] whose internal nodes are P-Code operations
-  - Leaves: $"Entry"(n)$, constants, $"Bind"_i$ (existentials solved by SMT)
-  - Locations: $"Direct"(n)$ or $"Indirect"(v)$
-    - Indirect accesses alias only if pointers are syntactically equal
-  - Same operation semantics as the P-Code #sym.arrow SMT encoding
-][
-  #set text(size: 16pt)
-  #align(center, scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])))
-  $
-    Phi = {
-      & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
-      & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
-    }
-  $
 ]
 
 #cols-slide(title: [One language, two roles])[

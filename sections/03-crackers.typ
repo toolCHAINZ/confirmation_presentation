@@ -170,10 +170,74 @@
     - Support for #stress[30+ ISAs] bundled in Ghidra
   - A natural fit: we need to analyze and disassemble
     gadgets anyway
-  #todo[mention that we do the forward method of gadget finding and have the diagram we had earlier, this can be on another slide. SHould also explicitly mention that we just read pcode in a straight line until a branch or the max length]
 ][
   #set align(center)
   #image("../figures/ghidra.svg")
+]
+
+#cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
+  - #stress[Forward] discovery: decode from #emph[every] byte offset
+    - Not the classic "find `ret`s, look backward"
+  - Lift each start to P-Code and read it in a #stress[straight line]
+    - Stop at the first branch, or at the max length
+  - Linear, single-block gadgets only
+    - Undecodable starts are dropped
+][
+  // Same bytes as the discovery figure in the Gadgets slide (02-goals).
+  #let bytes = ("48", "89", "c7", "5f", "c3", "0f", "1f", "41", "5e", "c3")
+  #let decoded = (
+    [`mov rdi, rax; pop rdi; ret`],
+    [`mov edi, eax; pop rdi; ret`],
+    none,
+    [`pop rdi; ret`],
+    [`ret`],
+    [`nop [rcx+0x5e]; ret`],
+    none,
+    [`pop r14; ret`],
+    [`pop rsi; ret`],
+    [`ret`],
+  )
+  #let cell = 0.95
+  #let strip = cetz.canvas(length: 1cm, {
+    import cetz.draw: *
+    for (i, b) in bytes.enumerate() {
+      rect(
+        (i * cell, 0),
+        ((i + 1) * cell, cell),
+        fill: if b == "c3" { diag.highlight } else { diag.fill },
+        stroke: 0.5pt + ox.rule,
+      )
+      content(((i + 0.5) * cell, cell / 2), text(
+        size: 12pt,
+        font: mono-font,
+        b,
+      ))
+      content(((i + 0.5) * cell, -0.35), diag-label(text(size: 10pt)[#i]))
+      // Every offset is a start; each reads forward to the next branch.
+      let x = (i + 0.5) * cell
+      line((x, cell + 0.8), (x, cell + 0.08), stroke: diag.stroke, mark: diag.mark)
+    }
+  })
+  #set text(size: 13pt)
+  #align(center + horizon, stack(
+    spacing: 1.5em,
+    strip,
+    table(
+      columns: (auto, auto),
+      stroke: none,
+      inset: (x: .5em, y: .48em),
+      align: (right, left),
+      table.header(diag-label[start], diag-label[straight-line P-Code up to the branch]),
+      table.hline(stroke: 0.5pt + ox.rule),
+      ..decoded
+        .enumerate()
+        .map(((i, g)) => (
+          diag-label[#i],
+          if g == none { text(fill: ox.danger)[invalid: dropped] } else { g },
+        ))
+        .flatten(),
+    ),
+  ))
 ]
 
 #cols-slide(title: "Specification Form", columns: (2fr, 1fr))[
@@ -271,6 +335,8 @@
     width: 100%,
   )
 ]
+
+#todo[need a slide here using the dissertation's chain model diagram explaining how we tie the reference program to the candidate. May need multiple examples, would probably be nice to have an example (e.g. ref program writes eax and ebx and then we have a gadget that pops both)]
 
 #slide(title: "Evaluation")[
   - Needed a way to evaluate our method against others

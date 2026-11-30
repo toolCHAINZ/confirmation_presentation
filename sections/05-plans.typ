@@ -117,8 +117,8 @@
 ]
 
 #slide(title: [Submission timeline])[
-  // All dates provisional.
-  #todo[check dates]
+  // All dates provisional. WOOT ’27 cycle 1: due 17 Dec 2026 (AoE), notification Feb 2027.
+  #todo[thesis.tex says Hilary 2027 but this shows Sep 2027]
   #align(center + horizon, box(width: 92%, gantt(
     start: (2026, 12),
     end: (2027, 12),
@@ -127,7 +127,7 @@
     gt-task((2027, 1), (2027, 4), color: ox.ongoing)[Experiments],
     gt-group[Publication],
     gt-milestone((2026, 12))[`simulacrop` → WOOT ’27],
-    gt-milestone((2027, 3))[WOOT notification],
+    gt-milestone((2027, 2))[WOOT notification],
     gt-group[Thesis],
     gt-task((2026, 12), (2027, 1), color: ox.paper1)[Ch. 5 (from `crackers`)],
     gt-task((2027, 1), (2027, 3), color: ox.paper2)[Ch. 6--7],
