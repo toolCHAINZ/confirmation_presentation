@@ -317,7 +317,7 @@
   - Zeng @zeng2026ropbot, 2026
   - Current state-of-the-art
 ][
-  #rating(none, spec: 3.5, flex: 4, scale: 4, size: 5cm)
+  #rating(none, spec: 3, flex: 4, scale: 4.2, size: 5cm)
 ]
 
 #title-slide[Design Goals]

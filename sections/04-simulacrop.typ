@@ -15,34 +15,66 @@
 ][
   // Same scores as the Ropbot slide in 02-goals.
   #align(center + horizon, rating(none, spec: 3, flex: 4, scale: 4.2, size: 5cm))
-  #todo[reconcile values iwth other diagram. don't want spec too high, since it's not]
 ]
 
-#cols-slide(title: "Background: Ropbot Scalability")[
-  #todo[split to two slides so we can squeeze a patch diagram in here; don't use the one from the dissertation/paper, instead draw one in typst so that it's clearly different from the SpIL ones later]
- - Gadgets are required to increment the stack pointer by a fixed amount
- - The RAM between $"sp"_"initial"$ and $"sp"_"final"$ is a gadget's #stress[Patch].
- - A gadget must derive its branch destination from its Patch
- - A gadget must only make stack-relative accesses #stress[inside] its patch
- - Such a gadget is a #stress[ROP Block]
-
+#cols-slide(title: "Background: Ropbot Patches", columns: (1fr, 1.2fr))[
+  - Gadgets are required to increment the stack pointer by a fixed amount
+  - The RAM between $"sp"_"initial"$ and $"sp"_"final"$ is a gadget's #stress[Patch]
+  - A gadget must derive its branch destination from its Patch
+  - A gadget must only make stack-relative accesses #stress[inside] its patch
+  - Such a gadget is a #stress[ROP Block]
 ][
-  #framed(title: [Patch])[
-    Local state for a gadget, contained within the delta of the stack pointer it imposes
-  ]
-    #framed(title: [ROPBlock])[
-    A gadget, or sequence of gadgets, which has a Patch
-  ]
+  #align(center + horizon, stack(
+    spacing: 1em,
+    // Abstract Ropbot patch for `pop rax; ret`: a register value and the branch
+    // destination at fixed offsets from sp; the next patch starts at sp + 16.
+    cetz.canvas(length: 1.55cm, {
+      import cetz.draw: *
+      let (w, h) = (3.2, 1)
+      let cell(i, body, fill: diag.fill, stroke: diag.stroke) = {
+        rect((0, -i * h), (w, -(i + 1) * h), fill: fill, stroke: stroke, radius: diag.radius)
+        content((w / 2, -(i + .5) * h), text(size: 15pt, body))
+      }
+      cell(0)[value for `rax`]
+      cell(1, fill: diag.highlight, stroke: diag.stroke.thickness + ox.accent)[next PC]
+      cell(2, fill: none, stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"), text(fill: diag.label)[next patch …])
+
+      // Offsets from sp.
+      for (i, lbl) in ((0, $"sp"$), (1, $"sp" + 8$), (2, $"sp" + 16$)) {
+        content((-.2, -i * h), anchor: "east", text(size: 14pt, fill: diag.label, lbl))
+      }
+
+      // Patch extent.
+      let bx = -2.25
+      line((bx + .12, 0), (bx, 0), (bx, -2 * h), (bx + .12, -2 * h), stroke: diag.group)
+      content((bx - .15, -h), anchor: "east", text(size: 15pt, fill: diag.group-label)[patch])
+
+      // The gadget, reading each cell.
+      let gx = w + 1.2
+      rect((gx, -.1), (gx + 2, -2 * h + .1), ..diag-rect)
+      for (i, ins) in ((0, `pop rax`), (1, `ret`)) {
+        content((gx + .3, -(i + .5) * h), anchor: "west", text(size: 15pt, ins))
+        line((gx, -(i + .5) * h), (w + .08, -(i + .5) * h), stroke: diag.stroke, mark: diag.mark)
+      }
+    }),
+    diag-label[A ROP Block's patch: a register value and the branch\ destination at fixed offsets from the stack pointer],
+  ))
 ]
+
 #cols-slide(title: "Background: Ropbot Scalability")[
   - Patches provide several convenient properties:
     - They maintain control-flow by construction
     - They admit local reasoning
       - Patches are #stress[interchangable].
     - Concatenating two patches in space concatenates their chains in time
+  #v(.6em)
+  #align(center, grayed[$P_g_1 dot P_g_2 => g_1 ; g_2$])
 ][
-  #grayed[
-    $P_g_1 dot P_g_2 => g_1 ; g_2$
+  #framed(title: [Patch])[
+    Local state for a gadget, contained within the delta of the stack pointer it imposes
+  ]
+  #framed(title: [ROPBlock])[
+    A gadget, or sequence of gadgets, which has a Patch
   ]
 ]
 #cols-slide(title: "Background: Ropbot Synthesis")[
@@ -270,7 +302,6 @@
 
 #cols-slide(title: [SpIL: an IL for Gadget Semantics], columns: (1.2fr, 1fr))[
   - #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code operations
-    - Deliberately unsurprising: close to existing forensic and lifter ILs
   - Describes a gadget's effect on memory via the same semantics as our P-Code #sym.arrow SMT encoding
   - State expressed in terms of $Sigma_0$
     - $"Entry"(n)$: varnode $n$ on entry
@@ -355,7 +386,7 @@
 
 #cols-slide(title: [Value lattice], columns: (1fr, 1fr))[
   - Compound state, part two: #stress[what] does each varnode hold?
-  - Elements are SpIL terms
+  - Elements are SpIL expressions
   - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
     - A write on only one path is also $top$
   - Joins lose precision, never soundness
@@ -508,53 +539,27 @@
   #grayed(text-size: 18pt)[No enforced order or length, unlike a `crackers` reference program]
 ]
 
-#cols-slide(title: [Patches (Ropbot)], columns: (1fr, 1.2fr))[
+#cols-slide(title: [Patches in simulacrop], columns: (1fr, 1fr))[
   #set text(size: 18pt)
-  Recall Ropbot's @zeng2026ropbot Patches
-
-  - Each Gadget (ROP Block) must advance the stack pointer by a fixed amount
-  - Branch destinations and register values tracked via constraints and concretized
+  #stress[Borrowed from Ropbot] @zeng2026ropbot
+  - Each step advances the chain by a fixed $n$: its #stress[patch]
+  - Branch destinations come only from inside the patch
+  #v(.4em)
+  #stress[Changed]
+  - Chain runs on a #stress[virtual PC] (vPC), not required to be the stack pointer
+  - Patches hold #stress[SpIL equality assertions]
+  - Patch rules apply to the #stress[finished chain], not to each gadget
 ][
   #align(center + horizon, stack(
     spacing: 1em,
-    // Abstract Ropbot patch for `pop rax; ret`: a register value and the branch
-    // destination at fixed offsets from vPC; the next patch starts at vPC + 16.
-    cetz.canvas(length: 1.55cm, {
-      import cetz.draw: *
-      let (w, h) = (3.2, 1)
-      let cell(i, body, fill: diag.fill, stroke: diag.stroke) = {
-        rect((0, -i * h), (w, -(i + 1) * h), fill: fill, stroke: stroke, radius: diag.radius)
-        content((w / 2, -(i + .5) * h), text(size: 15pt, body))
-      }
-      cell(0)[value for `rax`]
-      cell(1, fill: diag.highlight, stroke: diag.stroke.thickness + ox.accent)[next PC]
-      cell(2, fill: none, stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"), text(fill: diag.label)[next patch …])
-
-      // Offsets from vPC.
-      for (i, lbl) in ((0, $"vPC"$), (1, $"vPC" + 8$), (2, $"vPC" + 16$)) {
-        content((-.2, -i * h), anchor: "east", text(size: 14pt, fill: diag.label, lbl))
-      }
-
-      // Patch extent.
-      let bx = -2.25
-      line((bx + .12, 0), (bx, 0), (bx, -2 * h), (bx + .12, -2 * h), stroke: diag.group)
-      content((bx - .15, -h), anchor: "east", text(size: 15pt, fill: diag.group-label)[patch])
-
-      // The gadget, reading each cell.
-      let gx = w + 1.2
-      rect((gx, -.1), (gx + 2, -2 * h + .1), ..diag-rect)
-      for (i, ins) in ((0, `pop rax`), (1, `ret`)) {
-        content((gx + .3, -(i + .5) * h), anchor: "west", text(size: 15pt, ins))
-        line((gx, -(i + .5) * h), (w + .08, -(i + .5) * h), stroke: diag.stroke, mark: diag.mark)
-      }
-    }),
-    diag-label[One gadget's patch: a register value and the branch\ destination at fixed offsets from vPC],
+    image("../figures/basic-constraints.pdf", width: 100%),
+    diag-label[A simulacrop patch: constraints at fixed offsets from vPC,\ including where the next PC is read from],
   ))
 ]
 
-#cols-slide(title: [Patches (simulacrop)], columns: (1fr, 1fr))[
+#cols-slide(title: [Patch encoding], columns: (1fr, 1fr))[
   #set text(size: 18pt)
-  - #stress[Patches encode the fulfillment SpIL goals by gadgets' SpIL effects]
+  - #stress[A patch records how gadgets' SpIL effects fulfil SpIL goals]
   - Patch $p = (n, a, C, d)$: size, first gadget, constraints, destination as SpIL value
   - $C$: equalities over SpIL values rooted in patch bytes
     - Constraints generated during search
@@ -564,7 +569,7 @@
   #align(center + horizon, image("../figures/patch-encoding.pdf", height: 100%))
 ]
 
-#cols-slide(title: [Matching an effect against a goal], columns: (1fr, 1fr))[
+#cols-slide(title: [Matching an effect against a goal], columns: (1.6fr, 1fr))[
   - $"match"(Phi, G)$: the #stress[residual] goals $G'$ that must hold #emph[before] the gadget runs
     - A weakest precondition, computed over SpIL
   - Per goal $ell := v$:
@@ -628,7 +633,7 @@
     table.hline(stroke: 0.6pt + ox.rule),
     [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets], [Branching gadgets are expensive],
     [An #stress[algebra over SpIL]: matching effects against goals], [Register-only specs; no indirect side-effects],
-    [A #stress[backwards precondition search] over that algebra], [Richer specs at Ropbot's scale],
+    [A backwards #stress[precondition search] over that algebra], [Richer specs at Ropbot's scale],
     [Practical synthesis of #stress[guarded] specifications], [Specs no tool can express],
   )
 ][
@@ -636,7 +641,6 @@
     #align(left)[
       Built on known techniques:
       - The CPA framework @beyer2007cpa
-      - SpIL, a conventional IL
       - Ropbot's patches @zeng2026ropbot
     ]
   ]
@@ -673,7 +677,7 @@
       [Specs other tools support],
       part,
       yes,
-      note: [(`crackers`: fixed linear order)],
+      note: [(`crackers`: no function-call chaining)],
     ),
     ..row([Specs no other tool supports], no, yes, note: [(guarded chains)]),
     ..goal[2. Greater Synthesis Flexibility],
