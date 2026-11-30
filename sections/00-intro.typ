@@ -3,9 +3,9 @@
 #import "@preview/cetz:0.3.4" as cetz
 
 #focus-slide()[Thank you! #speaker-note(time: 0.1, check: true)[
-  - Thank the assessors for reading the report and for their time.
-  - This slide sits second in the deck. If it's meant as the closing slide, move it after Submission timeline.
-]]
+    - Thank the assessors for reading the report and for their time.
+    - This slide sits second in the deck. If it's meant as the closing slide, move it after Submission timeline.
+  ]]
 
 // One small figure per point, drawn in the deck's diagram style.
 #let about-years = cetz.canvas(length: 1cm, {
@@ -34,8 +34,18 @@
 
 #let about-venn = cetz.canvas(length: 1.15cm, {
   import cetz.draw: *
-  circle((0, 0), radius: 1.3, fill: ox.header.transparentize(85%), stroke: diag.stroke)
-  circle((1.5, 0), radius: 1.3, fill: ox.accent.transparentize(80%), stroke: diag.stroke)
+  circle(
+    (0, 0),
+    radius: 1.3,
+    fill: ox.header.transparentize(85%),
+    stroke: diag.stroke,
+  )
+  circle(
+    (1.5, 0),
+    radius: 1.3,
+    fill: ox.accent.transparentize(80%),
+    stroke: diag.stroke,
+  )
   content((-0.55, 0), text(size: 10pt)[Formal\ methods])
   content((2.05, 0), text(size: 10pt)[Security])
 })
@@ -46,7 +56,10 @@
     - Before that I worked in industry on binary reverse engineering and vulnerability analysis: hence the bytes.
     - I came here to learn formal methods for security, drawn by Tom's research and his former students.
   ]
-  #let fig(body) = block(height: 3cm, width: 100%, align(center + horizon, body))
+  #let fig(body) = block(height: 3cm, width: 100%, align(
+    center + horizon,
+    body,
+  ))
   #align(center + horizon, grid(
     columns: (1fr, 1fr, 1fr),
     column-gutter: 1.5em,

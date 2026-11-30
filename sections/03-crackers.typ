@@ -3,8 +3,8 @@
 #import "@preview/cetz:0.3.4" as cetz
 
 #title-slide[`crackers`: Conflict-driven Synthesis #speaker-note(time: 0.1)[
-  - Paper 1: conflict-driven synthesis.
-]]
+    - Paper 1: conflict-driven synthesis.
+  ]]
 
 #cols-slide(title: "Approach")[
   #speaker-note(time: 0.5)[
@@ -180,8 +180,8 @@
 ]
 
 #focus-slide[Describing Gadgets #speaker-note(time: 0.1)[
-  - First, how `crackers` represents gadgets.
-]]
+    - First, how `crackers` represents gadgets.
+  ]]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (2fr, 1fr))[
   #speaker-note(time: 0.25)[
@@ -273,7 +273,12 @@
       content(((i + 0.5) * cell, -0.35), diag-label(text(size: 10pt)[#i]))
       // Every offset is a start; each reads forward to the next branch.
       let x = (i + 0.5) * cell
-      line((x, cell + 0.8), (x, cell + 0.08), stroke: diag.stroke, mark: diag.mark)
+      line(
+        (x, cell + 0.8),
+        (x, cell + 0.08),
+        stroke: diag.stroke,
+        mark: diag.mark,
+      )
     }
   })
   #set text(size: 13pt)
@@ -285,7 +290,9 @@
       stroke: none,
       inset: (x: .5em, y: .48em),
       align: (right, left),
-      table.header(diag-label[start], diag-label[straight-line P-Code up to the branch]),
+      table.header(
+        diag-label[start], diag-label[straight-line P-Code up to the branch]
+      ),
       table.hline(stroke: 0.5pt + ox.rule),
       ..decoded
         .enumerate()
@@ -299,8 +306,8 @@
 ]
 
 #focus-slide[Synthesising Chains #speaker-note(time: 0.1)[
-  - Now the synthesis itself.
-]]
+    - Now the synthesis itself.
+  ]]
 
 #cols-slide(title: "Specification Form", columns: (2fr, 1fr))[
   #speaker-note(time: 0.25)[
@@ -427,13 +434,17 @@
     [$Sigma^k_"out" ≐ Sigma^(k+1)_"in"$: run in sequence],
     famtag(fam.semantics)[semantics],
     [outputs of $s_k$: $Sigma^k_"out"$ agrees with $Theta^k_"out"$],
+
     famtag(fam.branch)[branch],
     [$"next"(g_k) = "addr"(g_(k+1))$],
     famtag(fam.spec)[pre / post],
     [the specification, on $Sigma^1_"in"$ and $Sigma_top$],
   ))
   #v(.2em)
-  #align(center, diag-label[Reference inputs are free: only a step's #emph[outputs] constrain its gadget])
+  #align(
+    center,
+    diag-label[Reference inputs are free: only a step's #emph[outputs] constrain its gadget],
+  )
 ]
 
 // One step of the running example, and a gadget covering it.
@@ -450,11 +461,18 @@
       fill: diag.label,
       off,
     ))
-    content((w + 0.2, y + h / 2), anchor: "west", text(size: 13pt, fill: c, why))
+    content((w + 0.2, y + h / 2), anchor: "west", text(
+      size: 13pt,
+      fill: c,
+      why,
+    ))
   }
 })
 
-#cols-slide(title: [Chain model: a satisfiable candidate], columns: (1.15fr, 1fr))[
+#cols-slide(title: [Chain model: a satisfiable candidate], columns: (
+  1.15fr,
+  1fr,
+))[
   #speaker-note(time: 0.25)[
     - A step that sets `RAX` = 0x3b and `RSI` = 0, against the gadget `pop rax; pop rsi; ret`.
     - The gadget reads all three values from memory at `rsp`, so the solver just picks those bytes.
@@ -466,9 +484,16 @@
     columns: (1fr, 1fr),
     column-gutter: 1em,
     [#stress[Step $s_1$] #muted[(reference)] \
-      #scale(125%, reflow: true, origin: left, diag-gadget([`RAX = COPY 0x3b:8`], [`RSI = COPY 0x0:8`]))],
+      #scale(125%, reflow: true, origin: left, diag-gadget(
+        [`RAX = COPY 0x3b:8`],
+        [`RSI = COPY 0x0:8`],
+      ))],
     [#stress[Gadget $g_1$] #muted[(candidate)] \
-      #scale(125%, reflow: true, origin: left, diag-gadget([`pop rax`], [`pop rsi`], [`ret`]))],
+      #scale(125%, reflow: true, origin: left, diag-gadget(
+        [`pop rax`],
+        [`pop rsi`],
+        [`ret`],
+      ))],
   )
   #v(.4em)
   - Both P-Code ops in one step: outputs `RAX`, `RSI`
@@ -501,9 +526,16 @@
     columns: (1fr, 1fr),
     column-gutter: 1em,
     [#stress[Step $s_1$] #muted[(reference)] \
-      #scale(125%, reflow: true, origin: left, diag-gadget([`RAX = COPY 0x3b:8`], [`RSI = COPY 0x0:8`]))],
+      #scale(125%, reflow: true, origin: left, diag-gadget(
+        [`RAX = COPY 0x3b:8`],
+        [`RSI = COPY 0x0:8`],
+      ))],
     [#stress[Gadget $g'_1$] #muted[(candidate)] \
-      #scale(125%, reflow: true, origin: left, diag-gadget([`pop rax`], ([`mov rsi, rdi`], diag.highlight), [`ret`]))],
+      #scale(125%, reflow: true, origin: left, diag-gadget(
+        [`pop rax`],
+        ([`mov rsi, rdi`], diag.highlight),
+        [`ret`],
+      ))],
   )
   #v(.4em)
   - #famtag(fam.spec)[pre]: $Sigma^1_"in" [mono("rdi")] = mono("0x1000")$ #muted[(for example)]
@@ -522,7 +554,8 @@
       table.header(diag-label[tracked assertion], diag-label[in core]),
       table.hline(stroke: 0.5pt + ox.rule),
       famtag(fam.spec)[pre], text(fill: ox.danger)[#sym.checkmark],
-      famtag(fam.semantics)[semantics $(s_1, g'_1)$], text(fill: ox.danger)[#sym.checkmark],
+      famtag(fam.semantics)[semantics $(s_1, g'_1)$],
+      text(fill: ox.danger)[#sym.checkmark],
       famtag(fam.branch)[branch $(g'_1)$], muted[--],
       famtag(fam.consistency)[consistency], muted[--],
     ),
@@ -533,8 +566,8 @@
 ]
 
 #focus-slide[Evaluation #speaker-note(time: 0.1)[
-  - How we evaluated `crackers`.
-]]
+    - How we evaluated `crackers`.
+  ]]
 
 #slide(title: "Why a new benchmark?")[
   #speaker-note(time: 0.25)[
@@ -590,10 +623,13 @@
     inset: (x: .5em, y: .45em),
     table.header(stress[Contribution], stress[Addresses]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [A #stress[P-Code SMT encoding]], [No existing encoding; allows `crackers` to target
-    multiple architectures],
-    [#stress[Conflict-driven synthesis]: SAT selects, SMT checks, UNSAT cores prune], [SGC's single formula scales poorly],
-    [A #stress[large CR benchmark] (\~1000 binaries)], [Prior evaluations on small fixed sets],
+    [A #stress[P-Code SMT encoding]],
+    [No existing encoding; allows `crackers` to target
+      multiple architectures],
+    [#stress[Conflict-driven synthesis]: SAT selects, SMT checks, UNSAT cores prune],
+    [SGC's single formula scales poorly],
+    [A #stress[large CR benchmark] (\~1000 binaries)],
+    [Prior evaluations on small fixed sets],
   )
 ][
   #grayed(text-size: 16pt)[
@@ -615,7 +651,7 @@
     - Difficult to fairly evaluate against tools that by construction uphold these constraints (e.g. `angrop` and `exrop`)
   - `crackers` improves performance over SMT-based before/after synthesis, but has several issues
     - Does not admit more complex gadgets
-    - Does not admit more complex specifications 
-    - Imposes arbitrary order on chain operations 
-    - Allows larger gadget library, but still requires downsampling 
+    - Does not admit more complex specifications
+    - Imposes arbitrary order on chain operations
+    - Allows larger gadget library, but still requires downsampling
 ]

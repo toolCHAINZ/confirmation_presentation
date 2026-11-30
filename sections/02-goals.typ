@@ -7,8 +7,8 @@
 #import "../ratings.typ": *
 
 #title-slide[Automated CR Synthesis #speaker-note(time: 0.1)[
-  - Now the problem this thesis is about.
-]]
+    - Now the problem this thesis is about.
+  ]]
 
 #blank-slide()[
   #speaker-note(time: 0.25, title: [The question])[
@@ -19,8 +19,8 @@
 ]
 
 #focus-slide[A wide design space #speaker-note(time: 0.1)[
-  - Three questions shape every synthesiser: what the spec looks like, what counts as a gadget, and how you search.
-]]
+    - Three questions shape every synthesiser: what the spec looks like, what counts as a gadget, and how you search.
+  ]]
 
 #cols-slide(title: "Specifications")[
   #speaker-note(time: 0.5)[
@@ -271,8 +271,8 @@
 ]
 
 #focus-slide[Existing Approaches\ (a sample) #speaker-note(time: 0.1)[
-  - A sample of existing approaches, each rated on expressive power, flexibility and scalability.
-]]
+    - A sample of existing approaches, each rated on expressive power, flexibility and scalability.
+  ]]
 
 #cols-slide(title: "The Old-Fashioned Way", footer: rating-notes(
   spec: "Anything the expert can express",
@@ -374,8 +374,8 @@
 ]
 
 #title-slide[Design Goals #speaker-note(time: 0.1)[
-  - What I set out to do better.
-]]
+    - What I set out to do better.
+  ]]
 
 #blank-slide[
   #speaker-note(time: 1, title: [Design goals])[

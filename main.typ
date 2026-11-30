@@ -6,10 +6,10 @@
 
 #front-slide(
   title: [Automated Synthesis of Code-Reuse Attacks #speaker-note(time: 0.25)[
-    - Thank everyone for coming. I'm Mark, at Balliol, supervised by Tom Melham.
-    - The title is the thesis title: automated synthesis of code-reuse attacks, building up to branching-time (guarded) specifications.
-    - Plan: background on code reuse, the research goals, the two algorithms (`crackers`, then `simulacrop`), then the plan to submit.
-  ]],
+      - Thank everyone for coming. I'm Mark, at Balliol, supervised by Tom Melham.
+      - The title is the thesis title: automated synthesis of code-reuse attacks, building up to branching-time (guarded) specifications.
+      - Plan: background on code reuse, the research goals, the two algorithms (`crackers`, then `simulacrop`), then the plan to submit.
+    ]],
   subtitle: [from Branching-Time Specifications],
   authors: [Mark DenHoed],
   info: [Balliol College · Supervisor: Prof. Tom Melham],

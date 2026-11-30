@@ -84,19 +84,19 @@
 
 /// Invisible per-page marker; the theme's slide functions emit one per page.
 #let slide-marker(title, kind: "slide") = context [#metadata((
-    slide: _logical(),
-    title: if title == none { none } else { _plain(title) },
-    kind: kind,
-  )) <ox-slide>]
+  slide: _logical(),
+  title: if title == none { none } else { _plain(title) },
+  kind: kind,
+)) <ox-slide>]
 
 /// A speaker note for the slide it sits in. See the header of this file.
 /// `title` names an untitled slide (blank slides) in notes.pdf.
 #let speaker-note(time: none, check: false, title: none, body) = [#metadata((
-    time: time,
-    check: check,
-    title: if title == none { none } else { _plain(title) },
-    text: to-md(body).trim(),
-  )) <speaker-note>]
+  time: time,
+  check: check,
+  title: if title == none { none } else { _plain(title) },
+  text: to-md(body).trim(),
+)) <speaker-note>]
 
 // ── Collecting notes (call inside `typst eval --in main.typ`) ─────────
 
@@ -130,12 +130,22 @@
     if slides.len() > 0 and slides.at(-1).slide == s {
       slides.at(-1).pages.push(p)
     } else {
-      slides.push((slide: s, title: title, kind: kind, pages: (p,), time: none, check: false, note: none))
+      slides.push((
+        slide: s,
+        title: title,
+        kind: kind,
+        pages: (p,),
+        time: none,
+        check: false,
+        note: none,
+      ))
     }
   }
   // Notes, by the page they landed on. The first note on a slide wins.
   let index = (:)
-  for (i, s) in slides.enumerate() { for p in s.pages { index.insert(str(p), i) } }
+  for (i, s) in slides.enumerate() {
+    for p in s.pages { index.insert(str(p), i) }
+  }
   for n in query(<speaker-note>) {
     let i = index.at(str(n.location().page()))
     if slides.at(i).note == none {

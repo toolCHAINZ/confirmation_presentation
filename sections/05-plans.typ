@@ -2,8 +2,8 @@
 #import "../oxford-colors.typ" as ox
 
 #title-slide[Plans for Submission #speaker-note(time: 0.1)[
-  - What's left, and how it gets submitted.
-]]
+    - What's left, and how it gets submitted.
+  ]]
 
 // ── Remaining work ──────────────────────────────────────────────────────
 
@@ -39,16 +39,20 @@
     columns: (auto, 1fr, auto),
     align: (left + horizon, left + horizon, center + horizon),
     inset: (x: .6em, y: .45em),
-    table.header(
-      stress[Question],
-      stress[Experiment],
-      stress[Status],
-    ),
+    table.header(stress[Question], stress[Experiment], stress[Status]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [RQ1: Expressiveness], [Spec-mechanism comparison table across tools; non-trivial SpIL goals], partial,
-    [RQ2: Performance], [Linear suite vs. ropbot, Arcanist, exrop, `crackers`; CPA ablation], partial,
-    [RQ3: Scale], [Time and success vs. goal-set size and guard nesting depth], todo-st,
-    [RQ4: Guarded chains], [Path-symbolic revalidation; wget CVE-2017-13089 and further real targets], todo-st,
+    [RQ1: Expressiveness],
+    [Spec-mechanism comparison table across tools; non-trivial SpIL goals],
+    partial,
+    [RQ2: Performance],
+    [Linear suite vs. ropbot, Arcanist, exrop, `crackers`; CPA ablation],
+    partial,
+    [RQ3: Scale],
+    [Time and success vs. goal-set size and guard nesting depth],
+    todo-st,
+    [RQ4: Guarded chains],
+    [Path-symbolic revalidation; wget CVE-2017-13089 and further real targets],
+    todo-st,
   ))
 ]
 
@@ -66,9 +70,7 @@
     columns: (auto, auto, 1fr, auto),
     align: (left + horizon,) * 4,
     inset: (x: .6em, y: .55em),
-    table.header(
-      stress[Work], stress[Venue], stress[Status], stress[Thesis],
-    ),
+    table.header(stress[Work], stress[Venue], stress[Status], stress[Thesis]),
     table.hline(stroke: 0.6pt + ox.rule),
     tool(ox.paper1)[crackers],
     [USENIX Security ’25],
@@ -155,7 +157,11 @@
     start: (2026, 12),
     end: (2027, 6),
     gt-group[Research],
-    gt-task((2026, 12), (2026, 12), color: ox.ongoing)[Code changes + experiments],
+    gt-task(
+      (2026, 12),
+      (2026, 12),
+      color: ox.ongoing,
+    )[Code changes + experiments],
     gt-group[Publication],
     gt-milestone((2026, 12))[`simulacrop` → WOOT ’27 (17 Dec)],
     gt-milestone((2027, 2))[WOOT notification],

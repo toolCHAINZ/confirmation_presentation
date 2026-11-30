@@ -20,7 +20,14 @@
   ptr: diag.highlight, // code addresses the attacker wrote
 )
 
-#let stack-compare(addrs, before, after, notes: (), widths: (3.4cm, 4cm), row: 0.66cm) = {
+#let stack-compare(
+  addrs,
+  before,
+  after,
+  notes: (),
+  widths: (3.4cm, 4cm),
+  row: 0.66cm,
+) = {
   // Styled after the patch figures: each column is one rounded strip with
   // thin dividers between cells.
   let edge = 1pt + ox.oxceruleanblue
@@ -31,26 +38,35 @@
     stroke: edge,
     radius: 4pt,
     clip: true,
-    stack(dir: btt, ..segs.enumerate().map(((i, s)) => block(
-      width: 100%,
-      height: s.span * row,
-      fill: s.at("fill", default: diag.fill),
-      stroke: if i > 0 { (bottom: divider) } else { none },
-      inset: (x: .6em),
-      align(center + horizon, cell-text(s.body)),
-    ))),
+    stack(dir: btt, ..segs
+      .enumerate()
+      .map(((i, s)) => block(
+        width: 100%,
+        height: s.span * row,
+        fill: s.at("fill", default: diag.fill),
+        stroke: if i > 0 { (bottom: divider) } else { none },
+        inset: (x: .6em),
+        align(center + horizon, cell-text(s.body)),
+      ))),
   )
   let rows(segs) = segs.map(((body, fill)) => (span: 1, body: body, fill: fill))
   let addr-col = stack(dir: btt, ..addrs.map(a => block(
     height: row,
-    align(right + horizon, text(size: 10pt, fill: diag.label, font: mono-font, a)),
+    align(right + horizon, text(
+      size: 10pt,
+      fill: diag.label,
+      font: mono-font,
+      a,
+    )),
   )))
   let note-col = stack(dir: btt, ..notes.map(s => block(
     height: s.span * row,
     inset: (y: .2em),
     block(
       height: 100%,
-      stroke: if s.at("bar", default: true) { (left: 1.2pt + diag.ink) } else { none },
+      stroke: if s.at("bar", default: true) { (left: 1.2pt + diag.ink) } else {
+        none
+      },
       inset: (left: .6em),
       align(left + horizon, cell-text(s.body)),
     ),
@@ -60,25 +76,43 @@
     column-gutter: (.4em, 1.2em, .5em),
     row-gutter: .45em,
     align: (right + bottom, center + bottom, center + bottom, left),
-    cell-text(muted[addr #sym.arrow.t]), cell-text(strong[Before]), cell-text(strong[After]), [],
+    cell-text(muted[addr #sym.arrow.t]),
+    cell-text(strong[Before]),
+    cell-text(strong[After]),
+    [],
     // Strips carry a 1pt outline; nudge the labels so rows line up with cells.
-    pad(top: 1pt, addr-col), strip(before), strip(rows(after)), pad(top: 1pt, note-col),
+    pad(top: 1pt, addr-col),
+    strip(before),
+    strip(rows(after)),
+    pad(top: 1pt, note-col),
   )
 }
 
 // Colour key for the stack views.
 #let stack-key(..pairs) = {
-  let swatch(fill) = box(width: .9em, height: .9em, fill: fill, stroke: 0.6pt + ox.oxceruleanblue, radius: 2pt, baseline: .1em)
-  diag-label(pairs.pos().map(((fill, body)) => [#swatch(fill) #body]).join(h(1.5em)))
+  let swatch(fill) = box(
+    width: .9em,
+    height: .9em,
+    fill: fill,
+    stroke: 0.6pt + ox.oxceruleanblue,
+    radius: 2pt,
+    baseline: .1em,
+  )
+  diag-label(
+    pairs.pos().map(((fill, body)) => [#swatch(fill) #body]).join(h(1.5em)),
+  )
 }
 
 #let hex(body) = text(font: mono-font, body)
 
 #title-slide[Code-Reuse Attacks #speaker-note(time: 0.1)[
-  - Background for anyone outside security. If the assessors know ROP well, move quickly through this section.
-]]
+    - Background for anyone outside security. If the assessors know ROP well, move quickly through this section.
+  ]]
 
-#stack-slide(title: [Stack frames and control data], "../figures/c-stack-callsite.pdf")[
+#stack-slide(
+  title: [Stack frames and control data],
+  "../figures/c-stack-callsite.pdf",
+)[
   #speaker-note(time: 0.25)[
     - Every function call gets a stack frame: its locals, the saved `rbp`, and the return address.
     - Almost all of that is plain data. The return address is the exception: `ret` jumps to whatever is stored there.
@@ -111,7 +145,21 @@
   #set align(center + horizon)
   #stack-compare(
     widths: (3cm, 8.4cm),
-    ("+0x00", "+0x03", "+0x04", "+0x0e", "+0x0f", "+0x10", "+0x11", "+0x14", "+0x16", "+0x17", "+0x19", "+0x40", "+0x48"),
+    (
+      "+0x00",
+      "+0x03",
+      "+0x04",
+      "+0x0e",
+      "+0x0f",
+      "+0x10",
+      "+0x11",
+      "+0x14",
+      "+0x16",
+      "+0x17",
+      "+0x19",
+      "+0x40",
+      "+0x48",
+    ),
     (
       (span: 11, body: [`buf[64]`]),
       (span: 1, body: [saved `rbp`], fill: stk.ctrl),
@@ -149,7 +197,10 @@
     ),
   )
   #v(.4em)
-  #stack-key((stk.pay, [injected bytes]), (stk.ptr, [overwritten return address]))
+  #stack-key(
+    (stk.pay, [injected bytes]),
+    (stk.ptr, [overwritten return address]),
+  )
   #v(.2em)
   #diag-label[On return, the CPU runs the injected bytes: `execve("/bin/sh", NULL, NULL)`]
 ]
@@ -200,7 +251,22 @@
   #set align(center + horizon)
   #stack-compare(
     widths: (3cm, 3.6cm),
-    ("+0x00", "+0x40", "+0x48", "+0x50", "+0x58", "+0x60", "+0x68", "+0x70", "+0x78", "+0x80", "+0x88", "+0x90", "+0x98", "+0xa0"),
+    (
+      "+0x00",
+      "+0x40",
+      "+0x48",
+      "+0x50",
+      "+0x58",
+      "+0x60",
+      "+0x68",
+      "+0x70",
+      "+0x78",
+      "+0x80",
+      "+0x88",
+      "+0x90",
+      "+0x98",
+      "+0xa0",
+    ),
     (
       (span: 1, body: [`buf[64]`]),
       (span: 1, body: [saved `rbp`], fill: stk.ctrl),
@@ -235,7 +301,10 @@
     ),
   )
   #v(.4em)
-  #stack-key((stk.pay, [attacker data]), (stk.ptr, [addresses of existing code]))
+  #stack-key(
+    (stk.pay, [attacker data]),
+    (stk.ptr, [addresses of existing code]),
+  )
   #v(.2em)
   #diag-label[Seven gadgets: `execve("/bin/sh", NULL, NULL)`]
 ]

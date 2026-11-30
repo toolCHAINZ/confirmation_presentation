@@ -279,11 +279,11 @@
             align: left,
             inset: (top: .55em, bottom: .1em),
             text(
-            size: .75em,
-            fill: ox.primary,
-            weight: "semibold",
-            r.body,
-          ),
+              size: .75em,
+              fill: ox.primary,
+              weight: "semibold",
+              r.body,
+            ),
           ),
         )
       }
@@ -310,9 +310,9 @@
     rows: (auto, auto) + (row-height,) * 0,
     // Faint month rules; stronger at year boundaries.
     ..range(1, n).map(i => grid.vline(x: i + 1, start: 1, stroke: if month-of(
-        i,
-      )
-        == 0 { 0.6pt + ox.muted.lighten(40%) } else { 0.3pt + ox.rule })),
+      i,
+    )
+      == 0 { 0.6pt + ox.muted.lighten(40%) } else { 0.3pt + ox.rule })),
     [], ..years,
     [], ..months,
     grid.hline(y: 2, start: 1, stroke: 0.6pt + ox.rule),

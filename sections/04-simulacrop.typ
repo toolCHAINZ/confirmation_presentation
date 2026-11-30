@@ -5,8 +5,8 @@
 #import "../ratings.typ": *
 
 #title-slide[`simulacrop`#footnote[Name subject to revision]: Goal-directed Synthesis #speaker-note(time: 0.1)[
-  - Paper 2: goal-directed synthesis. The name may still change.
-]]
+    - Paper 2: goal-directed synthesis. The name may still change.
+  ]]
 
 #cols-slide(title: "Background")[
   #speaker-note(time: 0.25)[
@@ -20,7 +20,13 @@
   - Ropbot defines helpful terminology for CR synthesis, which we adopt
 ][
   // Same scores as the Ropbot slide in 02-goals.
-  #align(center + horizon, rating(none, spec: 3, flex: 4, scale: 4.2, size: 5cm))
+  #align(center + horizon, rating(
+    none,
+    spec: 3,
+    flex: 4,
+    scale: 4.2,
+    size: 5cm,
+  ))
 ]
 
 #cols-slide(title: "Background: Ropbot Patches", columns: (1fr, 1.2fr))[
@@ -43,29 +49,62 @@
       import cetz.draw: *
       let (w, h) = (3.2, 1)
       let cell(i, body, fill: diag.fill, stroke: diag.stroke) = {
-        rect((0, -i * h), (w, -(i + 1) * h), fill: fill, stroke: stroke, radius: diag.radius)
+        rect(
+          (0, -i * h),
+          (w, -(i + 1) * h),
+          fill: fill,
+          stroke: stroke,
+          radius: diag.radius,
+        )
         content((w / 2, -(i + .5) * h), text(size: 15pt, body))
       }
       cell(0)[value for `rax`]
-      cell(1, fill: diag.highlight, stroke: diag.stroke.thickness + ox.accent)[next PC]
-      cell(2, fill: none, stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"), text(fill: diag.label)[next patch …])
+      cell(
+        1,
+        fill: diag.highlight,
+        stroke: diag.stroke.thickness + ox.accent,
+      )[next PC]
+      cell(
+        2,
+        fill: none,
+        stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"),
+        text(fill: diag.label)[next patch …],
+      )
 
       // Offsets from sp.
       for (i, lbl) in ((0, $"sp"$), (1, $"sp" + 8$), (2, $"sp" + 16$)) {
-        content((-.2, -i * h), anchor: "east", text(size: 14pt, fill: diag.label, lbl))
+        content((-.2, -i * h), anchor: "east", text(
+          size: 14pt,
+          fill: diag.label,
+          lbl,
+        ))
       }
 
       // Patch extent.
       let bx = -2.25
-      line((bx + .12, 0), (bx, 0), (bx, -2 * h), (bx + .12, -2 * h), stroke: diag.group)
-      content((bx - .15, -h), anchor: "east", text(size: 15pt, fill: diag.group-label)[patch])
+      line(
+        (bx + .12, 0),
+        (bx, 0),
+        (bx, -2 * h),
+        (bx + .12, -2 * h),
+        stroke: diag.group,
+      )
+      content((bx - .15, -h), anchor: "east", text(
+        size: 15pt,
+        fill: diag.group-label,
+      )[patch])
 
       // The gadget, reading each cell.
       let gx = w + 1.2
       rect((gx, -.1), (gx + 2, -2 * h + .1), ..diag-rect)
       for (i, ins) in ((0, `pop rax`), (1, `ret`)) {
         content((gx + .3, -(i + .5) * h), anchor: "west", text(size: 15pt, ins))
-        line((gx, -(i + .5) * h), (w + .08, -(i + .5) * h), stroke: diag.stroke, mark: diag.mark)
+        line(
+          (gx, -(i + .5) * h),
+          (w + .08, -(i + .5) * h),
+          stroke: diag.stroke,
+          mark: diag.mark,
+        )
       }
     }),
     diag-label[A ROP Block's patch: a register value and the branch\ destination at fixed offsets from the stack pointer],
@@ -167,8 +206,20 @@
     }
 
     // A ROPBlock that sets two registers at once skips a column.
-    bezier((.12, .36), (2 * dx - .29, dy + .25), (1, 3), (4.5, 3), stroke: wire, mark: diag.mark)
-    content((2.8, 2.5), anchor: "south", padding: .18, lbl[`pop rax; pop rbx; ret`])
+    bezier(
+      (.12, .36),
+      (2 * dx - .29, dy + .25),
+      (1, 3),
+      (4.5, 3),
+      stroke: wire,
+      mark: diag.mark,
+    )
+    content(
+      (2.8, 2.5),
+      anchor: "south",
+      padding: .18,
+      lbl[`pop rax; pop rbx; ret`],
+    )
 
     for (name, p) in pos {
       circle(p, radius: r, ..diag-node)
@@ -202,7 +253,7 @@
   ]
   - Can we improve expressive power?
     - Instead of a graph search, define a weakest-precondition algebra over gadgets
-    - A spec can require any computation the algebra can express and transform 
+    - A spec can require any computation the algebra can express and transform
   - Can we improve flexibility?
     - Track side-effects through the algebra and require they be resolved
     - Track "Patch-ness" of in-progress chains and enforce it before conclusion
@@ -226,25 +277,25 @@
       - Builds guarded behavior from linear pieces
 ][
   #grayed(text-size: 18pt)[
-   A #stress[linear] specification
-  ```c
-  execve("/bin/sh\x00", NUL, NUL);
-  ```
-   
+    A #stress[linear] specification
+    ```c
+    execve("/bin/sh\x00", NUL, NUL);
+    ```
+
   ]
   #grayed(text-size: 18pt)[
- A #stress[guarded] specification
- ```c
-  if (geteuid() == 0){
-    // we are root
-    execve("/bin/sh\x00", NUL, NUL);
-  } else {
-    // bail
-    exit(0);
-  }
-  ```
+    A #stress[guarded] specification
+    ```c
+    if (geteuid() == 0){
+      // we are root
+      execve("/bin/sh\x00", NUL, NUL);
+    } else {
+      // bail
+      exit(0);
+    }
+    ```
   ]
- 
+
 ]
 
 #slide(title: "Timeline")[
@@ -266,8 +317,8 @@
 ]
 
 #focus-slide[Describing Gadgets #speaker-note(time: 0.1)[
-  - How `simulacrop` describes gadgets.
-]]
+    - How `simulacrop` describes gadgets.
+  ]]
 
 #cols-slide(title: "Gadget-Finding with CPA", columns: (1.2fr, 1fr))[
   #speaker-note(time: 0.25)[
@@ -294,8 +345,11 @@
         name: name,
         width: 2.2em,
         height: 1.1em,
-        fill: if hl == "g" { diag.highlight } else if hl == "l" { diag.fill } else { ox.bg },
-        stroke: if hl == "g" { diag.stroke.thickness + ox.accent } else if hl == "l" { diag.stroke } else { 0.5pt + ox.rule.darken(20%) },
+        fill: if hl == "g" { diag.highlight } else if hl == "l" {
+          diag.fill
+        } else { ox.bg },
+        stroke: if hl == "g" { diag.stroke.thickness + ox.accent } else if hl
+          == "l" { diag.stroke } else { 0.5pt + ox.rule.darken(20%) },
       )
       let e(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
       let on = (stroke: diag.stroke.thickness + ox.accent)
@@ -327,17 +381,51 @@
       blk((2.5, 5), <g2>, hl: "g")
       blk((2, 6), <g3>, hl: "g", body: $union.sq$)
       e(<f5>, <g0>)
-      e(<g0>, <g1>, ..on, label: text(size: 10pt, fill: ox.accent)[$sigma_1$], label-side: right)
-      e(<g0>, <g2>, ..on, label: text(size: 10pt, fill: ox.accent)[$sigma_2$], label-side: left)
+      e(
+        <g0>,
+        <g1>,
+        ..on,
+        label: text(size: 10pt, fill: ox.accent)[$sigma_1$],
+        label-side: right,
+      )
+      e(
+        <g0>,
+        <g2>,
+        ..on,
+        label: text(size: 10pt, fill: ox.accent)[$sigma_2$],
+        label-side: left,
+      )
       e(<g1>, <g3>, ..on)
       e(<g2>, <g3>, ..on)
 
-      fletcher.node(enclose: (<l0>, <l1>), stroke: (paint: ox.header, thickness: .6pt, dash: "dashed"), fill: none, inset: .45em)
-      fletcher.node(enclose: (<g0>, <g1>, <g2>, <g3>), stroke: diag.group, fill: none, inset: .45em)
+      fletcher.node(
+        enclose: (<l0>, <l1>),
+        stroke: (paint: ox.header, thickness: .6pt, dash: "dashed"),
+        fill: none,
+        inset: .45em,
+      )
+      fletcher.node(
+        enclose: (<g0>, <g1>, <g2>, <g3>),
+        stroke: diag.group,
+        fill: none,
+        inset: .45em,
+      )
 
       // Exits: one effect summary each.
-      fletcher.node((0, 6), text(size: 12pt, fill: ox.header)[$Phi_"lin"$], name: <pl>, stroke: none, fill: none)
-      fletcher.node((2, 7), text(size: 12pt, fill: ox.accent)[$Phi$], name: <pg>, stroke: none, fill: none)
+      fletcher.node(
+        (0, 6),
+        text(size: 12pt, fill: ox.header)[$Phi_"lin"$],
+        name: <pl>,
+        stroke: none,
+        fill: none,
+      )
+      fletcher.node(
+        (2, 7),
+        text(size: 12pt, fill: ox.accent)[$Phi$],
+        name: <pg>,
+        stroke: none,
+        fill: none,
+      )
       e(<l1>, <pl>, ..lin)
       e(<g3>, <pg>, ..on)
     },
@@ -369,10 +457,9 @@
     spacing: 1em,
     scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
     $
-      Phi = {
-        & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
-        & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
-      }
+      Phi = { & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
+              & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
+                }
     $,
     diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
   ))
@@ -396,7 +483,9 @@
       }
       let (body, caption) = elems.at(k)
       k += 1
-      let stroke = if k - 1 in hl { diag.group } else { 0.6pt + ox.header.lighten(45%) }
+      let stroke = if k - 1 in hl { diag.group } else {
+        0.6pt + ox.header.lighten(45%)
+      }
       line((x, by + bh / 2), (width / 2, ty), stroke: stroke)
       let bw = dx - 0.3
       rect(
@@ -410,7 +499,11 @@
     }
     circle((width / 2, ty), radius: 0.42, ..diag-node)
     content((width / 2, ty), text(size: 18pt, fill: diag.on-node)[$top$])
-    content((width / 2 + 0.6, ty), anchor: "west", diag-label[unknown / several])
+    content(
+      (width / 2 + 0.6, ty),
+      anchor: "west",
+      diag-label[unknown / several],
+    )
   },
 )
 
@@ -500,7 +593,11 @@
 #let ins(addr, code) = [#text(fill: diag.label, raw(addr)) #h(.4em) #code]
 #let ram(a) = $mono("ram")[mono(#a)]$
 
-#cols-slide(title: [Gadget analysis with the compound state], columns: (1.1fr, 1fr), gutter: 1.5em)[
+#cols-slide(
+  title: [Gadget analysis with the compound state],
+  columns: (1.1fr, 1fr),
+  gutter: 1.5em,
+)[
   #speaker-note(time: 0.75)[
     - Left: the branch around `mov rdx, 1` reconverges at `pop rdi; ret`. The paths join: `rsi` is known, `rdx` becomes top, and control comes from the stack.
     - Right: one exit is `jmp rax`, the other `ret`. The locations differ, so they stay separate as two effects.
@@ -510,24 +607,50 @@
   #v(.4em)
   #align(center, cpa-cfg({
     // Fake but consistent x64 addresses: L = 0x40100f.
-    blk((0, 0), <a0>, ins("401000", `mov rsi, rbx`), ins("401003", `test rcx, rcx`), ins("401006", `jz 40100f`))
+    blk(
+      (0, 0),
+      <a0>,
+      ins("401000", `mov rsi, rbx`),
+      ins("401003", `test rcx, rcx`),
+      ins("401006", `jz 40100f`),
+    )
     blk((1, 1), <a1>, ins("401008", `mov rdx, 1`))
     blk((0, 2), <a2>, ins("40100f", `pop rdi`), ins("401010", `ret`))
-    ex(<a0>, <a1>, label: st[
-      $ell = #ram("0x401008")$ \
-      $mono("rsi") |-> "Entry"(mono("rbx"))$ \
-      $mono("rdx") |-> "Entry"(mono("rdx"))$
-    ], label-side: left, label-pos: 0.6, label-sep: .6em)
-    ex(<a0>, <a2>, label: st[
-      $ell = #ram("0x40100f")$ \
-      $mono("rsi") |-> "Entry"(mono("rbx"))$ \
-      $mono("rdx") |-> "Entry"(mono("rdx"))$
-    ], label-side: right, label-sep: .6em)
-    ex(<a1>, <a2>, label: st[
-      $ell = #ram("0x40100f")$ \
-      $mono("rsi") |-> "Entry"(mono("rbx"))$ \
-      $mono("rdx") |-> 1$
-    ], label-side: left, label-pos: 0.3, label-sep: .6em)
+    ex(
+      <a0>,
+      <a1>,
+      label: st[
+        $ell = #ram("0x401008")$ \
+        $mono("rsi") |-> "Entry"(mono("rbx"))$ \
+        $mono("rdx") |-> "Entry"(mono("rdx"))$
+      ],
+      label-side: left,
+      label-pos: 0.6,
+      label-sep: .6em,
+    )
+    ex(
+      <a0>,
+      <a2>,
+      label: st[
+        $ell = #ram("0x40100f")$ \
+        $mono("rsi") |-> "Entry"(mono("rbx"))$ \
+        $mono("rdx") |-> "Entry"(mono("rdx"))$
+      ],
+      label-side: right,
+      label-sep: .6em,
+    )
+    ex(
+      <a1>,
+      <a2>,
+      label: st[
+        $ell = #ram("0x40100f")$ \
+        $mono("rsi") |-> "Entry"(mono("rbx"))$ \
+        $mono("rdx") |-> 1$
+      ],
+      label-side: left,
+      label-pos: 0.3,
+      label-sep: .6em,
+    )
     exit-node((0, 3), <a3>, ox.success)[
       $ell = #comp(off(8))$ \
       $Phi = {mono("rdi") |-> #off(0), med mono("rsi") |-> "Entry"(mono("rbx")),$ \
@@ -546,17 +669,37 @@
       blk((0.5, 0), <b0>, [`test rcx, rcx`], [`jz L`])
       blk((0, 1), <b1>, [`jmp rax`])
       blk((1, 1), <b2>, [`L: ret`])
-      ex(<b0>, <b1>, label: st[$mono("rcx") != 0$], label-side: right, label-sep: .5em)
-      ex(<b0>, <b2>, label: st[$mono("rcx") = 0$], label-side: left, label-sep: .5em)
-      let exit-lbl(phi, v) = align(center, text(size: 11pt)[#phi \ $ell = #comp(v)$])
-      exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl($Phi_1$, $"Entry"(mono("rax"))$))
+      ex(
+        <b0>,
+        <b1>,
+        label: st[$mono("rcx") != 0$],
+        label-side: right,
+        label-sep: .5em,
+      )
+      ex(
+        <b0>,
+        <b2>,
+        label: st[$mono("rcx") = 0$],
+        label-side: left,
+        label-sep: .5em,
+      )
+      let exit-lbl(phi, v) = align(center, text(
+        size: 11pt,
+      )[#phi \ $ell = #comp(v)$])
+      exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl(
+        $Phi_1$,
+        $"Entry"(mono("rax"))$,
+      ))
       exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl($Phi_2$, off(0)))
       ex(<b1>, <b3>)
       ex(<b2>, <b4>)
     },
   ))
   #v(.6em)
-  #align(center, diag-label[Different $ell$: kept apart.\ Two controllable exits make a #stress[guard gadget]])
+  #align(
+    center,
+    diag-label[Different $ell$: kept apart.\ Two controllable exits make a #stress[guard gadget]],
+  )
 ]
 
 #cols-slide(title: [Multi-path gadgets for free], columns: (
@@ -589,8 +732,8 @@
 ]
 
 #focus-slide[Synthesising #super[(Linear)] Chains #speaker-note(time: 0.1)[
-  - Synthesis, linear case first.
-]]
+    - Synthesis, linear case first.
+  ]]
 
 #cols-slide(title: [Effects and goals])[
   #speaker-note(time: 0.5)[
@@ -617,7 +760,9 @@
   $mono("rax") := "Entry"(mono("rax"))$ #h(.4em) #muted[preservation (trivial)]
 
   #v(.6em)
-  #grayed(text-size: 18pt)[No enforced order or length, unlike a `crackers` reference program]
+  #grayed(
+    text-size: 18pt,
+  )[No enforced order or length, unlike a `crackers` reference program]
 ]
 
 #cols-slide(title: [Patches in simulacrop], columns: (1fr, 1fr))[
@@ -676,7 +821,11 @@
   #set text(size: 16pt)
   #align(center + horizon, stack(
     spacing: .9em,
-    scale(130%, reflow: true, diag-gadget([`mov rax, rbx`], [`pop rdi`], [`ret`])),
+    scale(130%, reflow: true, diag-gadget(
+      [`mov rax, rbx`],
+      [`pop rdi`],
+      [`ret`],
+    )),
     $G = {mono("rax") := 40, med mono("rdi") := 0, med mono("rsi") := 7}$,
     sym.arrow.b,
     $G' = {mono("rbx") := 40, med mono("rsi") := 7}$,
@@ -730,8 +879,8 @@
 ]
 
 #focus-slide[Guarded Synthesis #speaker-note(time: 0.1)[
-  - Now the branching-time part of the title: guarded chains.
-]]
+    - Now the branching-time part of the title: guarded chains.
+  ]]
 
 #cols-slide(title: [Guarded chains], columns: (1.1fr, 1fr))[
   #speaker-note(time: 0.75)[
@@ -768,7 +917,10 @@
     - e.g. the loop in `__libc_csu_init`, already a favourite of prior work @zeng2026ropbot
   #v(.6em)
   #align(center, image("../figures/guarded-gadget.pdf", width: 78%))
-  #align(center, diag-label[`jne` either falls through to a `ret` (z = 1) or calls a function pointer from the patch (z = 0)])
+  #align(
+    center,
+    diag-label[`jne` either falls through to a `ret` (z = 1) or calls a function pointer from the patch (z = 0)],
+  )
 ]
 
 #cols-slide(title: [Step 1: the guard prefix], columns: (1.15fr, 1fr))[
@@ -780,9 +932,13 @@
   #set text(size: 18pt)
   - P-Code writes every branch condition as a boolean guard varnode for `CBRANCH`: just another SpIL value
   - Matching gadget guard $v_gamma$ to spec guard $v$ yields data movement:
-    #align(center)[$"match"(mono("r1") = 0, mono("r0") = 0) = {mono("r1") := mono("r0")}$]
+    #align(
+      center,
+    )[$"match"(mono("r1") = 0, mono("r0") = 0) = {mono("r1") := mono("r0")}$]
   - Constrain #emph[both] exits independently:
-    #align(center, text(size: 15pt)[$R_d = "match"(v_gamma, v) union.sq "constrain"(Phi_1) union.sq "constrain"(Phi_2)$])
+    #align(center, text(
+      size: 15pt,
+    )[$R_d = "match"(v_gamma, v) union.sq "constrain"(Phi_1) union.sq "constrain"(Phi_2)$])
   - Search for $R_d$ as usual, then append $gamma$
   - Also try $not v_gamma$ with the arms swapped
 ][
@@ -807,7 +963,10 @@
     $ "FrontierSearch"({"vPC" := "vPC" + k}) $
     - Memoised per $k$; skipped after a no-return call
 ][
-  #align(center + horizon, image("../figures/guarded-scheduling.pdf", width: 100%))
+  #align(center + horizon, image(
+    "../figures/guarded-scheduling.pdf",
+    width: 100%,
+  ))
 ]
 
 #slide(title: [Step 4: the guarded patch])[
@@ -834,10 +993,14 @@
     inset: (x: .5em, y: .45em),
     table.header(stress[Contribution], stress[Addresses]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets], [Branching gadgets are expensive],
-    [An #stress[algebra over SpIL]: matching effects against goals], [Only-data-movement specs; no indirect side-effects],
-    [A backwards #stress[precondition search] over that algebra], [Richer specs at Ropbot's scale],
-    [Practical synthesis of #stress[guarded] specifications], [Specs no tool can express],
+    [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets],
+    [Branching gadgets are expensive],
+    [An #stress[algebra over SpIL]: matching effects against goals],
+    [Only-data-movement specs; no indirect side-effects],
+    [A backwards #stress[precondition search] over that algebra],
+    [Richer specs at Ropbot's scale],
+    [Practical synthesis of #stress[guarded] specifications],
+    [Specs no tool can express],
   )
 ][
   #grayed(text-size: 16pt)[
@@ -908,12 +1071,12 @@
 ]
 
 #focus-slide[Evaluation #super[(Linear)] #speaker-note(time: 0.75, check: true)[
-  - The results slides aren't in the deck yet (the next page is a placeholder). Numbers from the paper's x64 tables:
-  - facefeed, 1022 binaries: `simulacrop` verified 645 of 665 chains with none invalid; Ropbot 637, exrop 357, Arcanist 296, `crackers` 141 of 347.
-  - Median chain build 0.1 s against Ropbot's 3.1 s. `mmap`: 31 verified against Ropbot's 21. `execve`: 244 against 242.
-  - Other architectures: mipsel 358 vs 287, aarch64 tied at 57, riscv 343 vs 360.
-  - Every chain is checked independently by angr with strict memory permissions: verified, invalid or unknown.
-]]
+    - The results slides aren't in the deck yet (the next page is a placeholder). Numbers from the paper's x64 tables:
+    - facefeed, 1022 binaries: `simulacrop` verified 645 of 665 chains with none invalid; Ropbot 637, exrop 357, Arcanist 296, `crackers` 141 of 347.
+    - Median chain build 0.1 s against Ropbot's 3.1 s. `mmap`: 31 verified against Ropbot's 21. `execve`: 244 against 242.
+    - Other architectures: mipsel 358 vs 287, aarch64 tied at 57, riscv 343 vs 360.
+    - Every chain is checked independently by angr with strict memory permissions: verified, invalid or unknown.
+  ]]
 
 // Numbers: simulacrop_paper/tables/linear-results-{x64,multiarch}.tex (17 Oct).
 
@@ -959,9 +1122,13 @@
     stroke: none,
     inset: (x: .5em, y: .45em),
     table.header(
-      stress[Task], stress[$N$],
-      tool(ox.ink)[arcanist], tool(ox.paper1)[crackers], tool(ox.ink)[exrop],
-      tool(ox.ink)[ropbot], tool(ox.paper2)[simulacrop],
+      stress[Task],
+      stress[$N$],
+      tool(ox.ink)[arcanist],
+      tool(ox.paper1)[crackers],
+      tool(ox.ink)[exrop],
+      tool(ox.ink)[ropbot],
+      tool(ox.paper2)[simulacrop],
     ),
     table.hline(stroke: 0.6pt + ox.rule),
     [`facefeed`], [1022], [296], [141], [357], [637], best[645],
@@ -972,15 +1139,30 @@
     table.cell(colspan: 2)[#muted[Invalid (`facefeed`)]],
     [82], text(fill: ox.danger)[131], [0], [0], [0],
   ))
-  #align(center, diag-label[Verified chains. `crackers` generated 347 `facefeed` chains, but 131 are invalid under strict memory checks.])
+  #align(
+    center,
+    diag-label[Verified chains. `crackers` generated 347 `facefeed` chains, but 131 are invalid under strict memory checks.],
+  )
 ]
 
 #cols-slide(title: [Linear results: time])[
-  #align(center, image("../figures/scatter-x64-facefeed-gadget.pdf", width: 100%))
-  #align(center, diag-label[x64 `facefeed`. Gadget collection: median 1.2 s vs. 1.4 s])
+  #align(center, image(
+    "../figures/scatter-x64-facefeed-gadget.pdf",
+    width: 100%,
+  ))
+  #align(
+    center,
+    diag-label[x64 `facefeed`. Gadget collection: median 1.2 s vs. 1.4 s],
+  )
 ][
-  #align(center, image("../figures/scatter-x64-facefeed-chain.pdf", width: 100%))
-  #align(center, diag-label[Chain build: median #stress[0.1 s] vs. 3.1 s (\~30×)])
+  #align(center, image(
+    "../figures/scatter-x64-facefeed-chain.pdf",
+    width: 100%,
+  ))
+  #align(
+    center,
+    diag-label[Chain build: median #stress[0.1 s] vs. 3.1 s (\~30×)],
+  )
 ]
 
 #slide(title: [Linear results: other architectures])[
@@ -988,8 +1170,12 @@
   #let rb = ox.oxsienna
   #let sc = ox.paper2
   #let row(arch, r, s) = (
-    text(font: mono-font)[#arch], tool(rb)[ropbot], rate-bar(..r, rb),
-    [], tool(sc)[simulacrop], rate-bar(..s, sc),
+    text(font: mono-font)[#arch],
+    tool(rb)[ropbot],
+    rate-bar(..r, rb),
+    [],
+    tool(sc)[simulacrop],
+    rate-bar(..s, sc),
   )
   #align(center + horizon, grid(
     columns: (auto, auto, auto),
@@ -1010,11 +1196,11 @@
 ]
 
 #focus-slide[Evaluation #super[(Guarded)] #speaker-note(time: 0.75, check: true)[
-  - Placeholder too. The honest story: the paper validated each guarded path separately with concrete runs.
-  - A reviewer found the hole: on x64, a guard testing 2x = 0 also accepts x = 0x80000000, and per-path runs never try it.
-  - Under stricter revalidation, `mmap` and the non-x64 guarded chains held up; most x64 guarded chains did not. Fixing this is the current work.
-  - The ropc head-to-head is still to come: it's the only other non-linear synthesiser.
-]]
+    - Placeholder too. The honest story: the paper validated each guarded path separately with concrete runs.
+    - A reviewer found the hole: on x64, a guard testing 2x = 0 also accepts x = 0x80000000, and per-path runs never try it.
+    - Under stricter revalidation, `mmap` and the non-x64 guarded chains held up; most x64 guarded chains did not. Fixing this is the current work.
+    - The ropc head-to-head is still to come: it's the only other non-linear synthesiser.
+  ]]
 
 // Numbers: simulacrop_paper/tables/guarded-results-{x64,multiarch}.tex (17 Oct);
 // "vs. linear" = Ver. guarded / Ver. linear from the linear tables.
@@ -1051,8 +1237,14 @@
     stroke: none,
     inset: (x: .5em, y: .38em),
     table.header(
-      stress[Task], stress[Arch], stress[$N$], stress[Gen.], stress[Ver.],
-      stress[Inv.], stress[T/O], stress[vs. linear],
+      stress[Task],
+      stress[Arch],
+      stress[$N$],
+      stress[Gen.],
+      stress[Ver.],
+      stress[Inv.],
+      stress[T/O],
+      stress[vs. linear],
     ),
     table.hline(stroke: 0.6pt + ox.rule),
     [`g.facefeed`], [x64], [1022], [381], bad[0], bad[358], [13], bad[0%],
@@ -1065,7 +1257,10 @@
     [`g.dup`], [x64], [37], [34], bad[0], bad[34], [1], bad[0%],
     [`g.dup+root`], [x64], [32], [6], bad[0], [1], bad[20], bad[0%],
   ))
-  #align(center, diag-label[Most x64 guarded chains are #text(fill: ox.danger)[invalid] under the stricter verifier (revalidation); `g.dup+root` times out on 20/32.])
+  #align(
+    center,
+    diag-label[Most x64 guarded chains are #text(fill: ox.danger)[invalid] under the stricter verifier (revalidation); `g.dup+root` times out on 20/32.],
+  )
 ]
 
 #cols-slide(title: [Head-to-head: ropc], columns: (1.1fr, 1fr))[
@@ -1089,7 +1284,9 @@
       table.header([], stress[`facefeed`], stress[`g.facefeed`]),
       table.hline(stroke: 0.6pt + ox.rule),
       tool(ox.ink)[ropc], text(fill: ox.danger)[0], text(fill: ox.danger)[0],
-      tool(ox.paper2)[simulacrop], text(fill: ox.success, weight: "bold")[242], text(fill: ox.success, weight: "bold")[40],
+      tool(ox.paper2)[simulacrop],
+      text(fill: ox.success, weight: "bold")[242],
+      text(fill: ox.success, weight: "bold")[40],
     ),
     diag-label[Verified chains of 339],
     table(
