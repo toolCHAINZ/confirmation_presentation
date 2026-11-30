@@ -511,14 +511,44 @@
 #cols-slide(title: [Patches (Ropbot)], columns: (1fr, 1.2fr))[
   #set text(size: 18pt)
   Recall Ropbot's @zeng2026ropbot Patches
-  - Chain runs on a #stress[virtual PC] (vPC), e.g. the stack pointer
-  - Each step advances vPC by fixed $n$; its #stress[patch] is #box[$["vPC", "vPC" + n)$]
+
+  - Each Gadget (ROP Block) must advance the stack pointer by a fixed amount
   - Branch destinations and register values tracked via constraints and concretized
 ][
   #align(center + horizon, stack(
     spacing: 1em,
-    image("../figures/basic-constraints.pdf", width: 100%),
-    diag-label[One gadget's patch: constraints sit at fixed offsets from vPC,\ including where the next PC is read from],
+    // Abstract Ropbot patch for `pop rax; ret`: a register value and the branch
+    // destination at fixed offsets from vPC; the next patch starts at vPC + 16.
+    cetz.canvas(length: 1.55cm, {
+      import cetz.draw: *
+      let (w, h) = (3.2, 1)
+      let cell(i, body, fill: diag.fill, stroke: diag.stroke) = {
+        rect((0, -i * h), (w, -(i + 1) * h), fill: fill, stroke: stroke, radius: diag.radius)
+        content((w / 2, -(i + .5) * h), text(size: 15pt, body))
+      }
+      cell(0)[value for `rax`]
+      cell(1, fill: diag.highlight, stroke: diag.stroke.thickness + ox.accent)[next PC]
+      cell(2, fill: none, stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"), text(fill: diag.label)[next patch …])
+
+      // Offsets from vPC.
+      for (i, lbl) in ((0, $"vPC"$), (1, $"vPC" + 8$), (2, $"vPC" + 16$)) {
+        content((-.2, -i * h), anchor: "east", text(size: 14pt, fill: diag.label, lbl))
+      }
+
+      // Patch extent.
+      let bx = -2.25
+      line((bx + .12, 0), (bx, 0), (bx, -2 * h), (bx + .12, -2 * h), stroke: diag.group)
+      content((bx - .15, -h), anchor: "east", text(size: 15pt, fill: diag.group-label)[patch])
+
+      // The gadget, reading each cell.
+      let gx = w + 1.2
+      rect((gx, -.1), (gx + 2, -2 * h + .1), ..diag-rect)
+      for (i, ins) in ((0, `pop rax`), (1, `ret`)) {
+        content((gx + .3, -(i + .5) * h), anchor: "west", text(size: 15pt, ins))
+        line((gx, -(i + .5) * h), (w + .08, -(i + .5) * h), stroke: diag.stroke, mark: diag.mark)
+      }
+    }),
+    diag-label[One gadget's patch: a register value and the branch\ destination at fixed offsets from vPC],
   ))
 ]
 
