@@ -182,9 +182,12 @@
       (head.join(" · ") + "\n\n" + s.note).trim()
     }
     for (k, p) in s.pages.enumerate() {
+      // No `label`: pdfpc (4.7) uses a label to find the page by the PDF's own
+      // page labels, ignoring `idx`. Typst writes none, so pdfpc's labels are
+      // physical page numbers; ours would be logical slide numbers and every
+      // note after the first #pause slide would land on the wrong page.
       let page = (
         idx: p - 1,
-        label: str(s.slide),
         overlay: k,
         forcedOverlay: k > 0,
         hidden: false,
