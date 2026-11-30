@@ -50,7 +50,7 @@
 })
 
 #slide(title: "About me")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - Just finished year 3 of the DPhil.
     - Before that I worked in industry on binary reverse engineering and vulnerability analysis: hence the bytes.
     - I came here to learn formal methods for security, drawn by Tom's research and his former students.
@@ -74,7 +74,7 @@
 ]
 
 #slide(title: "About me")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - Three years in total, and I've just relocated to the US.
     - Full-time DPhil alongside a half-time role as a Senior Researcher/Engineer at Johns Hopkins APL.
     - The Department waived the teaching requirement because of those work commitments.
@@ -97,7 +97,7 @@
 ]
 
 #slide(title: "Presentation Roadmap")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - Quick map of the talk: overview of the topic, the research goals, Paper 1 (USENIX Security '25), Paper 2 and possibly a third, then the publication and submission timelines.
   ]
   - Code-Reuse Attacks

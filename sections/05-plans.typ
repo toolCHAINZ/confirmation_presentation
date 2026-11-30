@@ -8,7 +8,7 @@
 // ── Remaining work ──────────────────────────────────────────────────────
 
 #cols-slide(title: [Remaining work], columns: (1fr, 1.25fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Two of the review's technical points are already handled. Sound guarded validation is the soundness fix we just saw."
 
     "And the reviewer's question about state preservation, whether an arm's inputs survive the prefix, already had an answer: preservation goals. We just never got the chance to respond."
@@ -35,7 +35,7 @@
 ]
 
 #slide(title: [Evaluation plan])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The evaluation is organised around four research questions, and all four are in progress for the WOOT submission."
 
     "Some pieces are already done: the CPA ablation, the five-tool linear comparison, sound guarded validation, and the wget case study, CVE-2017-13089."
@@ -68,7 +68,7 @@
 // ── Publication plans ───────────────────────────────────────────────────
 
 #slide(title: [Publication plan])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Here's how this maps onto publications. `crackers` is published at USENIX Security '25, and feeds chapters 3 to 5."
 
     "`simulacrop`, refocused on guarded synthesis, goes to USENIX WOOT '27 in December, after the S&P and USENIX rejections. That covers chapters 6 to 8."
@@ -94,7 +94,7 @@
 ]
 
 #cols-slide(title: [Revising simulacrop], columns: (1fr, 1fr, 1.2fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "The reviewers' main points were: too many contributions; unclear novelty against Ropbot, Arcanist and RiscyROP; unsound guarded chains; and no evaluation of the CPA and SpIL."
 
     "So the paper now leads with guarded synthesis, with linear synthesis as a baseline. Validation is sound, and it adds an ablation, a broader comparison, and RiscyROP."
@@ -120,7 +120,7 @@
 // ── Thesis submission ───────────────────────────────────────────────────
 
 #slide(title: [Thesis structure])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The thesis has nine chapters. Background, P-Code modelling and conflict-driven synthesis are drafted; the introduction and goal-directed synthesis are in progress."
 
     "The rest are outlines, but each one maps onto a written paper, so it's mostly porting and expanding rather than new writing."
@@ -151,7 +151,7 @@
 ]
 
 #slide(title: [Submission timeline])[
-  #speaker-note(time: 0.5, check: true)[
+  #speaker-note(time: 0.4, check: true)[
     "Code freeze is at the WOOT deadline, 17 December. After that, it's all writing."
 
     "Chapter 5 over December and January, chapters 6 to 8 in January, the introduction and prospects in February, and a full draft to Tom by the end of February."

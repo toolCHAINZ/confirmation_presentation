@@ -11,7 +11,7 @@
   ]]
 
 #blank-slide()[
-  #speaker-note(time: 0.25, title: [The question])[
+  #speaker-note(time: 0.2, title: [The question])[
     "Briefly, the code-reuse-synthesis problem asks ..."
   ]
   Given a #stress[specification] and a #stress[binary], can we automatically construct a CR Attack?
@@ -22,7 +22,7 @@
   ]]
 
 #cols-slide(title: "Specifications")[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "First: what does a specification look like, and how expressive should it be?"
 
     "Some types of goals are harder to synthesize than others..."
@@ -66,7 +66,7 @@
 ]
 
 #cols-slide(title: "Gadgets", columns: (1fr, 2fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Next: what counts as a gadget? The first tools used only straight-line sequences ending in ret."
 
     "Later approaches found improved success by allowing other types of dispatch, or multiple basic blocks"
@@ -182,7 +182,7 @@
 ]
 
 #cols-slide(title: "Synthesis", columns: (1fr, 2fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Finally, the search itself. There are three problems here."
 
     "Control flow: every gadget has to hand off to the next one. A `ret` reads from `[rsp]`; a `jmp rax` needs `rax` set up beforehand."
@@ -284,7 +284,7 @@
   flex: "Any platform, any gadget",
   scale: "Hours to days of expert effort",
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Shacham introduced ROP and showed it was Turing-complete, but didn't give an automated way to build chains."
 
     "In practice, a lot of practitioners still write chains by hand, because the tools don't support their platform or can't express what they need."
@@ -304,7 +304,7 @@
   flex: "Requires fixed x86 gadgets",
   scale: "Simple and fast",
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "ROPGadget is a practitioner tool from 2011. It's mostly an aid for manual work."
 
     "It does have an autochainer, but it only builds the one `execve` chain, from fixed x86 gadget patterns. Simple and fast, but that's all it does."
@@ -321,7 +321,7 @@
   flex: "Limited side-effects: gadgets sorted into fixed semantic categories",
   scale: "Not specifically evaluated",
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Q, from Schwartz et al. in 2011, was the first academic synthesiser. Unfortunately there's no artifact available."
 
     "It handles linear computation and function calls, but it sorts gadgets into fixed semantic categories, which limits how it deals with side effects. Scale wasn't evaluated."
@@ -338,7 +338,7 @@
   flex: "Any chain admissble by SMT is permitted",
   scale: "Not specifically evaluated",
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "SGC, from Schloegel et al. in 2021, puts the whole synthesis problem into SMT."
 
     "Specifications are concrete register assignments. It's very flexible, since any chain the solver accepts is allowed, but that costs it scalability."
@@ -355,7 +355,7 @@
   flex: "Symbolic execution; first to target RISC-V and ARM64",
   scale: "Gadget analysis times out on 22–28% of binaries; ~5× fewer verified chains than Ropbot",
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "RiscyROP, from Cloosters et al. in 2022, analyses gadgets with symbolic execution. It was the first to target RISC-V and ARM64, which don't have a stack-based `ret`."
 
     "Specifications are limited to register control: put values in registers, then jump to a target. Nothing more expressive than that."
@@ -380,7 +380,7 @@
   flex: "Symbolic Execution + Graph Search",
   scale: "High performance across benchmarks + real-world usage",
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Ropbot, from Zeng et al. at NDSS 2026, is the current state of the art."
 
     "Specs can be concrete assignments, data movement and function calls. It uses symbolic execution plus a graph search, and does well on both benchmarks and real-world targets."
@@ -421,7 +421,7 @@
 ]
 
 #slide[
-  #speaker-note(time: 0.5, title: [Two algorithms])[
+  #speaker-note(time: 0.4, title: [Two algorithms])[
     "I've developed two algorithms with these goals in mind. They strike different balances between them."
 
     "The first is `crackers`, published at USENIX Security 2025. The second is `simulacrop`, which I'm preparing for submission."

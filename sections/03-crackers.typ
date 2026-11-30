@@ -7,7 +7,7 @@
   ]]
 
 #cols-slide(title: "Approach")[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "When I started this work, SGC was the state of the art, and its main problem was scale."
 
     "It builds one SSA formula over every gadget in every chain slot. With N gadgets and L slots, that's N^L candidate chains in a single query."
@@ -93,7 +93,7 @@
 ]
 
 #cols-slide(title: "Approach")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "So I asked two questions. First, scale: reasoning about one concrete chain is cheap. Can we separate picking gadgets from modelling the chain byte-precisely?"
 
     "That's this figure. One SAT problem picks a gadget for each slot, and each candidate gets its own small SMT problem."
@@ -170,7 +170,7 @@
 ]
 
 #slide(title: "Timeline")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "I started working on this in December 2023, had an MVP by May 2024, worked on the paper throughout the summer and submitted to USENIX Security that September."
 
     "I got a "major revision" decision and so worked on revising over the winter, artifact evaluation in the spring, and it was published in August 2025."
@@ -190,7 +190,7 @@
   ]]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (2fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "We use P-Code, the intermediate language from Ghidra."
 
     "chose due to its popularity and open-source nature. ALso has specs for 30 architectures: bringing multi-arch 'for free'"
@@ -206,7 +206,7 @@
 ]
 
 #cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "A quick tour of P-Code. State lives in spaces, which are flat and byte-addressed: `register`, `ram`, `unique` for temporaries, and `const`."
 
     "A varnode is a fixed location: a space, an offset and a size. Overlapping varnodes model aliasing, like `EAX` sitting inside `RAX`."
@@ -238,7 +238,7 @@
 ]
 
 #cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "We find gadgets going forwards: decode from every byte offset, rather than the classic find-a-`ret`-and-look-back."
 
     "This approach has gotten more popular as people have moved away from just-ret style ROP"
@@ -322,7 +322,7 @@
   ]]
 
 #cols-slide(title: "Specification Form", columns: (2fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "To synthesize, we need a specification!"
 
     "What specification language should we use; it must be easy to reason about specs and gadgets together"
@@ -344,7 +344,7 @@
 ]
 
 #slide(title: "Modeling P-Code")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Since gadgets and specs are both P-Code, we must reason about P-Code directly."
 
     "But P-Code has no formal semantics, just documentation and the SLEIGH sources. Naus et al. later gave it an operational semantics."
@@ -380,7 +380,7 @@
 ]
 
 #cols-slide(title: [P-Code SMT Encoding: State], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The encoding is over bit-vectors and arrays. Each space becomes an SMT array from addresses to bytes, and the state is just the tuple of those arrays."
 
     "An array is a lookup table: `select` reads one entry, and `store` gives a new array that differs in exactly one place."
@@ -404,7 +404,7 @@
 ]
 
 #cols-slide(title: [P-Code SMT Encoding: Operations])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "With state and read in place, the other two layers: operating, which gives each opcode a state-free meaning; and writing a value back to a state."
 
     "Doing read, operate, write for each op gives a gadget's final state as a term over its initial state. That's panels (a) and (b)."
@@ -443,7 +443,7 @@
   1.2fr,
   1.6fr,
 ))[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "Here's the synthesis loop, run once per step partition."
 
     "Each step gets a pool of candidate gadgets. The outer SAT problem picks one gadget per step, and the inner SMT problem checks the chain model."
@@ -476,7 +476,7 @@
 #let famtag(c, body) = text(fill: c, weight: "medium", body)
 
 #slide(title: [The chain model])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "This is the chain model I just mentioned. It relates the SMT-expressed semantics of a candidate chain with the specification, and any extra user-provided constraints."
 
     "It builds several types of assertions:"
@@ -541,7 +541,7 @@
   1.15fr,
   1fr,
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Here we can see how those constraints on the chain model allow the SMT solver to derive the chain's initial memory assignment"
 
     "A concrete example. We have a step that sets `RAX` to 0x3b and `RSI` to 0, and we're trying the gadget `pop rax; pop rsi; ret`."
@@ -587,7 +587,7 @@
 ]
 
 #cols-slide(title: [Chain model: a conflict], columns: (1.15fr, 1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "And here we can see how these assertions can help the algorithm rule out problematic assignments"
     "Same step, different gadget: `pop rax; mov rsi, rdi; ret`."
 
@@ -645,7 +645,7 @@
   ]]
 
 #slide(title: "Why a new benchmark?")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "We needed to compare against other tools, but earlier work had evaluated on small, fixed sets of binaries."
 
     "Our first draft reproduced SGC's evaluation on 5 common binaries, and the USENIX reviewers asked for something broader."
@@ -660,7 +660,7 @@
 ]
 
 #slide(title: "A large CR synthesis benchmark")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Taking the reviewers' direction, we made a larger dataset of x64 samples"
 
     "A little over 1000 x64 binaries from the ALLSTAR dataset."
@@ -681,7 +681,7 @@
   title: [Results (USENIX Security '25)],
   footer: [Main eval is `crackers` VS `SGC`; other tools evaluated for context],
 )[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "Here are the results from the paper. `crackers` succeeded 92% of the time, against 53% for SGC, 35% for exrop and 25% for angrop."
 
     "Median time per kB was 0.11 seconds for `crackers`, against 9.7 for SGC. exrop is as fast or faster on small files, which points to a startup cost."
@@ -696,7 +696,7 @@
 ]
 
 #cols-slide(title: [What is new in crackers?], columns: (2fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "So what's new in `crackers`? Three things: the P-Code SMT encoding, conflict-driven synthesis, and the benchmark."
 
     "It builds on known techniques: Ghidra's P-Code, and SAT/SMT with UNSAT cores."
@@ -727,7 +727,7 @@
 ]
 
 #slide(title: "Limitations")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "It does have limitations. The evaluation ignores real-world constraints, which makes it hard to compare fairly against tools that enforce them, like angrop and exrop."
 
     "It can't use complex gadgets or express complex specs, the reference program fixes the order of operations, and it still needs downsampling."

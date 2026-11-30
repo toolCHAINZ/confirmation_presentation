@@ -104,7 +104,7 @@
 
 #cols-slide(title: [Stack frames and control data], columns: (1fr, 1fr))[
   #set align(horizon)
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - A stack frame holds local data needed hwile executing a function
     - There's two kinds of data: X, Y, A, and B are just "plain old data", but a saved return address
     effects a program's control flow
@@ -122,7 +122,7 @@
 
 #cols-slide(title: [Stack Buffer Overflows], columns: (1.4fr, 1fr))[
   #set align(horizon)
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - C and friends don't bounds-check, so writing past the end of `buf` runs up the stack into the saved `rbp` and the return address.
     - Here `memcpy` copies `strlen(s)` bytes into an 8-byte buffer: any string longer than 8 bytes spills over.
     - Whoever controls those bytes controls where execution goes on return: control-data corruption is the root of these exploits.
@@ -153,7 +153,7 @@
 ]
 
 #slide(title: [Shellcode])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - The classic attack: put machine code in the buffer, and overwrite the return address with `&buf`.
     - Walk the bytes: zero `rsi`, push `"/bin//sh"` (double slash to fill 8 bytes), point `rdi` at it, zero `rdx`, `rax` = 59, `syscall`.
     - That is `execve("/bin/sh", NULL, NULL)`: a shell. Padding fills out the rest up to the return address.
@@ -222,7 +222,7 @@
 ]
 
 #cols-slide(title: [Mitigations \*], footer: "* Not an exhaustive list")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     - W⊕X: no page is both writable and executable (DEP on Windows, the NX or XD bit). Injected shellcode can't run. This is the one that matters for this talk.
     - ASLR randomises the layout on each run. It's usually beaten with an address leak, and it's out of scope here.
     - These are two common defences, not a complete list.
@@ -246,7 +246,7 @@
 ]
 
 #cols-slide(title: [Return-Oriented Programming], columns: (1.3fr, 1.6fr))[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "CR attacks sidestep W xor X by never injecting code: they instead use code already in
     a process's memory, in an unintended ordering."
 
@@ -324,7 +324,7 @@
 ]
 
 #slide(title: [Code-Reuse Attacks are widely used and mitigated])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "While CR is usually explained with a stack overflow, it is not limited to such vulnerabilities"
     "Commonly used in heap-baed exploitation"
     "Relevant enough that modern effective defenses against it exist and have yet to become ubiquitous"
@@ -346,7 +346,7 @@
 // if here or the next section
 
 #slide(title: [Terminology])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Here I want to go over some terminology that I'll be using"
 
   ]

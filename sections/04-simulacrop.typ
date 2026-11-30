@@ -9,7 +9,7 @@
   ]]
 
 #cols-slide(title: "Background")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "In January 2026, Zeng et al. published Ropbot. It beats every other tool, including `crackers`, scales to millions of gadgets, and supports many architectures."
 
     "It also gives the field some useful terminology, which I'll adopt."
@@ -31,7 +31,7 @@
 ]
 
 #cols-slide(title: "Background: Ropbot Patches", columns: (1fr, 1.2fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Ropbot requires each gadget to move the stack pointer by a fixed amount."
 
     "The memory between the initial and final stack pointer is the gadget's patch. Its branch target has to come from the patch, and its stack-relative accesses have to stay inside it."
@@ -116,7 +116,7 @@
 ]
 
 #cols-slide(title: "Background: Ropbot Scalability", columns: (1.5fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Patches preserve control flow by construction, and they let you reason locally: they're interchangeable."
 
     "Put two patches next to each other in memory, and you've run the two gadgets in sequence."
@@ -133,7 +133,7 @@
 
 ]
 #cols-slide(title: "Background: Ropbot Synthesis")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Ropbot splits synthesis in two"
 
     "First, it must find gadgets that are rop blocks, and optionally normalize non-block gadgets into ROP blocks"
@@ -241,7 +241,7 @@
 ]
 
 #cols-slide(title: "Background: Ropbot Limitations")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "So Ropbot has some limitations. Specs are limited to register control."
 
     "Gadgets with conditional branches can be used, but they're expensive."
@@ -254,7 +254,7 @@
 ]
 
 #slide(title: "Approach")[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Here's my approach. For expressive power: instead of a graph search, a weakest-precondition algebra over gadgets. A spec can ask for any computation the algebra can express."
 
     "For flexibility: track side effects through the algebra, and require that they get resolved."
@@ -275,7 +275,7 @@
 ]
 
 #cols-slide(title: "Two algorithms", columns: (2fr, 3fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "My current work comes in two parts."
 
     "A linear algorithm, which handles side effects, expresses computations, and scales to millions of gadgets. The example here is the `execve` call."
@@ -313,7 +313,7 @@
 ]
 
 #slide(title: "Timeline")[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Timeline: the P-Code analysis work started in July 2025, synthesis in January 2026, and I had an MVP in May."
 
     "It was rejected at IEEE S&P '27 and USENIX Security '27, but the reviews were specific and constructive."
@@ -337,7 +337,7 @@
   ]]
 
 #cols-slide(title: "Gadget-Finding with CPA", columns: (1.2fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Gadget analysis is a Configurable Program Analysis, from Beyer et al.: essentially abstract interpretation over P-Code."
 
     "It's bounded and loop-free, and states get merged when paths reconverge. Simple analyses compose into one compound state."
@@ -456,7 +456,7 @@
 ]
 
 #cols-slide(title: [SpIL: an IL for Gadget Semantics], columns: (1.2fr, 1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Effects are written in SpIL: bit-vector ASTs of P-Code operations, with the same semantics as the SMT encoding."
 
     "Values are over the entry state: a varnode on entry, stack data at `rsp + k`, constants, and binds that SMT solves for later."
@@ -528,7 +528,7 @@
 )
 
 #cols-slide(title: [Location lattice], columns: (1fr, 1.4fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The compound state has two parts. The first is: where is control?"
 
     "That's either a concrete address in the gadget, an indirect branch through a varnode, or a computed branch where we also know the target value."
@@ -559,7 +559,7 @@
 ]
 
 #cols-slide(title: [Value lattice], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The second part: what does each varnode hold? The elements here are SpIL expressions."
 
     "This one's flat too: two equal values join to themselves, anything else goes to top, and a write on only one path is also top."
@@ -622,7 +622,7 @@
   columns: (1.1fr, 1fr),
   gutter: 1.5em,
 )[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "On the left, the branch around `mov rdx, 1` reconverges at `pop rdi; ret`. The paths join: `rsi` is known, `rdx` becomes top, and control comes from the stack."
 
     "On the right, one exit is `jmp rax` and the other is `ret`. The locations differ, so they stay separate, as two effects."
@@ -732,7 +732,7 @@
   1.3fr,
   1fr,
 ))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Earlier tools pay for multi-block gadgets: either symbolic execution explodes in paths, or every path becomes its own gadget."
 
     "This is a meet-over-all-paths analysis: paths that reconverge get joined, and writes that disagree become top."
@@ -764,7 +764,7 @@
   ]]
 
 #cols-slide(title: [Effects and goals])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "There are two key objects. Effects describe what a gadget does. The CPA produces them, and they compose by concatenation."
 
     "Goals prescribe what a chain has to achieve. The user writes them as the spec, and they compose by merging, which can fail."
@@ -796,7 +796,7 @@
 ]
 
 #cols-slide(title: [Patches in simulacrop], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "I borrow patches from Ropbot: each step advances the chain by a fixed size, its patch, and branch targets come only from inside the patch."
 
     "But I change a few things. The chain runs on a virtual PC that doesn't have to be the stack pointer; patches hold SpIL equality assertions; and the patch rules apply to the finished chain, not to each gadget."
@@ -819,7 +819,7 @@
 ]
 
 #cols-slide(title: [Patch encoding], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "A patch records how gadgets' effects meet the goals: its size, its first gadget, its constraints and its destination."
 
     "Constraints are equalities over values rooted in the patch bytes. Conflicts are found syntactically by byte range, and semantically with SMT."
@@ -838,7 +838,7 @@
 ]
 
 #cols-slide(title: [Matching an effect against a goal], columns: (1.6fr, 1fr))[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "Matching an effect against goals gives the residual goals that have to hold before the gadget runs. It's a weakest precondition over SpIL."
 
     "For each goal: if the gadget doesn't touch that location, the goal passes through. If it writes it, the written value has to equal the goal, rewritten over the entry state. If it writes top, the gadget is rejected."
@@ -872,7 +872,7 @@
 
 
 #cols-slide(title: [Indirect side-effects])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Gadgets often touch memory incidentally. Earlier tools either throw those gadgets away or slow down a lot."
 
     "In SpIL, an incidental write is just another effect, and matching turns it into patch constraints: the pointer has to be controlled, and has to point at legal memory."
@@ -898,7 +898,7 @@
   1.2fr,
   1.4fr,
 ))[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "Putting it together: start from the goal set. For each gadget, take the residual. Stop when the residual is trivial."
 
     "Because the search runs backwards, the first gadget we find is the last one to execute."
@@ -923,7 +923,7 @@
   ]]
 
 #cols-slide(title: [Guarded chains], columns: (1.1fr, 1fr))[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "Guarded chains follow Dijkstra's guarded commands: if a predicate over the runtime state holds, run one chain; otherwise, run the other. The arms are patches, and they can nest."
 
     "Why would you want this? Failure handling, like exiting if `mmap` returns -1. Or targeting, like only spawning a shell when running as root."
@@ -949,7 +949,7 @@
 ]
 
 #slide(title: [Guard gadgets])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The building block is a guard gadget: one with two controllable exits, chosen by a comparison. The CPA keeps them apart because their locations differ."
 
     "They're common anywhere code dispatches through function pointers. This one is the loop in `__libc_csu_init`, which is already a favourite in prior work."
@@ -969,7 +969,7 @@
 ]
 
 #cols-slide(title: [Step 1: the guard prefix], columns: (1.15fr, 1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "P-Code writes every branch condition as a boolean varnode, so a guard is just another SpIL value."
 
     "Matching the gadget's guard against the spec's guard gives us ordinary data movement."
@@ -997,7 +997,7 @@
 ]
 
 #cols-slide(title: [Steps 2–3: scheduling and padding], columns: (1fr, 1.1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "With the prefix fixed, the shorter path's arm slides right one offset at a time until it no longer overlaps the other path. That check is purely syntactic."
 
     "Each gap gets a padding chain that just advances the virtual PC by the size of the gap. Padding is memoised by size."
@@ -1018,7 +1018,7 @@
 ]
 
 #slide(title: [Step 4: the guarded patch])[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "The end result: prefix, arms and padding all share one region of memory, and both paths are padded to the same length."
 
     "They never constrain the same offset differently, so a single byte string serves either branch."
@@ -1031,7 +1031,7 @@
 ]
 
 #cols-slide(title: [What is new in simulacrop?], columns: (2fr, 1fr))[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "So what's new in `simulacrop`? Four things: the gadget CPA, the algebra over SpIL, the backwards precondition search, and practical guarded synthesis."
 
     "It builds on the CPA framework and Ropbot's patches."
@@ -1063,7 +1063,7 @@
 ]
 
 #slide(title: [Design goals, revisited])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Back to the three design goals. On expressive power: `crackers` covers part of what other tools support, since it can't chain function calls. `simulacrop` covers all of it, plus guarded chains no one else can express."
 
     "On flexibility: both avoid binning gadgets and architecture-specific assumptions, but only `simulacrop` handles multi-block and guard gadgets."
@@ -1144,7 +1144,7 @@
   ]]
 
 #cols-slide(title: [Benchmark], columns: (1.6fr, 1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "There's no existing benchmark for guarded synthesis, so we built one on top of Ropbot's: binaries from ALLSTAR, a 30-minute timeout per binary."
 
     "Failure handling: `mmap`, and exit cleanly if it fails. Targeting: only spawn a shell if we're root. And `g.dup+root` nests three guards."
@@ -1176,7 +1176,7 @@
 ]
 
 #slide(title: [Guarded results])[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "On x64 `g.facefeed`, 209 verified guarded chains, and one invalid out of 224 generated."
 
     "Across architectures, a guarded chain succeeds on a fifth to a third of the binaries where a linear one does. That's the price of finding a guard gadget and two arms that fit together in one patch."
@@ -1220,7 +1220,7 @@
 ]
 
 #cols-slide(title: [Head-to-head: ropc], columns: (1.1fr, 1fr))[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "`ropc` is the only other ROP compiler with conditional control flow, so it's the natural comparison. It's 32-bit x86 only, so we built a new x86 ALLSTAR dataset."
 
     "We wrote the same goals in its language, and patched it six times just to get it running. Every patch only helps `ropc`."
@@ -1267,7 +1267,7 @@
 ]
 
 #slide(title: [Linear baseline])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Guarded chains are built out of linear ones, so the linear engine has to hold its own. It does: on the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art."
 
     "On x64 we also ran Arcanist, exrop and `crackers`; Ropbot is the strongest of them, so that's the comparison shown."
@@ -1318,7 +1318,7 @@
 ]
 
 #slide(title: [Ablation: what the CPA buys])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "To measure the CPA's contribution, we turn its features off one at a time."
 
     "B limits gadgets to a single basic block. C drops gadgets with incidental memory effects. A goes the other way, allowing three blocks per path."
@@ -1402,7 +1402,7 @@
   ]]
 
 #slide(title: [Two rounds of review])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Four reviews across S&P and USENIX Security. All weak reject or reject, but they agree on what's good: guarded synthesis is new, the approach is technically sound, and the paper is well written."
 
     "Their objections were almost all about evidence: they wanted every claimed contribution backed by an experiment. That's a fixable problem, and most of it is now fixed."
@@ -1446,7 +1446,7 @@
     ),
   ),
 )[
-  #speaker-note(time: 0.75)[
+  #speaker-note(time: 0.6)[
     "The most important review point. The reviewer found a guard that tests 2x = 0, which also accepts 0x80000000, and they were right. It came from two real bugs."
 
     "First, a simplifier bug. One rule rewrote x + x == 0 to x == 0, silently dropping the second root. We removed it, which fixes that case."
@@ -1483,7 +1483,7 @@
     ),
   ),
 )[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Reviewers asked what the CPA actually buys. The ablation answers that: switching off multi-block gadgets or side-effect handling costs a quarter and nearly a half of the chains on ARM."
   ]
   - New #stress[ablation study]: turn CPA features off one at a time
@@ -1502,7 +1502,7 @@
     ),
   ),
 )[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "This reviewer was confused"
 
     "Arcanist and Ropbot can use a gadget that contains a branch, but they can't express a spec that branches. There's nothing to give them."
@@ -1530,7 +1530,7 @@
     ),
   ),
 )[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Two questions here: why would you want this, and does it scale."
 
     "Why: failure handling and targeting. And we have a real exploit: the wget bug, CVE-2017-13089, with a chain that only creates a file if the process is root."
@@ -1561,7 +1561,7 @@
     ),
   ),
 )[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.4)[
     "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it, just barely: about 5% more verified chains across all seven tasks, and chain building is several times faster."
 
     "So we disagree that it's no better. But we can see why 5% doesn't excite a reviewer, and it shouldn't be the headline."
@@ -1591,7 +1591,7 @@
     ),
   ),
 )[
-  #speaker-note(time: 0.25)[
+  #speaker-note(time: 0.2)[
     "Finally, scope. The reviewer was right that the paper read as three contributions competing for space, and the linear results are part of why."
 
     "The revision has one claim: guarded synthesis. The CPA and the SpIL algebra are presented as what makes it possible, and are evaluated as such in the ablation. Linear synthesis is the baseline. That's what goes to WOOT."
