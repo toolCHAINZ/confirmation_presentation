@@ -193,13 +193,13 @@
 #focus-slide[Design Decisions]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (1.2fr, 1fr))[
-  - Gadget analysis as a #stress[Configurable Program Analysis] (CPA)
+  - Gadget analysis as a #stress[Configurable Program Analysis] (CPA) #todo[cite cpa]
     - Abstract interpretation over P-Code
     - Bounded and loop-free; states are #stress[merged] when paths reconverge
-  - An abstract state is a pair of lattice elements
-    - #stress[Location]: where control is
-    - #stress[Value]: what each relevant varnode holds, over the entry state
-  - Output: one effect $Phi$ per gadget exit
+  - Gadget analysis state built from two simpler analyses:
+    - #stress[Location Analysis]: where control is
+    - #stress[Value Analysis]: what each relevant varnode holds, over the entry state
+  - Output: One more more effects $Phi$, each describing one or more _paths_
 ][
   // Abstract CFG: a function body (muted) with two gadget regions found at the
   // bottom: a plain linear run, and a branch whose arms reconverge (joined, ⊔).
@@ -307,8 +307,8 @@
 
 #cols-slide(title: [SpIL: the language of effects], columns: (1.2fr, 1fr))[
   - #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code operations
-    - Same semantics as our P-Code #sym.arrow SMT encoding
-  - Leaves, over the gadget's #emph[entry] state
+  - Describe's a gadget's effect on memory via the same semantics as our P-Code #sym.arrow SMT encoding
+  - State expressed in terms of $Sigma_0$
     - $"Entry"(n)$: varnode $n$ on entry
     - $"Offset"(mono("rsp"), k_n)$: stack data of width $n$ at $mono("rsp") + k$
     - Constants; $"Bind"_i$, solved by SMT
@@ -353,13 +353,13 @@
   ])
 ]
 
-#cols-slide(title: [Value lattice], columns: (1fr, 1.5fr))[
+#cols-slide(title: [Value lattice], columns: (1fr, 1.3fr))[
   - #stress[What] does each varnode hold?
   - Elements are SpIL terms
   - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
     - A write on only one path is also $top$
   - Joins lose precision, never soundness
-    - $top$ is a clobber the search must avoid relying on
+    - $top$ values cannot satisfy any semantic requirements
 ][
   #align(center + horizon, flat-lattice(
     (
@@ -405,7 +405,7 @@
 #let ins(addr, code) = [#text(fill: diag.label, raw(addr)) #h(.4em) #code]
 #let ram(a) = $mono("ram")[mono(#a)]$
 
-#cols-slide(title: [The CPA on a gadget], columns: (1.1fr, 1fr), gutter: 1.5em)[
+#cols-slide(title: [Gadget analysis with the compound state], columns: (1.1fr, 1fr), gutter: 1.5em)[
   #align(center, stress[Paths reconverge: join])
   #v(.4em)
   #align(center, cpa-cfg({
@@ -459,7 +459,7 @@
   #align(center, diag-label[Different $ell$: kept apart.\ Two controllable exits make a #stress[guard gadget]])
 ]
 
-#cols-slide(title: [One language, two roles])[
+#cols-slide(title: [Specifications as SpIL])[
   #stress[Effects] $ell |-> v$ #muted[(descriptive)]
   - What a gadget #emph[does], over its entry state
   - Produced by the CPA
@@ -482,13 +482,12 @@
   #grayed(text-size: 18pt)[No enforced order or length, unlike a `crackers` reference program]
 ]
 
-#cols-slide(title: [Chain structure: patches, from ropbot], columns: (1fr, 1.2fr))[
+#cols-slide(title: [Chain structure: patches], columns: (1fr, 1.2fr))[
   #set text(size: 18pt)
-  #stress[ropbot] @zeng2026ropbot #muted[(origin of the patch)]
+  Recall Ropbot's @zeng2026ropbot Patches
   - Chain runs on a #stress[virtual PC] (vPC), e.g. the stack pointer
   - Each step advances vPC by fixed $n$; its #stress[patch] is #box[$["vPC", "vPC" + n)$]
   - Branch destinations come only from inside the patch
-  - So any two patches compose #sym.arrow search over a register data-movement graph
 ][
   #align(center + horizon, stack(
     spacing: 1em,
@@ -499,13 +498,12 @@
 
 #cols-slide(title: [Extending the patch], columns: (1fr, 1fr))[
   #set text(size: 18pt)
-  #text(fill: ox.paper2, weight: "bold")[simulacrop] #muted[(same threat model and layout)]
-  - Patch $p = (n, a, C, d)$: size, first gadget, #stress[constraints], destination
+  - #stress[Patches encode the fulfillment SpIL goals by gadgets' SpIL effects]
+  - Patch $p = (n, a, C, d)$: size, first gadget, constraints, destination as SpIL value
   - $C$: equalities over SpIL values rooted in patch bytes
-    - Arbitrary goals, not only data movement
-    - Conflicts found syntactically, by byte range
+    - Constraints generated during search
+    - Conflicts found syntactically, by byte range and semantically via SMT
   - Bytes chosen only at the end, by SMT
-  - Patches #stress[merge] and #stress[concat] #sym.arrow basis for guarded chains
 ][
   #align(center + horizon, image("../figures/patch-encoding.pdf", height: 100%))
 ]
