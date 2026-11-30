@@ -14,10 +14,12 @@
   - Ropbot defines helpful terminology for CR synthesis, which we adopt
 ][
   // Same scores as the Ropbot slide in 02-goals.
-  #align(center + horizon, rating(none, spec: 3.5, flex: 4, scale: 4, size: 5cm))
+  #align(center + horizon, rating(none, spec: 3, flex: 4, scale: 4.2, size: 5cm))
+  #todo[reconcile values iwth other diagram. don't want spec too high, since it's not]
 ]
 
 #cols-slide(title: "Background: Ropbot Scalability")[
+  #todo[split to two slides so we can squeeze a patch diagram in here; don't use the one from the dissertation/paper, instead draw one in typst so that it's clearly different from the SpIL ones later]
  - Gadgets are required to increment the stack pointer by a fixed amount
  - The RAM between $"sp"_"initial"$ and $"sp"_"final"$ is a gadget's #stress[Patch].
  - A gadget must derive its branch destination from its Patch
@@ -146,7 +148,6 @@
 ]
 
 #cols-slide(title: "Two algorithms", columns: (2fr, 3fr))[
-  #todo[idk where to put this]
   - My current work, in two parts
     - A  #stress[linear] CR algorithm
       - Handles side-effects
@@ -156,14 +157,14 @@
       - Builds guarded behavior from linear pieces
 ][
   #grayed(text-size: 18pt)[
-   A linear specification
+   A #stress[linear] specification
   ```c
   execve("/bin/sh\x00", NUL, NUL);
   ```
    
   ]
   #grayed(text-size: 18pt)[
- A guarded specification
+ A #stress[guarded] specification
  ```c
   if (geteuid() == 0){
     // we are root
@@ -190,16 +191,14 @@
   )))
 ]
 
-#focus-slide[Design Decisions]
+#focus-slide[Describing Gadgets]
 
-#cols-slide(title: "How to describe Gadgets?", columns: (1.2fr, 1fr))[
-  - Gadget analysis as a #stress[Configurable Program Analysis] (CPA) #todo[cite cpa]
+#cols-slide(title: "Gadget-Finding with CPA", columns: (1.2fr, 1fr))[
+  - Gadget analysis as a #stress[Configurable Program Analysis] (CPA) @beyer2007cpa
     - Abstract interpretation over P-Code
     - Bounded and loop-free; states are #stress[merged] when paths reconverge
-  - Gadget analysis state built from two simpler analyses:
-    - #stress[Location Analysis]: where control is
-    - #stress[Value Analysis]: what each relevant varnode holds, over the entry state
-  - Output: One more more effects $Phi$, each describing one or more _paths_
+    - Composes simple analyses into one #stress[compound state]
+  - Output: one or more effects $Phi$, each describing one or more _paths_
 ][
   // Abstract CFG: a function body (muted) with two gadget regions found at the
   // bottom: a plain linear run, and a branch whose arms reconverge (joined, ⊔).
@@ -269,6 +268,31 @@
   ))
 ]
 
+#cols-slide(title: [SpIL: an IL for Gadget Semantics], columns: (1.2fr, 1fr))[
+  - #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code operations
+    - Deliberately unsurprising: close to existing forensic and lifter ILs
+  - Describes a gadget's effect on memory via the same semantics as our P-Code #sym.arrow SMT encoding
+  - State expressed in terms of $Sigma_0$
+    - $"Entry"(n)$: varnode $n$ on entry
+    - $"Offset"(mono("rsp"), k_n)$: stack data of width $n$ at $mono("rsp") + k$
+    - Constants; $"Bind"_i$, solved by SMT
+  - Locations $ell$: $"Direct"(n)$ or $"Indirect"(v)$
+
+][
+  #set text(size: 16pt)
+  #align(center + horizon, stack(
+    spacing: 1em,
+    scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
+    $
+      Phi = {
+        & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
+        & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
+      }
+    $,
+    diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
+  ))
+]
+
 // Hasse diagram of a flat join-semilattice: ⊤ over a row of incomparable elements.
 // Each element is (body, caption); `gap` inserts an ellipsis column before index `dots`.
 #let flat-lattice(elems, gap: none, width: 15, hl: ()) = cetz.canvas(
@@ -305,32 +329,8 @@
   },
 )
 
-#cols-slide(title: [SpIL: the language of effects], columns: (1.2fr, 1fr))[
-  - #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code operations
-  - Describe's a gadget's effect on memory via the same semantics as our P-Code #sym.arrow SMT encoding
-  - State expressed in terms of $Sigma_0$
-    - $"Entry"(n)$: varnode $n$ on entry
-    - $"Offset"(mono("rsp"), k_n)$: stack data of width $n$ at $mono("rsp") + k$
-    - Constants; $"Bind"_i$, solved by SMT
-  - Locations $ell$: $"Direct"(n)$ or $"Indirect"(v)$
-
-][
-  #set text(size: 16pt)
-  #align(center + horizon, stack(
-    spacing: 1em,
-    scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
-    $
-      Phi = {
-        & "Direct"(mono("rax")) |-> "Offset"(mono("rsp"), 0) \
-        & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
-      }
-    $,
-    diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
-  ))
-]
-
 #cols-slide(title: [Location lattice], columns: (1fr, 1.4fr))[
-  - #stress[Where] is control?
+  - Compound state, part one: #stress[where] is control?
   - Three kinds of location
     - #stress[Const]: a concrete address inside the gadget
     - #stress[Indirect]$(n)$: a branch through varnode $n$
@@ -353,8 +353,8 @@
   ])
 ]
 
-#cols-slide(title: [Value lattice], columns: (1fr, 1.3fr))[
-  - #stress[What] does each varnode hold?
+#cols-slide(title: [Value lattice], columns: (1fr, 1fr))[
+  - Compound state, part two: #stress[what] does each varnode hold?
   - Elements are SpIL terms
   - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
     - A write on only one path is also $top$
@@ -459,56 +459,7 @@
   #align(center, diag-label[Different $ell$: kept apart.\ Two controllable exits make a #stress[guard gadget]])
 ]
 
-#cols-slide(title: [Specifications as SpIL])[
-  #stress[Effects] $ell |-> v$ #muted[(descriptive)]
-  - What a gadget #emph[does], over its entry state
-  - Produced by the CPA
-  - Compose by #stress[concat] $Phi_1 ; Phi_2$
-][
-  #stress[Goals] $ell := v$ #muted[(prescriptive)]
-  - What a chain #emph[must achieve]
-  - Written by the user: the specification
-  - Compose by #stress[merge] $G_1 union.sq G_2$ (may fail: $bot$)
-][
-  #set text(size: 16pt)
-  #v(1em)
-  $mono("rax") := 40$ #h(.4em) #muted[constant]
-
-  $mono("rax") := "Entry"(mono("rbx")) + 5$ #h(.4em) #muted[computation]
-
-  $mono("rax") := "Entry"(mono("rax"))$ #h(.4em) #muted[preservation (trivial)]
-
-  #v(.6em)
-  #grayed(text-size: 18pt)[No enforced order or length, unlike a `crackers` reference program]
-]
-
-#cols-slide(title: [Chain structure: patches], columns: (1fr, 1.2fr))[
-  #set text(size: 18pt)
-  Recall Ropbot's @zeng2026ropbot Patches
-  - Chain runs on a #stress[virtual PC] (vPC), e.g. the stack pointer
-  - Each step advances vPC by fixed $n$; its #stress[patch] is #box[$["vPC", "vPC" + n)$]
-  - Branch destinations come only from inside the patch
-][
-  #align(center + horizon, stack(
-    spacing: 1em,
-    image("../figures/basic-constraints.pdf", width: 100%),
-    diag-label[One gadget's patch: constraints sit at fixed offsets from vPC,\ including where the next PC is read from],
-  ))
-]
-
-#cols-slide(title: [Extending the patch], columns: (1fr, 1fr))[
-  #set text(size: 18pt)
-  - #stress[Patches encode the fulfillment SpIL goals by gadgets' SpIL effects]
-  - Patch $p = (n, a, C, d)$: size, first gadget, constraints, destination as SpIL value
-  - $C$: equalities over SpIL values rooted in patch bytes
-    - Constraints generated during search
-    - Conflicts found syntactically, by byte range and semantically via SMT
-  - Bytes chosen only at the end, by SMT
-][
-  #align(center + horizon, image("../figures/patch-encoding.pdf", height: 100%))
-]
-
-#cols-slide(title: [Contribution: multi-path gadgets for free], columns: (
+#cols-slide(title: [Multi-path gadgets for free], columns: (
   1.3fr,
   1fr,
 ))[
@@ -532,19 +483,81 @@
   )))
 ]
 
-#cols-slide(title: [Contribution: backwards goal-directed search], columns: (
-  1fr,
-  1.6fr,
-))[
-  - Start from the goal set $G$
-  - For each gadget, compute the #stress[residual]: the precondition $G'$ that must hold #emph[before] it runs
-  - Repeat until the residual is #stress[trivial]
-  - First gadget found executes last
+#focus-slide[Synthesising Chains]
+
+#cols-slide(title: [Effects and goals])[
+  #stress[Effects] $ell |-> v$ #muted[(descriptive)]
+  - What a gadget #emph[does], over its entry state
+  - Produced by the CPA
+  - Compose by #stress[concat] $Phi_1 ; Phi_2$
 ][
-  #align(center + horizon, image("../figures/search-loop.pdf", height: 100%))
+  #stress[Goals] $ell := v$ #muted[(prescriptive)]
+  - What a chain #emph[must achieve]
+  - Written by the user: the specification
+  - Compose by #stress[merge] $G_1 union.sq G_2$ (may fail: $bot$)
+][
+  #set text(size: 16pt)
+  #v(1em)
+  $mono("rax") := 40$ #h(.4em) #muted[constant]
+
+  $mono("rax") := "Entry"(mono("rbx")) + 5$ #h(.4em) #muted[computation]
+
+  $mono("rax") := "Entry"(mono("rax"))$ #h(.4em) #muted[preservation (trivial)]
+
+  #v(.6em)
+  #grayed(text-size: 18pt)[No enforced order or length, unlike a `crackers` reference program]
 ]
 
-#cols-slide(title: [Contribution: indirect side-effects])[
+#cols-slide(title: [Patches (Ropbot)], columns: (1fr, 1.2fr))[
+  #set text(size: 18pt)
+  Recall Ropbot's @zeng2026ropbot Patches
+  - Chain runs on a #stress[virtual PC] (vPC), e.g. the stack pointer
+  - Each step advances vPC by fixed $n$; its #stress[patch] is #box[$["vPC", "vPC" + n)$]
+  - Branch destinations and register values tracked via constraints and concretized
+][
+  #align(center + horizon, stack(
+    spacing: 1em,
+    image("../figures/basic-constraints.pdf", width: 100%),
+    diag-label[One gadget's patch: constraints sit at fixed offsets from vPC,\ including where the next PC is read from],
+  ))
+]
+
+#cols-slide(title: [Patches (simulacrop)], columns: (1fr, 1fr))[
+  #set text(size: 18pt)
+  - #stress[Patches encode the fulfillment SpIL goals by gadgets' SpIL effects]
+  - Patch $p = (n, a, C, d)$: size, first gadget, constraints, destination as SpIL value
+  - $C$: equalities over SpIL values rooted in patch bytes
+    - Constraints generated during search
+    - Conflicts found syntactically, by byte range and semantically via SMT
+  - Bytes chosen only at the end, by SMT
+][
+  #align(center + horizon, image("../figures/patch-encoding.pdf", height: 100%))
+]
+
+#cols-slide(title: [Matching an effect against a goal], columns: (1fr, 1fr))[
+  - $"match"(Phi, G)$: the #stress[residual] goals $G'$ that must hold #emph[before] the gadget runs
+    - A weakest precondition, computed over SpIL
+  - Per goal $ell := v$:
+    - $ell$ untouched by $Phi$: the goal passes through
+    - $Phi$ writes $ell |-> e$: require $e = v$, rewritten over the entry state
+    - $Phi$ writes $ell |-> top$: $bot$, gadget rejected
+  - Residuals merge with $union.sq$; conflicts give $bot$
+][
+  #set text(size: 16pt)
+  #align(center + horizon, stack(
+    spacing: .9em,
+    scale(130%, reflow: true, diag-gadget([`mov rax, rbx`], [`pop rdi`], [`ret`])),
+    $G = {mono("rax") := 40, med mono("rdi") := 0, med mono("rsi") := 7}$,
+    sym.arrow.b,
+    $G' = {mono("rbx") := 40, med mono("rsi") := 7}$,
+    diag-label[plus the patch constraint $"Offset"(mono("rsp"), 0) = 0$],
+  ))
+]
+
+
+
+
+#cols-slide(title: [Indirect side-effects])[
   - Gadgets often read or write memory #emph[incidentally]
     - Prior tools discard them, or slow down when they are included
   - In SpIL, an incidental access is just another effect $"Indirect"(v) |-> dots$
@@ -558,6 +571,45 @@
     sym.arrow.b,
     diag-label[residual: $mono("rbx") := "Bind"_1$,\ $"Bind"_1 + 8 in$ writable],
   )))
+]
+
+#cols-slide(title: [Backwards goal-directed search], columns: (
+  1.2fr,
+  1.4fr,
+))[
+  - Start from the goal set $G$
+  - For each gadget, take the residual $"match"(Phi_gamma, G)$
+  - Repeat until the residual is #stress[trivial]
+  - First gadget found executes last
+  - Closest prior work: RiscyROP @cloosters2022riscyrop
+    - Here, states are SpIL goals, pruned by #stress[dominance]
+    - SMT only to concretise a finished patch
+][
+  #align(center + horizon, image("../figures/search-loop.pdf", height: 100%))
+]
+
+#cols-slide(title: [What is new in simulacrop?], columns: (2fr, 1fr))[
+  #set text(size: 18pt)
+  #table(
+    columns: (auto, auto),
+    stroke: none,
+    inset: (x: .5em, y: .45em),
+    table.header(stress[Contribution], stress[Addresses]),
+    table.hline(stroke: 0.6pt + ox.rule),
+    [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets], [Branching gadgets are expensive],
+    [An #stress[algebra over SpIL]: matching effects against goals], [Register-only specs; no indirect side-effects],
+    [A #stress[backwards precondition search] over that algebra], [Richer specs at Ropbot's scale],
+    [Practical synthesis of #stress[guarded] specifications], [Specs no tool can express],
+  )
+][
+  #grayed(text-size: 16pt)[
+    #align(left)[
+      Built on known techniques:
+      - The CPA framework @beyer2007cpa
+      - SpIL, a conventional IL
+      - Ropbot's patches @zeng2026ropbot
+    ]
+  ]
 ]
 
 #slide(title: [Design goals, revisited])[
@@ -612,11 +664,6 @@
     ),
   ))
 ]
-
-#figure-slide(
-  title: [Residuals over overlapping registers],
-  image("../figures/register-overlap.pdf", height: 70%),
-)
 
 #focus-slide[Guarded Synthesis]
 

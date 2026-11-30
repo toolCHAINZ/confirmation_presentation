@@ -4,17 +4,6 @@
 
 #title-slide[`crackers`: Conflict-driven Synthesis]
 
-#slide(title: "Timeline")[
-  #align(center + horizon, box(width: 75%, timeline(
-    tl-point[Dec 2023][Began work],
-    tl-point[May 2024][MVP completed],
-    tl-point[Sep 2024][Submitted to USENIX Security],
-    tl-range[Nov 2024][Jan 2025][Revisions],
-    tl-range[Mar 2025][May 2025][Artifact evaluation],
-    tl-point(key: true)[Aug 2025][Published at USENIX Security ’25],
-  )))
-]
-
 #cols-slide(title: "Approach")[
   - The state of the art was SGC
   - SGC's chief issue was scalability
@@ -162,7 +151,18 @@
   #align(center + horizon, stack(spacing: 1em, crackers-fig))
 ]
 
-#focus-slide[Design Decisions]
+#slide(title: "Timeline")[
+  #align(center + horizon, box(width: 75%, timeline(
+    tl-point[Dec 2023][Began work],
+    tl-point[May 2024][MVP completed],
+    tl-point[Sep 2024][Submitted to USENIX Security],
+    tl-range[Nov 2024][Jan 2025][Revisions],
+    tl-range[Mar 2025][May 2025][Artifact evaluation],
+    tl-point(key: true)[Aug 2025][Published at USENIX Security ’25],
+  )))
+]
+
+#focus-slide[Describing Gadgets]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (2fr, 1fr))[
   - Chose the #stress[P-Code] IL of Ghidra
@@ -173,6 +173,29 @@
 ][
   #set align(center)
   #image("../figures/ghidra.svg")
+]
+
+#cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
+  - #stress[Spaces]: flat, byte-addressed state
+    - `register`, `ram`, `unique` (temporaries), `const`
+  - #stress[Varnodes]: a fixed location $(s, ell, n)$
+    - `RAX` $= ($`register`$, 0, 8)$
+    - Overlapping varnodes model aliasing (`EAX`, `AL`, …)
+  - #stress[Operations]: #emph[read] input varnodes, compute, #emph[write] at most one output varnode
+    - `LOAD`/`STORE` for pointer-indirect access to `ram`
+][
+  #set align(horizon)
+  ```pcode
+  # pop rdi
+  $U55480:8 = LOAD ram(RSP)
+  RSP = INT_ADD RSP, 0x8:8
+  RDI = COPY $U55480:8
+  # ret
+  RIP = LOAD ram(RSP)
+  RSP = INT_ADD RSP, 0x8:8
+  RETURN ram(RIP)
+  ```
+  #align(center, diag-label[x64 P-Code for `pop rdi; ret` (`5f c3`)])
 ]
 
 #cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
@@ -240,6 +263,8 @@
   ))
 ]
 
+#focus-slide[Synthesising Chains]
+
 #cols-slide(title: "Specification Form", columns: (2fr, 1fr))[
   - Need a specification language easily mappable to our
     model of gadget effects.
@@ -251,29 +276,6 @@
   #uncover("2-")[
     #image("../figures/ghidra.svg")
   ]
-]
-
-#cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
-  - #stress[Spaces]: flat, byte-addressed state
-    - `register`, `ram`, `unique` (temporaries), `const`
-  - #stress[Varnodes]: a fixed location $(s, ell, n)$
-    - `RAX` $= ($`register`$, 0, 8)$
-    - Overlapping varnodes model aliasing (`EAX`, `AL`, …)
-  - #stress[Operations]: #emph[read] input varnodes, compute, #emph[write] at most one output varnode
-    - `LOAD`/`STORE` for pointer-indirect access to `ram`
-][
-  #set align(horizon)
-  ```pcode
-  # pop rdi
-  $U55480:8 = LOAD ram(RSP)
-  RSP = INT_ADD RSP, 0x8:8
-  RDI = COPY $U55480:8
-  # ret
-  RIP = LOAD ram(RSP)
-  RSP = INT_ADD RSP, 0x8:8
-  RETURN ram(RIP)
-  ```
-  #align(center, diag-label[x64 P-Code for `pop rdi; ret` (`5f c3`)])
 ]
 
 #slide(title: "Modeling P-Code")[
@@ -305,9 +307,7 @@
   - No existing SMT encoding we could adopt
 ]
 
-#focus-slide("Contributions")
-
-#cols-slide(title: [Contribution: P-Code SMT Encoding])[
+#cols-slide(title: [P-Code SMT Encoding])[
   - Defined and implemented a multi-layered mapping of P-Code into SMT
     (bit-vectors + arrays)
     - #stress[State]: whole VM state as byte-precise terms
@@ -322,7 +322,7 @@
   )
 ]
 
-#cols-slide(title: [Contribution: Crackers CR Synthesis Algorithm], columns: (
+#cols-slide(title: [Conflict-driven Synthesis], columns: (
   1fr,
   3fr,
 ))[
@@ -457,7 +457,9 @@
   ))
 ]
 
-#slide(title: "Evaluation")[
+#focus-slide[Evaluation]
+
+#slide(title: "Why a new benchmark?")[
   - Needed a way to evaluate our method against others
   - Previous academic efforts tested against small fixed sets of binaries
   - Initial draft of paper reproduced SGC's evaluation against 5 common binaries
@@ -465,7 +467,7 @@
   #grayed[No existing large CR synthesis benchmark]
 ]
 
-#slide(title: "Contribution: A large CR synthesis benchmark")[
+#slide(title: "A large CR synthesis benchmark")[
   - $~1000$ x64 binaries from the ALLSTAR @allstar2019 dataset
   - Synthesized a fixed specification expressable by all evaluated tools
     - ```c
@@ -483,12 +485,35 @@
   )
 ]
 
+#cols-slide(title: [What is new in crackers?], columns: (2fr, 1fr))[
+  #set text(size: 18pt)
+  #table(
+    columns: (auto, auto),
+    stroke: none,
+    inset: (x: .5em, y: .45em),
+    table.header(stress[Contribution], stress[Addresses]),
+    table.hline(stroke: 0.6pt + ox.rule),
+    [A #stress[P-Code SMT encoding]], [No existing encoding; allows `crackers` to target
+    multiple architectures],
+    [#stress[Conflict-driven synthesis]: SAT selects, SMT checks, UNSAT cores prune], [SGC's single formula scales poorly],
+    [A #stress[large CR benchmark] (\~1000 binaries)], [Prior evaluations on small fixed sets],
+  )
+][
+  #grayed(text-size: 16pt)[
+    #align(left)[
+      Built on known techniques:
+      - Ghidra's P-Code IL
+      - SAT/SMT with UNSAT cores
+    ]
+  ]
+]
+
 #slide(title: "Limitations")[
   - Evaluation setup does not hold to real-world constraints!
     - Difficult to fairly evaluate against tools that by construction uphold these constraints (e.g. `angrop` and `exrop`)
   - `crackers` improves performance over SMT-based before/after synthesis, but has several issues
-    - Imposes arbitrary order on chain operations
-    - Allows larger gadget library, but still requires downsampling
     - Does not admit more complex gadgets
-    - Does not admit more complex specifications
+    - Does not admit more complex specifications 
+    - Imposes arbitrary order on chain operations 
+    - Allows larger gadget library, but still requires downsampling 
 ]
