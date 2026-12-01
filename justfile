@@ -2,6 +2,7 @@ export TYPST_FONT_PATHS := justfile_directory() + "/fonts"
 
 dissertation := "../dissertation/diagrams/dist"
 crackers     := "../code_reuse_synthesis"
+paper        := "../simulacrop_paper"
 
 default: build
 
@@ -35,6 +36,13 @@ figures:
     cp {{crackers}}/src/evaluation/images/all-tool-cropped.pdf figures/crackers-all-tool.pdf
     cp {{crackers}}/presentation/flowchart.svg figures/crackers-flowchart.svg
     cp {{crackers}}/presentation/Ghidra_logo.svg figures/ghidra.svg
+
+# Copy evaluation results (Typst can't read outside the project root). These are
+# written by `benchmark export-tables` in ../simulacrop_benchmarking, beside the
+# paper's .tex tables; results.typ loads them.
+data:
+    mkdir -p data
+    cp {{paper}}/data/*.json data/
 
 # Slides plus main.pdfpc, so pdfpc's presenter view always matches the PDF.
 build *inputs: (pdf inputs) (pdfpc inputs)

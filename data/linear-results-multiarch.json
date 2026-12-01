@@ -1,0 +1,96 @@
+{
+  "facefeed": {
+    "mipsel": {
+      "ropbot": {
+        "n": 1000,
+        "generated": 287,
+        "validated": 287,
+        "verified": 287,
+        "invalid": 0,
+        "verifier_error": 0,
+        "timeout": 1,
+        "gadget_median_sec": 1.9495570659637451,
+        "chain_median_sec": 1.4482691287994385,
+        "total_hours": 5.894619990918372
+      },
+      "simulacrop": {
+        "n": 1000,
+        "generated": 531,
+        "validated": 531,
+        "verified": 526,
+        "invalid": 1,
+        "verifier_error": 4,
+        "timeout": 0,
+        "gadget_median_sec": 0.302881894,
+        "chain_median_sec": 0.3246748395,
+        "total_hours": 0.8888886431875
+      }
+    },
+    "aarch64": {
+      "crackers": {
+        "n": 172,
+        "generated": 53,
+        "validated": 53,
+        "verified": 0,
+        "invalid": 52,
+        "verifier_error": 1,
+        "timeout": 0,
+        "gadget_median_sec": 2.1521763865,
+        "chain_median_sec": 5.680887063,
+        "total_hours": 1.4492206752911112
+      },
+      "riscyrop": null,
+      "ropbot": {
+        "n": 172,
+        "generated": 57,
+        "validated": 57,
+        "verified": 57,
+        "invalid": 0,
+        "verifier_error": 0,
+        "timeout": 1,
+        "gadget_median_sec": 2.462245225906372,
+        "chain_median_sec": 2.4673280715942383,
+        "total_hours": 2.8010506976975336
+      },
+      "simulacrop": {
+        "n": 172,
+        "generated": 60,
+        "validated": 60,
+        "verified": 59,
+        "invalid": 0,
+        "verifier_error": 1,
+        "timeout": 2,
+        "gadget_median_sec": 0.871836235,
+        "chain_median_sec": 0.17662553250000002,
+        "total_hours": 1.4060192563972223
+      }
+    },
+    "riscv": {
+      "riscyrop": null,
+      "ropbot": {
+        "n": 1000,
+        "generated": 360,
+        "validated": 360,
+        "verified": 360,
+        "invalid": 0,
+        "verifier_error": 0,
+        "timeout": 7,
+        "gadget_median_sec": 2.327916383743286,
+        "chain_median_sec": 3.6318986415863037,
+        "total_hours": 15.449851392176416
+      },
+      "simulacrop": {
+        "n": 1000,
+        "generated": 408,
+        "validated": 408,
+        "verified": 347,
+        "invalid": 0,
+        "verifier_error": 61,
+        "timeout": 37,
+        "gadget_median_sec": 0.859602185,
+        "chain_median_sec": 0.217835323,
+        "total_hours": 23.952314229779724
+      }
+    }
+  }
+}

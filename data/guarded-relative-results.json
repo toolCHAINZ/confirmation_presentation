@@ -1,0 +1,59 @@
+{
+  "guarded_facefeed": {
+    "x64": {
+      "n": 1022,
+      "guarded_success": 209,
+      "linear_success": 592,
+      "score": 0.3530405405405405,
+      "linear_target": "facefeed"
+    },
+    "mipsel": {
+      "n": 1000,
+      "guarded_success": 132,
+      "linear_success": 526,
+      "score": 0.2509505703422053,
+      "linear_target": "facefeed"
+    },
+    "aarch64": {
+      "n": 172,
+      "guarded_success": 11,
+      "linear_success": 59,
+      "score": 0.1864406779661017,
+      "linear_target": "facefeed"
+    },
+    "riscv": {
+      "n": 1000,
+      "guarded_success": 102,
+      "linear_success": 347,
+      "score": 0.29394812680115273,
+      "linear_target": "facefeed"
+    }
+  },
+  "guarded_mmap": {
+    "x64": {
+      "n": 65,
+      "guarded_success": 18,
+      "linear_success": 31,
+      "score": 0.5806451612903226,
+      "linear_target": "mmap"
+    }
+  },
+  "guarded_execve": {
+    "x64": {
+      "n": 87,
+      "guarded_success": 0,
+      "linear_success": 86,
+      "score": 0.0,
+      "linear_target": "execve"
+    }
+  },
+  "guarded_dup": {
+    "x64": {
+      "n": 37,
+      "guarded_success": 0,
+      "linear_success": 37,
+      "score": 0.0,
+      "linear_target": "dup"
+    }
+  }
+}
