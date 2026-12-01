@@ -1091,19 +1091,59 @@
 
 // ══ Evaluation ══════════════════════════════════════════════════════════
 //
-// Numbers: simulacrop_paper/tables/*.tex, 30 Nov 2026 run (still in flight).
-// Values wrapped in `wip` are in-flight or awaiting a re-run: they render with
-// a † so they never pass for final. Update the value, then drop the wrapper.
-// `just todos` lists every slide that still has one.
+// Numbers come from data/*.json via results.typ: refresh them with `just data`.
+// In-flight values render with a †; list or unlist them in results.typ's
+// `in-flight`. Don't type result numbers here: look them up.
 
-#let wip(body) = box[#text(fill: ox.oxsienna, body)#super(text(
-    fill: ox.oxsienna,
-  )[†])]
-#let wip-note = text(fill: ox.oxsienna)[† run in progress]
+#import "../results.typ" as res: get, num, pct, wip, wip-note
 #let tool(c, name) = text(font: mono-font, fill: c, weight: "medium", name)
 #let sc = tool(ox.paper2)[simulacrop]
 #let best(body) = text(fill: ox.paper2, weight: "bold", body)
 #let na = muted[--]
+
+// Derived numbers used on more than one slide.
+#let abl-v(variant, arch) = get(
+  "abl.facefeed." + arch + "." + variant + ".verified",
+)
+// aarch64 `facefeed` chains lost with a CPA feature off, e.g. "−27%".
+#let abl-loss(variant) = pct(
+  res.change(abl-v(variant, "aarch64"), abl-v("Full", "aarch64")),
+  signed: true,
+)
+// The most a larger block bound (A) gains over Full, on any architecture.
+#let a-gain = pct(res.max-of(("x64", "aarch64").map(a => res.change(
+  abl-v("A", a),
+  abl-v("Full", a),
+))))
+#let lin-total(tool) = res.sum(..res.linear-tasks.map(((t, a)) => get(
+  "lin." + t + "." + a + "." + tool + ".verified",
+)))
+#let lin-gain = pct(res.change(lin-total("simulacrop"), lin-total("ropbot")))
+// Ropbot's median chain-build time over ours, per linear task.
+#let speedups = res.linear-tasks.map(((t, a)) => res.ratio(
+  get("lin." + t + "." + a + ".ropbot.chain_median_sec"),
+  get("lin." + t + "." + a + ".simulacrop.chain_median_sec"),
+))
+#let max-speedup = [#res.fmt(res.max-of(speedups))×]
+// Our verified-chain change over Ropbot on one linear task, e.g. +0.83.
+#let lin-change(t, a) = res.change(
+  get("lin." + t + "." + a + ".simulacrop.verified"),
+  get("lin." + t + "." + a + ".ropbot.verified"),
+)
+// A "win" is at least 10% more verified chains than Ropbot.
+#let is-win(t, a) = lin-change(t, a).value >= 0.1
+#let lin-wins = res.linear-tasks.filter(((t, a)) => is-win(t, a))
+// How to name a linear task in prose: the x64 tasks by task, the rest by arch.
+#let task-name(t, a) = if a == "x64" { raw(t) } else { [#a] }
+#let and-list(items) = if items.len() < 2 { items.join() } else {
+  items.slice(0, -1).join([, ]) + [ and ] + items.last()
+}
+// e.g. "mmap (+48%) and mipsel (+83%)"
+#let lin-wins-text = and-list(lin-wins.map(((t, a)) => [#task-name(t, a) (#pct(
+    lin-change(t, a),
+    signed: true,
+  ))]))
+#let lin-wins-names = and-list(lin-wins.map(((t, a)) => task-name(t, a)))
 
 #focus-slide[Evaluation #speaker-note(time: 0.1)[
     "So how well does it work? The headline is guarded synthesis: `simulacrop` is the only tool that can build guarded chains, and it does so on real binaries across four architectures."
@@ -1143,17 +1183,33 @@
 
 #slide(title: [Guarded results])[
   #speaker-note(time: 0.6)[
-    "On x64 `g.facefeed`, 209 verified guarded chains, and one invalid out of 224 generated."
+    "On x64 `g.facefeed`, #num("gua.guarded_facefeed.x64.verified") verified guarded chains, and #num("gua.guarded_facefeed.x64.invalid") invalid out of #num("gua.guarded_facefeed.x64.generated") generated."
 
     "Across architectures, a guarded chain succeeds on a fifth to a third of the binaries where a linear one does. That's the price of finding a guard gadget and two arms that fit together in one patch."
 
-    "`g.mmap`, the failure-handling task, succeeds on 58% of the binaries where linear `mmap` does."
+    "`g.mmap`, the failure-handling task, succeeds on #pct(get("rel.guarded_mmap.x64.score")) of the binaries where linear `mmap` does."
 
     - (`g.execve`, `g.dup`, `g.dup+root` are being re-run.)
   ]
   #set text(size: 17pt)
   #let ok(body) = text(fill: ox.success, weight: "bold", body)
-  #let pending = table.cell(colspan: 2, wip[re-running])
+  // One row per guarded run; `pending` hides Ver./Inv. while it is re-run.
+  #let row(label, target, arch, pending: false) = {
+    let p = "gua." + target + "." + arch
+    let r = "rel." + target + "." + arch
+    (
+      label,
+      [#arch],
+      num(p + ".n"),
+      num(p + ".generated"),
+      ..if pending { (table.cell(colspan: 2, wip[re-running]),) } else {
+        (ok(num(p + ".verified")), num(p + ".invalid"))
+      },
+      if pending or res.lookup(r) == none { na } else {
+        pct(get(r + ".score"))
+      },
+    )
+  }
   #align(center + horizon, table(
     columns: (auto, auto, auto, 4.5em, 4.5em, 4.5em, 7em),
     align: (left + horizon,) * 2 + (center + horizon,) * 5,
@@ -1169,15 +1225,15 @@
       stress[vs. linear],
     ),
     table.hline(stroke: 0.6pt + ox.rule),
-    [`g.facefeed`], [x64], [1022], [224], ok[209], [1], wip[32%],
-    [], [mipsel], [1000], [152], ok[132], [16], [35%],
-    [], [aarch64], [172], [11], ok[11], [0], [19%],
-    [], [riscv], [1000], [137], ok[102], [3], [29%],
+    ..row([`g.facefeed`], "guarded_facefeed", "x64"),
+    ..row([], "guarded_facefeed", "mipsel"),
+    ..row([], "guarded_facefeed", "aarch64"),
+    ..row([], "guarded_facefeed", "riscv"),
     table.hline(stroke: 0.4pt + ox.rule),
-    [`g.mmap`], [x64], [65], [20], ok[18], [0], [58%],
-    [`g.execve`], [x64], [87], wip[56], pending, na,
-    [`g.dup`], [x64], [37], wip[34], pending, na,
-    [`g.dup+root`], [x64], [32], wip[7], pending, na,
+    ..row([`g.mmap`], "guarded_mmap", "x64"),
+    ..row([`g.execve`], "guarded_execve", "x64", pending: true),
+    ..row([`g.dup`], "guarded_dup", "x64", pending: true),
+    ..row([`g.dup+root`], "guarded_dup_geteuid", "x64", pending: true),
   ))
   #align(
     center,
@@ -1234,18 +1290,24 @@
 
 #slide(title: [Linear baseline])[
   #speaker-note(time: 0.4)[
-    "Guarded chains are built out of linear ones, so the linear engine has to hold its own. It does: on the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art."
+    "Guarded chains are built out of linear ones, so the linear engine has to hold its own. It does: on the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art, and well ahead on #lin-wins-names."
 
     "On x64 we also ran Arcanist, exrop and `crackers`; Ropbot is the strongest of them, so that's the comparison shown."
 
-    "The point isn't to beat Ropbot on its own benchmark. It's that the richer spec language costs nothing in scale."
+    "The wins are nice, but they aren't the point. The point is that the richer spec language costs nothing in scale."
   ]
   #set text(size: 17pt)
-  #let row(task, arch, r, s) = (
+  #let lin(task, arch, tool, field) = get(
+    "lin." + task + "." + arch + "." + tool + "." + field,
+  )
+  #let row(task, arch) = (
     raw(task),
     [#arch],
-    [#r],
-    s,
+    res.fmt(lin(task, arch, "ropbot", "verified")),
+    {
+      let body = res.fmt(lin(task, arch, "simulacrop", "verified"))
+      if is-win(task, arch) { best(body) } else { body }
+    },
   )
   #grid(
     columns: (1fr, 1fr),
@@ -1263,24 +1325,26 @@
       inset: (x: .5em, y: .32em),
       table.header(stress[Task], stress[Arch], tool(ox.ink)[ropbot], sc),
       table.hline(stroke: 0.6pt + ox.rule),
-      ..row("facefeed", [x64], 637, wip[645]),
-      ..row("mmap", [x64], 21, [31]),
-      ..row("execve", [x64], 242, [240]),
-      ..row("dup", [x64], 37, [37]),
+      ..res.linear-tasks.slice(0, 4).map(((t, a)) => row(t, a)).flatten(),
       table.hline(stroke: 0.4pt + ox.rule),
-      ..row("facefeed", [mipsel], 287, [372]),
-      ..row("facefeed", [aarch64], 57, [58]),
-      ..row("facefeed", [riscv], 360, [347]),
+      ..res.linear-tasks.slice(4).map(((t, a)) => row(t, a)).flatten(),
     ),
     [
-      - #stress[Parity] with the state of the art on every task
-      - Chain build #stress[3–25× faster] once gadgets are collected
+      - #stress[Parity or better] with the state of the art on every task
+        - Well ahead on #lin-wins-text
+      - Chain build faster on every task, #stress[up to #max-speedup], once gadgets are collected
+        #if res.min-of(speedups).value <= 1 {
+          todo[no longer faster on every task]
+        }
       - No per-architecture code: everything from SLEIGH
       - Also run on x64: Arcanist, exrop, `crackers`
       - RiscyROP on aarch64, riscv: #wip[running] #todo[RiscyROP numbers]
     ],
   )
-  #align(center, diag-label[Verified linear chains. #wip-note])
+  #align(
+    center,
+    diag-label[Verified linear chains; bold: $>=$10% ahead of Ropbot. #wip-note],
+  )
 ]
 
 #slide(title: [Ablation: what the CPA buys])[
@@ -1291,10 +1355,21 @@
 
     "On ARM, where useful gadgets are scarce, multi-block gadgets are worth a quarter of all chains and side-effect handling nearly half. On x64, gadgets are plentiful, so the effect is smaller, but it's the same direction."
 
-    "And A shows the default bound is about right: a larger bound gains at most 1%, and costs far more timeouts."
+    "And A shows the default bound is about right: a larger bound gains at most #a-gain, and costs far more timeouts."
   ]
   #set text(size: 18pt)
   #let delta(body) = text(size: .85em, fill: ox.danger, body)
+  #let archs = ("x64", "aarch64")
+  // Bold the best configuration per architecture; show B and C's loss on aarch64.
+  #let cell(variant, arch) = {
+    let m = abl-v(variant, arch)
+    let top = calc.max(..("Full", "A", "B", "C").map(x => abl-v(x, arch).value))
+    let body = res.fmt(m)
+    if arch == "aarch64" and variant in ("B", "C") {
+      body = [#body #delta[(#pct(res.change(m, abl-v("Full", arch)), signed: true))]]
+    }
+    if m.value == top { best(body) } else { body }
+  }
   #align(center + horizon, table(
     columns: (auto, 1fr, 6em, 8em),
     align: (left + horizon, left + horizon, center + horizon, center + horizon),
@@ -1302,18 +1377,20 @@
     inset: (x: .6em, y: .45em),
     table.header([], stress[Configuration], stress[x64], stress[aarch64]),
     table.hline(stroke: 0.6pt + ox.rule),
-    stress[Full],
-    [Default: $<= 2$ blocks per path, indirect effects],
-    best(wip[645]),
-    best[58],
-
-    [A], [$<= 3$ blocks per path], [652], [57],
-    [B], [Single basic block only], [613], [43 #delta[(−26%)]],
-    [C], [No indirect side-effects], [624], [32 #delta[(−45%)]],
+    ..for (variant, label, desc) in (
+      (
+        "Full",
+        stress[Full],
+        [Default: $<= 2$ blocks per path, indirect effects],
+      ),
+      ("A", [A], [$<= 3$ blocks per path]),
+      ("B", [B], [Single basic block only]),
+      ("C", [C], [No indirect side-effects]),
+    ) { (label, desc, ..archs.map(a => cell(variant, a))) },
   ))
   #align(
     center,
-    diag-label[Verified `facefeed` chains. #wip-note #todo[x64 Full; guarded ablation once A finishes verifying]],
+    diag-label[Verified `facefeed` chains. #wip-note #todo[guarded ablation once A finishes verifying]],
   )
 ]
 
@@ -1421,7 +1498,7 @@
 
     "Second, a validator bug. It explored one concrete path per arm, so it never tried the bad input. As the reviewer suggested, the guard input now stays symbolic over the arm's whole domain."
 
-    "We confirmed the new validator flags the unsound chain from the paper, and that our new chains pass it: 209 verified on x64 `g.facefeed`, with one invalid."
+    "We confirmed the new validator flags the unsound chain from the paper, and that our new chains pass it: #num("gua.guarded_facefeed.x64.verified") verified on x64 `g.facefeed`, with #num("gua.guarded_facefeed.x64.invalid") invalid."
   ]
   #let bug(body) = text(fill: ox.danger, weight: "medium", body)
   #set text(size: 16pt)
@@ -1436,7 +1513,7 @@
   - #stress[Flags the paper's unsound chain], and the new chains pass
   #v(.1em)
   #align(center, text(size: 18pt)[
-    x64 `g.facefeed`: #text(fill: ox.success, weight: "bold")[209 verified], 1 invalid
+    x64 `g.facefeed`: #text(fill: ox.success, weight: "bold")[#num("gua.guarded_facefeed.x64.verified") verified], #num("gua.guarded_facefeed.x64.invalid") invalid
   ])
 ]
 
@@ -1454,9 +1531,9 @@
   ]
   - New #stress[ablation study]: turn CPA features off one at a time
   - aarch64 `facefeed`:
-    - Single-block gadgets only: #text(fill: ox.danger)[−26%] chains
-    - No indirect side-effects: #text(fill: ox.danger)[−45%] chains
-  - The default bound is right: a larger bound gains $<=$ 1% and adds timeouts
+    - Single-block gadgets only: #text(fill: ox.danger)[#abl-loss("B")] chains
+    - No indirect side-effects: #text(fill: ox.danger)[#abl-loss("C")] chains
+  - The default bound is right: a larger bound gains $<=$ #a-gain and adds timeouts
 ]
 
 #feedback-slide(
@@ -1511,7 +1588,7 @@
 ]
 
 #feedback-slide(
-  title: [5\. Linear gains are real, but modest],
+  title: [5\. Linear gains are real, but uneven],
   quotes: (
     (
       [S&P ’27, Rev. B],
@@ -1528,21 +1605,23 @@
   ),
 )[
   #speaker-note(time: 0.4)[
-    "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it, just barely: about 5% more verified chains across all seven tasks, and chain building is several times faster."
+    "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it: about #lin-gain more verified chains across all seven tasks, and chain building is several times faster."
 
-    "So we disagree that it's no better. But we can see why 5% doesn't excite a reviewer, and it shouldn't be the headline."
+    "But the gain is uneven. We're well ahead on #lin-wins-names, and level with Ropbot everywhere else."
+
+    "So we disagree that it's no better. But a gain concentrated in a couple of tasks isn't a headline, and it shouldn't be one."
 
     "One reviewer also asked, rightly, why we left out RiscyROP, the closest prior work: P-Code gadget analysis with a backwards search, on ARM and RISC-V. We're adding that comparison now on aarch64 and riscv."
 
     "Which leads to the last point."
   ]
-  - We #stress[do] beat Ropbot, narrowly:
+  - We #stress[do] beat Ropbot overall:
     #align(center, text(size: 20pt)[
-      #text(fill: ox.paper2, weight: "bold")[#wip[1730]] vs. 1641 verified #muted[(+5%)]
+      #text(fill: ox.paper2, weight: "bold")[#res.fmt(lin-total("simulacrop"))] vs. #res.fmt(lin-total("ropbot")) verified #muted[(#pct(res.change(lin-total("simulacrop"), lin-total("ropbot")), signed: true))]
     ])
-    - plus 3–25× faster chain build
-  - We disagree that it is "no better"...
-  - ...but #stress[+5% does not excite reviewers]
+    - Mostly from #lin-wins-text\; level elsewhere
+    - Plus up to #max-speedup faster chain build
+  - So not "no better", but #stress[not the paper's story]: the gains are task-specific
   - Adding #stress[RiscyROP] on aarch64 and riscv #wip[running]
     - Alongside Arcanist, exrop, `crackers` on x64
   - Repositioning next submission so linear synthesis is no longer foregrounded

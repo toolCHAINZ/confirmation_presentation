@@ -1,0 +1,72 @@
+{
+  "guarded_facefeed": {
+    "x64": {
+      "n": 1022,
+      "generated": 224,
+      "validated": 224,
+      "verified": 209,
+      "invalid": 1,
+      "verifier_error": 14,
+      "timeout": 3,
+      "gadget_median_sec": 1.079836462,
+      "chain_median_sec": 0.311063003,
+      "total_hours": 7.734363996278334
+    }
+  },
+  "guarded_execve": {
+    "x64": {
+      "n": 87,
+      "generated": 56,
+      "validated": 56,
+      "verified": 0,
+      "invalid": 55,
+      "verifier_error": 1,
+      "timeout": 7,
+      "gadget_median_sec": 8.512774311000001,
+      "chain_median_sec": 38.722632267,
+      "total_hours": 6.334473498534445
+    }
+  },
+  "guarded_mmap": {
+    "x64": {
+      "n": 65,
+      "generated": 20,
+      "validated": 20,
+      "verified": 18,
+      "invalid": 0,
+      "verifier_error": 2,
+      "timeout": 3,
+      "gadget_median_sec": 6.900003808499999,
+      "chain_median_sec": 44.681428231,
+      "total_hours": 3.833366769941111
+    }
+  },
+  "guarded_dup": {
+    "x64": {
+      "n": 37,
+      "generated": 34,
+      "validated": 34,
+      "verified": 0,
+      "invalid": 34,
+      "verifier_error": 0,
+      "timeout": 1,
+      "gadget_median_sec": 28.506414150999998,
+      "chain_median_sec": 96.916163579,
+      "total_hours": 2.7767205399424997
+    }
+  },
+  "guarded_dup_geteuid": {
+    "x64": {
+      "n": 32,
+      "generated": 28,
+      "validated": 28,
+      "verified": 0,
+      "invalid": 0,
+      "verifier_error": 28,
+      "timeout": 3,
+      "gadget_median_sec": 49.019569897,
+      "chain_median_sec": 258.26528837,
+      "total_hours": 6.0921477189383335
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "guarded_facefeed": {
+    "mipsel": {
+      "n": 1000,
+      "generated": 152,
+      "validated": 152,
+      "verified": 132,
+      "invalid": 16,
+      "verifier_error": 4,
+      "timeout": 6,
+      "gadget_median_sec": 0.3004440655,
+      "chain_median_sec": 0.930616313,
+      "total_hours": 16.219797769549167
+    },
+    "aarch64": {
+      "n": 172,
+      "generated": 11,
+      "validated": 11,
+      "verified": 11,
+      "invalid": 0,
+      "verifier_error": 0,
+      "timeout": 5,
+      "gadget_median_sec": 0.851022818,
+      "chain_median_sec": 0.236070155,
+      "total_hours": 3.1243246229358332
+    },
+    "riscv": {
+      "n": 1000,
+      "generated": 137,
+      "validated": 137,
+      "verified": 102,
+      "invalid": 3,
+      "verifier_error": 32,
+      "timeout": 45,
+      "gadget_median_sec": 0.802046582,
+      "chain_median_sec": 0.375903433,
+      "total_hours": 37.512576287508054
+    }
+  }
+}

@@ -68,6 +68,7 @@
     return out
   }
   if it.has("body") { return to-md(it.body) }
+  if it.has("child") { return to-md(it.child) } // styled, e.g. text(fill: ..)[..]
   if it.has("children") { return it.children.map(to-md).join() }
   if it.has("text") { return it.text }
   ""
