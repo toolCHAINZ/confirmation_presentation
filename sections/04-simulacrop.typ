@@ -12,7 +12,7 @@
   #speaker-note(time: 0.2)[
     "In January 2026, Zeng et al. published Ropbot. It beats every other tool, including `crackers`, scales to millions of gadgets, and supports many architectures."
 
-    "It also gives the field some useful terminology, which I'll adopt."
+    "It also gives the field some useful terminology, which I adopt."
   ]
   - In January 2026, Zeng et al published Ropbot @zeng2026ropbot
     - State-of-the-art: handily beats all other tools, including `crackers` in benchmarks
@@ -36,7 +36,7 @@
 
     "The memory between the initial and final stack pointer is the gadget's patch. Its branch target has to come from the patch, and its stack-relative accesses have to stay inside it."
 
-    "A gadget like that is called a ROP Block. For `pop rax; ret`: the value for `rax` is at `sp`, the next PC is at `sp + 8`, and the next patch starts at `sp + 16`."
+    "A gadget like that is called a ROP Block. For `pop rax; ret`, the value for `rax` is at `sp`, the next PC is at `sp + 8`, and the next patch starts at `sp + 16`. It meets all those rules, so it's a ROP Block."
   ]
   #framed(title: [Patch])[
     The RAM between $"sp"_"initial"$ and $"sp"_"final"$
@@ -119,7 +119,7 @@
   #speaker-note(time: 0.2)[
     "Patches preserve control flow by construction, and they let you reason locally: they're interchangeable."
 
-    "Put two patches next to each other in memory, and you've run the two gadgets in sequence."
+    "Put two patches next to each other in memory, and their two ROP Blocks run in sequence."
   ]
   - Patches provide several convenient properties:
     - They maintain control-flow by construction
@@ -134,17 +134,15 @@
 ]
 #cols-slide(title: "Background: Ropbot Synthesis")[
   #speaker-note(time: 0.2)[
-    "Ropbot splits synthesis in two"
+    "Ropbot splits synthesis in two."
 
-    "First, it must find gadgets that are rop blocks, and optionally normalize non-block gadgets into ROP blocks"
+    "First, it must find gadgets that are ROP Blocks, and optionally normalize non-block gadgets into ROP Blocks."
 
-    "Then it builds a graph representing whether it controls each register mentioned in a specification"
+    "Then it builds a graph representing whether it controls each register mentioned in a specification."
 
-    "Nodes: control of register, Edges: rop blocks"
+    "The nodes of this graph are states of register control, and the edges are ROP Blocks. A chain is just a path through the graph."
 
-    "A chain is a path through the graph"
-
-    "Excellent scaling, can just offload to off-the-shelf graphing libraries, but does not permit rich specifications"
+    "This scales really well, because it can offload the search to off-the-shelf graph libraries like NetworkX, but it doesn't permit rich specifications."
   ]
   - Two sub-problems:
     - Make ROP Blocks
@@ -244,7 +242,7 @@
   #speaker-note(time: 0.2)[
     "So Ropbot has some limitations. Specs are limited to register control."
 
-    "Gadgets with conditional branches can be used, but they're expensive."
+    "Gadgets with conditional branches can be used, but they're very expensive: they need a special extra search, with a lot of symbolic execution and path-condition computation. So expensive that the Ropbot authors left it out of the canonical version of the algorithm."
 
     "And indirect side effects are explicitly not allowed."
   ]
