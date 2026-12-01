@@ -144,15 +144,13 @@
 
     "The nodes of this graph are states of register control, and the edges are ROP Blocks. A chain is just a path through the graph."
 
-    "This scales really well, because it can offload the search to off-the-shelf graph libraries like NetworkX, but it doesn't permit rich specifications."
+    "This scales really well, because it can offload the search to off-the-shelf graph libraries like NetworkX."
   ]
-  - Two sub-problems:
     - Make ROP Blocks
     - Traverse register control graph
       - Nodes: encode whether the chain controls the value of a register
       - Edges: ROPBlocks
-    - A path from the $(0,0,0)$ node (no-control) to the $(1,1,1)$ node (full-control)
-      maps to a valid chain.
+      - Path: Chain!
 ][
   // Register setting graph for {rax, rbx, rcx}, after ropbot's Fig. 5.
   // Bits are (rax, rbx, rcx); columns are "registers controlled", left to right.
@@ -265,14 +263,18 @@
 
     "Beyond richer linear specs, it can also synthesize against branching-time specifications: saying not just what the chain computes, but how it must behave across different paths."
 
-    - Headline contribution: slow down and land this last point.
+    PREP FOR HEADLINE IN NEXT SLIDE
   ]
-  - Can we improve expressive power and flexibility?
-    - #stress[Backwards search] over a weakest-precondition algebra
-    - Side-effects are goals to resolve
-    - Patch rules checked on the #stress[finished chain]
-    - Branching gadgets: join reconvergent paths
-  - #stress[Branching-time specifications]: not just #emph[what] the chain computes, but how it behaves across paths
+  - Use Patches as a structure, but replace everything else
+   
+  - #stress[Backwards search] over a weakest-precondition algebra #muted([(expressive power)])
+  
+
+  - Allow and track indirect side-effects as goal obligations #muted([(flexibility)])
+
+  - Allow non-block gadgets without requiring normalization step #muted([(flexibility)])
+  
+  - Allow Conditional Branches without requiring path conditions #muted([(flexibility)])
 ][
   // ── simulacrop: goals are rewritten backwards through gadgets until trivial ──
   #let wp-fig = cetz.canvas(length: 1.3cm, {
@@ -326,21 +328,15 @@
   ]))
 ]
 
-#cols-slide(title: "Two algorithms", columns: (2fr, 3fr))[
+#cols-slide(title: "Approach", columns: (2fr, 3fr))[
   #speaker-note(time: 0.2)[
-    "My current work comes in two parts."
+    "Most significantly of all, we also allow specifications that no other practical CR tool does."
 
-    "A linear algorithm, which handles side effects, expresses computations, and scales to millions of gadgets. The example here is the `execve` call."
-
-    "And a guarded algorithm, which builds guarded behaviour out of linear pieces. For example: if we're root, spawn a shell; otherwise, exit."
+    "Guarded commands allow chains to have multiple paths gated on run-time system state."
   ]
-  - My current work, in two parts
-    - A  #stress[linear] CR algorithm
-      - Handles side-effects
-      - Expresses computations
-      - Scales to millions of gadgets
-    - A #stress[guarded] CR algorithm
-      - Builds guarded behavior from linear pieces
+  - #stress[Branching-time logic]
+
+  - #stress[Guarded] behavior built from linear pieces
 ][
   #grayed(text-size: 18pt)[
     A #stress[linear] specification
