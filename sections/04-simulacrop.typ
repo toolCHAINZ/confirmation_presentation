@@ -253,25 +253,72 @@
   - Explicitly does not admit indirect side-effects
 ]
 
-#slide(title: "Approach")[
+#cols-slide(title: "Approach", columns: (1.4fr, 1fr))[
   #speaker-note(time: 0.4)[
-    "Here's my approach. For expressive power: instead of a graph search, a weakest-precondition algebra over gadgets. A spec can ask for any computation the algebra can express."
+    "So how can we improve expressive power and flexibility? Instead of a graph over register control, I search backwards over a weakest-precondition algebra. A spec can ask for any computation the algebra can express."
 
-    "For flexibility: track side effects through the algebra, and require that they get resolved."
+    "Side effects are just more goals in that algebra, so they too can be expressed and resolved."
 
-    "Track whether the chain obeys the patch rules as it's built. Individual gadgets can break the rules; the finished chain can't."
+    "The patch rules are checked on the finished chain, so individual gadgets can break them without requiring an expensive normalization step."
 
-    "And allow conditional branches, by joining paths that reconverge."
+    "And gadgets with conditional branches are cheap, because we join paths that reconverge."
   ]
-  - Can we improve expressive power?
-    - Instead of a graph search, define a weakest-precondition algebra over gadgets
-    - A spec can require any computation the algebra can express and transform
-  - Can we improve flexibility?
-    - Track side-effects through the algebra and require they be resolved
-    - Track "Patch-ness" of in-progress chains and enforce it before conclusion
-      - Individual gadgets can violate Patch rules
-      - Final chain cannot
-    - Allow conditional-branches by unifying re-convergent paths
+  - Can we improve expressive power and flexibility?
+    - #stress[Backwards search] over a weakest-precondition algebra
+    - Side-effects are goals to resolve
+    - Patch rules checked on the #stress[finished chain]
+    - Branching gadgets: join reconvergent paths
+][
+  // ── simulacrop: goals are rewritten backwards through gadgets until trivial ──
+  #let wp-fig = cetz.canvas(length: 1.3cm, {
+    import cetz.draw: *
+    let arrow = (stroke: diag.stroke, mark: diag.mark)
+    let (w, h, dy) = (5.2, 0.75, 1.6)
+    let goals = (
+      $G = {mono("rax") := 40, med mono("rdi") := 0}$,
+      ${mono("rax") := 40}$,
+      ${mono("rbx") := 40}$,
+    )
+    let gadgets = ([`pop rdi; ret`], [`mov rax, rbx; ret`], [`pop rbx; ret`])
+    let ys = range(goals.len() + 1).map(i => -i * dy)
+
+    for (i, g) in goals.enumerate() {
+      let y = ys.at(i)
+      rect((-w / 2, y - h / 2), (w / 2, y + h / 2), ..diag-rect)
+      content((0, y), text(size: 15pt, g))
+      // Each gadget rewrites the goal into its residual.
+      line((0, y - h / 2), (0, ys.at(i + 1) + 0.45), ..arrow)
+      content(
+        (0.25, y - dy / 2),
+        anchor: "west",
+        text(size: 14pt, gadgets.at(i)),
+      )
+    }
+
+    // Nothing left to achieve: a chain.
+    let yt = ys.last()
+    circle((0, yt), radius: 0.45, ..diag-node)
+    content((0, yt), text(size: 16pt, fill: diag.on-node)[$emptyset$])
+    content((0.65, yt), anchor: "west", diag-label[trivial: chain found])
+
+    // Search runs down; the chain executes up.
+    let x = -w / 2 - 0.7
+    line((x, yt), (x, ys.first()), stroke: diag.group, mark: (
+      end: ">",
+      fill: ox.accent,
+      scale: 0.7,
+    ))
+    content(
+      (x - 0.25, (yt + ys.first()) / 2),
+      angle: 90deg,
+      anchor: "south",
+      text(size: diag.size, fill: diag.group-label)[execution order],
+    )
+  })
+
+  #align(center + horizon, stack(spacing: 1em, wp-fig, diag-label[
+    Each gadget rewrites the goal into the\ goal that must hold #emph[before] it runs
+  ]))
 ]
 
 #cols-slide(title: "Two algorithms", columns: (2fr, 3fr))[
