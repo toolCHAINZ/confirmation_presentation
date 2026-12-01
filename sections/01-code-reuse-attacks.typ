@@ -118,9 +118,11 @@
   execution goes next.
 ][
   #set align(horizon)
-  #show raw.where(block: true): set text(size: 13pt)
-  #stack(
-    spacing: 1em,
+  #show raw.where(block: true): set text(size: 11pt)
+  // Unbreakable so a tight fit beside the footnote can't split the listing
+  // and figure across two pages.
+  #block(breakable: false, stack(
+    spacing: .6em,
     // The listing the figure is drawn from (thesis fig:stack-callsite); the
     // callee frame's return address points back to line 9.
     ```c
@@ -137,9 +139,9 @@
     ```,
     align(center, image(
       "../figures/c-stack-callsite.pdf",
-      width: 100%,
+      width: 75%,
     )),
-  )
+  ))
 ]
 
 #cols-slide(title: [Stack Buffer Overflows], columns: (1.4fr, 1fr))[

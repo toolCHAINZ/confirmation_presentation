@@ -104,7 +104,10 @@
   ..pronunciations
     .map(p => (
       strong(p.name),
-      [#p.say #text(size: 10pt, fill: ox.muted)[· #p.who#if not p.verified [ · unverified]]],
+      [#p.say #text(
+          size: 10pt,
+          fill: ox.muted,
+        )[· #p.who#if not p.verified [ · unverified]]],
     ))
     .flatten(),
 )
