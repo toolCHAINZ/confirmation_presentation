@@ -1125,6 +1125,25 @@
   get("lin." + t + "." + a + ".simulacrop.chain_median_sec"),
 ))
 #let max-speedup = [#res.fmt(res.max-of(speedups))×]
+// Our verified-chain change over Ropbot on one linear task, e.g. +0.83.
+#let lin-change(t, a) = res.change(
+  get("lin." + t + "." + a + ".simulacrop.verified"),
+  get("lin." + t + "." + a + ".ropbot.verified"),
+)
+// A "win" is at least 10% more verified chains than Ropbot.
+#let is-win(t, a) = lin-change(t, a).value >= 0.1
+#let lin-wins = res.linear-tasks.filter(((t, a)) => is-win(t, a))
+// How to name a linear task in prose: the x64 tasks by task, the rest by arch.
+#let task-name(t, a) = if a == "x64" { raw(t) } else { [#a] }
+#let and-list(items) = if items.len() < 2 { items.join() } else {
+  items.slice(0, -1).join([, ]) + [ and ] + items.last()
+}
+// e.g. "mmap (+48%) and mipsel (+83%)"
+#let lin-wins-text = and-list(lin-wins.map(((t, a)) => [#task-name(t, a) (#pct(
+    lin-change(t, a),
+    signed: true,
+  ))]))
+#let lin-wins-names = and-list(lin-wins.map(((t, a)) => task-name(t, a)))
 
 #focus-slide[Evaluation #speaker-note(time: 0.1)[
     "So how well does it work? The headline is guarded synthesis: `simulacrop` is the only tool that can build guarded chains, and it does so on real binaries across four architectures."
@@ -1271,11 +1290,11 @@
 
 #slide(title: [Linear baseline])[
   #speaker-note(time: 0.4)[
-    "Guarded chains are built out of linear ones, so the linear engine has to hold its own. It does: on the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art."
+    "Guarded chains are built out of linear ones, so the linear engine has to hold its own. It does: on the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art, and well ahead on #lin-wins-names."
 
     "On x64 we also ran Arcanist, exrop and `crackers`; Ropbot is the strongest of them, so that's the comparison shown."
 
-    "The point isn't to beat Ropbot on its own benchmark. It's that the richer spec language costs nothing in scale."
+    "The wins are nice, but they aren't the point. The point is that the richer spec language costs nothing in scale."
   ]
   #set text(size: 17pt)
   #let lin(task, arch, tool, field) = get(
@@ -1285,7 +1304,10 @@
     raw(task),
     [#arch],
     res.fmt(lin(task, arch, "ropbot", "verified")),
-    res.fmt(lin(task, arch, "simulacrop", "verified")),
+    {
+      let body = res.fmt(lin(task, arch, "simulacrop", "verified"))
+      if is-win(task, arch) { best(body) } else { body }
+    },
   )
   #grid(
     columns: (1fr, 1fr),
@@ -1308,7 +1330,8 @@
       ..res.linear-tasks.slice(4).map(((t, a)) => row(t, a)).flatten(),
     ),
     [
-      - #stress[Parity] with the state of the art on every task
+      - #stress[Parity or better] with the state of the art on every task
+        - Well ahead on #lin-wins-text
       - Chain build faster on every task, #stress[up to #max-speedup], once gadgets are collected
         #if res.min-of(speedups).value <= 1 {
           todo[no longer faster on every task]
@@ -1318,7 +1341,10 @@
       - RiscyROP on aarch64, riscv: #wip[running] #todo[RiscyROP numbers]
     ],
   )
-  #align(center, diag-label[Verified linear chains. #wip-note])
+  #align(
+    center,
+    diag-label[Verified linear chains; bold: $>=$10% ahead of Ropbot. #wip-note],
+  )
 ]
 
 #slide(title: [Ablation: what the CPA buys])[
@@ -1562,7 +1588,7 @@
 ]
 
 #feedback-slide(
-  title: [5\. Linear gains are real, but modest],
+  title: [5\. Linear gains are real, but uneven],
   quotes: (
     (
       [S&P ’27, Rev. B],
@@ -1579,21 +1605,23 @@
   ),
 )[
   #speaker-note(time: 0.4)[
-    "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it, just barely: about #lin-gain more verified chains across all seven tasks, most of it on mipsel, and chain building is several times faster."
+    "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it: about #lin-gain more verified chains across all seven tasks, and chain building is several times faster."
 
-    "So we disagree that it's no better. But we can see why #lin-gain doesn't excite a reviewer, and it shouldn't be the headline."
+    "But the gain is uneven. We're well ahead on #lin-wins-names, and level with Ropbot everywhere else."
+
+    "So we disagree that it's no better. But a gain concentrated in a couple of tasks isn't a headline, and it shouldn't be one."
 
     "One reviewer also asked, rightly, why we left out RiscyROP, the closest prior work: P-Code gadget analysis with a backwards search, on ARM and RISC-V. We're adding that comparison now on aarch64 and riscv."
 
     "Which leads to the last point."
   ]
-  - We #stress[do] beat Ropbot, narrowly:
+  - We #stress[do] beat Ropbot overall:
     #align(center, text(size: 20pt)[
       #text(fill: ox.paper2, weight: "bold")[#res.fmt(lin-total("simulacrop"))] vs. #res.fmt(lin-total("ropbot")) verified #muted[(#pct(res.change(lin-total("simulacrop"), lin-total("ropbot")), signed: true))]
     ])
-    - plus up to #max-speedup faster chain build
-  - We disagree that it is "no better"...
-  - ...but #stress[#pct(res.change(lin-total("simulacrop"), lin-total("ropbot")), signed: true) does not excite reviewers]
+    - Mostly from #lin-wins-text\; level elsewhere
+    - Plus up to #max-speedup faster chain build
+  - So not "no better", but #stress[not the paper's story]: the gains are task-specific
   - Adding #stress[RiscyROP] on aarch64 and riscv #wip[running]
     - Alongside Arcanist, exrop, `crackers` on x64
   - Repositioning next submission so linear synthesis is no longer foregrounded
