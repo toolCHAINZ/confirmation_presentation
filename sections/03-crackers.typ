@@ -318,7 +318,7 @@
 ]
 
 #focus-slide[Synthesising Chains #speaker-note(time: 0.1)[
-    "Now, the synthesis itself. From here on I'll follow one chain all the way through: the shell from Part 1."
+    "Now, the synthesis itself. From here on I'll follow one chain all the way through."
   ]]
 
 // ── Running example: Part 1's execve shell ──────────────────────────────
