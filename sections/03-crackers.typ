@@ -216,7 +216,7 @@
 
     "There's also a load/store pair of operations for indirect copies."
   ]
-  - #stress[Spaces]: flat, byte-addressed state
+  - #stress[Spaces]: flat, word-addressed state
     - `register`, `ram`, `unique` (temporaries), `const`
   - #stress[Varnodes]: a fixed location $(s, ell, n)$
     - `RAX` $= ($`register`$, 0, 8)$
@@ -468,7 +468,9 @@
   1.1fr,
 ))[
   #speaker-note(time: 0.3)[
-    "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array mapping bit vectors to bit vectors, and the state is a tuple of those arrays."
+    "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array from addresses to words, and the state is a tuple of those arrays."
+
+    "The address and word widths are parameters of the space. On x86-64 the register space is byte-addressed, so here a word is a byte."
 
     "To read a varnode, we `select` each word at its index and concatenate them in the space's byte order. To write one, we `store` each word, yielding a new array that differs only at those indexes."
 
@@ -476,7 +478,8 @@
 
   ]
   - #stress[State]: one SMT array per space
-    - $A_s : "BV"_(64) -> "BV"_8$, byte-addressed
+    - $A_s : "BV"_(a_s) -> "BV"_(w_s)$
+      - $a_s$: address width; $w_s$: word width of $s$
     - $Sigma = (A_"register", A_"ram", A_"unique", ...)$
   - #stress[Read]: `select` each word, concatenate
     - #text(
