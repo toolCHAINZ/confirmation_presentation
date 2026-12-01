@@ -10,9 +10,9 @@
   #speaker-note(time: 0.4)[
     "When I started this work, SGC was the state of the art, and its main problem was scale."
 
-    "It builds one SSA formula over every gadget in every chain slot. With N gadgets and L slots, that's N^L candidate chains in a single query."
+    "It builds one SSA formula over every gadget in every chain slot. With N gadgets and L slots, the formula grows with N times L: every gadget, copied into every slot."
 
-    "To make this work, it has to downsample the gadget library aggressively."
+    "SGC had to downsample its gadget libraries aggressively and limit its max chain length to keep this tractrable."
   ]
   - The state of the art was SGC
   - SGC's chief issue was scalability
@@ -88,26 +88,22 @@
 
   #align(center + horizon, stack(spacing: 1em, sgc-fig, diag-label[
     $N$ gadgets #sym.times $L$ slots
-    $=> N^L$ candidate chains in one query
+    $=>$ formula size $prop N dot L$
   ]))
 ]
 
 #cols-slide(title: "Approach")[
   #speaker-note(time: 0.2)[
-    "So I asked two questions. First, scale: reasoning about one concrete chain is cheap. Can we separate picking gadgets from modelling the chain byte-precisely?"
+    "So how can we improve on this? Two ways"
 
-    "That's this figure. One SAT problem picks a gadget for each slot, and each candidate gets its own small SMT problem."
+    "First: we separate the problem of gadget selection from the problem of chain semantics"
 
-    "If the SMT check fails, its UNSAT core becomes a conflict clause that goes back into the SAT problem. If it passes, we have a chain."
-
-    "Second, flexibility: SGC's artifact only supports x64. Can we be architecture-agnostic?"
+    "Second: we improve our sampling of gadgets to ensure each is capable of contributing to the goal"
+  
   ]
   - Can we improve scalability?
-    - Models of individual chains are cheap to reason over
-    - Separating gadget selection from byte-precise chain modeling could avoid SMT blowup and allow extra candidates.
-  - Can we improve flexibility?
-    - SGC's artifact is specific to x64
-    - Can we be architecture-agnostic?
+    - Separation of gadget selection from chain modeling
+    - Improved gadget sampling
 ][
   // ── crackers: SAT picks gadget ids per slot; SMT checks one chain at a time ──
   #let crackers-fig = cetz.canvas(length: 1.05cm, {
@@ -171,9 +167,9 @@
 
 #slide(title: "Timeline")[
   #speaker-note(time: 0.2)[
-    "I started working on this in December 2023, had an MVP by May 2024, worked on the paper throughout the summer and submitted to USENIX Security that September."
-
-    "I got a "major revision" decision and so worked on revising over the winter, artifact evaluation in the spring, and it was published in August 2025."
+    "I started on this algorithm soon after coming to Oxford. Within about 9 months it was submitted
+    to USENIX security. After 6 more months of revisions and artifact evaluation it was finally done and was
+    published last fall."
   ]
   #align(center + horizon, box(width: 75%, timeline(
     tl-point[Dec 2023][Began work],
@@ -185,15 +181,17 @@
   )))
 ]
 
-#focus-slide[Describing Gadgets #speaker-note(time: 0.1)[
-    "First: how does `crackers` represent gadgets?"
+#focus-slide[Gadgets #speaker-note(time: 0.1)[
+    "How does `crackers` represent gadgets?"
   ]]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (2fr, 1fr))[
   #speaker-note(time: 0.2)[
     "We use P-Code, the intermediate language from Ghidra."
 
-    "chose due to its popularity and open-source nature. ALso has specs for 30 architectures: bringing multi-arch 'for free'"
+    "P-Code is a natural fit, as it is emitted by a disassembler."
+
+    "It also has built-in support for many architectures, which is a nice bonus"
   ]
   - Chose the #stress[P-Code] IL of Ghidra
     - RE-focused RTL-style IL
@@ -207,13 +205,17 @@
 
 #cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
   #speaker-note(time: 0.2)[
-    "A quick tour of P-Code. State lives in spaces, which are flat and byte-addressed: `register`, `ram`, `unique` for temporaries, and `const`."
+    "Now a quick overview of P-Code. 
+    P-Code State is a collection of spaces, which are basically arrays.
+    Common spaces include `register`, `ram`, `unique` for temporaries, and `const`."
 
-    "A varnode is a fixed location: a space, an offset and a size. Overlapping varnodes model aliasing, like `EAX` sitting inside `RAX`."
+    "P-Code addresses state through Varnodes. These represent fixed locations in the state.
+    For example RAX is register 0, 8. This also naturally expresses register overlaps."
 
-    "Each op reads some input varnodes and writes at most one output. `LOAD` and `STORE` handle pointers into `ram`."
-
-    "Here's `pop rdi; ret`, one of the gadgets from Part 1's shell chain: load from `RSP`, bump `RSP`, copy into `RDI`; then load the return address and branch to it."
+    "P-Code has operations which mutate state. They take inputs through varnodes, perform some operation on them,
+    and then write them out through varnodes."
+  
+   "Ther is also a load/store pair of operations for indirect copies"
   ]
   - #stress[Spaces]: flat, byte-addressed state
     - `register`, `ram`, `unique` (temporaries), `const`
@@ -239,13 +241,13 @@
 
 #cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
   #speaker-note(time: 0.2)[
-    "We find gadgets going forwards: decode from every byte offset, rather than the classic find-a-`ret`-and-look-back."
+    "How do we find gadgets? We point SLEIGH, Ghidra's P-Code translator at an address and say 'go'".
+    
+    "We keep accepting pcode until we hit a controllable branch (that's a gadget), or we hit an indirect branch
+    (that's a gadget), or hit a max length (not a gadget), or hit a direct or conditional branch (also not a gadget)"
 
-    "This approach has gotten more popular as people have moved away from just-ret style ROP"
-    "Each start gets lifted to P-Code and read as a straight line until the first branch, or until we hit the length limit."
-
-    "If we run into a conditional branch, we would drop it as invalid; a limitation that will return later"
-  ]
+    "This is necessarily limited to single-basic-block gadgets but is fast and easy to implement"  
+    ]
   - #stress[Forward] discovery: decode from #emph[every] byte offset
     - Not the classic "find `ret`s, look backward"
   - Lift each start to P-Code and read it in a #stress[straight line]
@@ -378,17 +380,17 @@
 
 #slide(title: [Specification as P-Code])[
   #speaker-note(time: 0.3)[
-    "Here's the goal from Part 1: a shell, `execve` of `/bin/sh`."
+    "To synthesize you must have a specification"
 
-    "To synthesise a chain for it, we need a specification, and it has to be easy to reason about alongside gadgets."
+    "For now we will use this one: a shell, `execve` of `/bin/sh`."
+    
+    "To express this specification:"
 
     - Click.
 
-    "The natural choice is P-Code itself. A spec is a straight-line P-Code program: set `rax` to the syscall number, zero `rsi` and `rdx`, write `rdi`, and make the syscall."
+    "we can again use P-Code. This pcode program 'does the work' needed to execute that syscall, subject to certain constraints."
 
-    "`rdi` is the interesting one. It has to be written, but its value isn't a constant: it has to point at `/bin/sh`. So that's a postcondition."
-
-    "And to point at a string in our payload, we need to know where the payload is. So the precondition pins `rsp`: the attacker knows the buffer's location."
+    "Using P-Code for specifications makes it easier to reason formally about the spec vs gadgets"
   ]
   #set text(size: 15pt)
   #v(1fr)
@@ -426,11 +428,11 @@
 
 #slide(title: "Modeling P-Code")[
   #speaker-note(time: 0.2)[
-    "Since gadgets and specs are both P-Code, we must reason about P-Code directly."
+    "How do we formally reason about the reference program and gadgets?"
 
-    "But P-Code has no formal semantics, just documentation and the SLEIGH sources. Naus et al. later gave it an operational semantics."
+    "P-Code has no formal semantics, nor SMT encoding."
 
-    "There was no SMT encoding we could adopt, so we built one."
+    "We decided to build our own encoding"
   ]
   // ── The missing link: P-Code on one side, an SMT solver on the other ──
   #let gap-fig = cetz.canvas(length: 1.3cm, {
@@ -462,11 +464,11 @@
 
 #cols-slide(title: [P-Code SMT Encoding: State], columns: (1fr, 1.1fr))[
   #speaker-note(time: 0.3)[
-    "The encoding is over bit-vectors and arrays. Each space becomes an SMT array from addresses to bytes, and the state is just the tuple of those arrays."
+    "P-Code maps quite nicely into the SMT theories of bitvectors and arrays. Each space becomes an SMT array from addresses to bytes, and the state is just the tuple of those arrays. "
 
     "To read a varnode, we `select` each of its bytes and concatenate them in the space's byte order. To write one, we `store` each byte, which gives a new array that differs only at those bytes."
 
-    "Here's our spec's first op, `RAX = COPY 0x3b`. The initial register array is unconstrained: just symbolic bytes. The write stores `RAX`'s eight bytes, little-endian, and everything else carries over: `RCX` next door is untouched."
+    "Here's our reference program's first op, `RAX = COPY 0x3b`. The initial register array is fully symbolic. The write stores `RAX`'s eight bytes, little-endian, and everything else carries over.
 
     "Because every varnode is built from the same bytes, aliasing comes for free: `EAX` and `AL` are just fewer of those bytes, so they read 0x3b too."
   ]
@@ -618,6 +620,33 @@
   ))
 ]
 
+#cols-slide(title: [Conflict-driven Synthesis], columns: (
+  1.2fr,
+  1.6fr,
+))[
+  #speaker-note(time: 0.6)[
+    "Before the details, here's the whole loop; then I'll walk our example through it."
+
+    "The spec is cut into steps. For each step partition, the outer SAT problem picks one gadget per step, and the inner SMT problem checks the resulting chain model."
+
+    "If that's UNSAT, the core becomes a conflict clause, and SAT picks again. When there are no selections left, we move on to the next partition."
+
+    "Anything the spec doesn't constrain is left free for the solver. That's the key contrast with Paper 2."
+  ]
+  #set text(size: 18pt)
+  + Cut the spec into #stress[steps]
+  + Pool #stress[candidate] gadgets per step
+  + #stress[SAT]: select one gadget per step
+  + #stress[SMT]: check that chain
+  + UNSAT core $->$ conflict clause; back to 3
+  - Out of selections $->$ next partition
+][
+  #image(
+    "../figures/synthesis-loop.pdf",
+    width: 100%,
+  )
+]
+
 #slide(title: [Step Partitions])[
   #speaker-note(time: 0.5)[
     "Before any solving, the spec gets cut into steps. A step is a contiguous run of P-Code ops, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
@@ -743,45 +772,74 @@
   - $n$ ops $->$ $2^(n-1)$ partitions, tried #stress[shortest first]
 ]
 
-#slide(title: [Candidate Pools])[
-  #speaker-note(time: 0.4)[
+#slide(title: [Candidate Pools and Gadget Selection])[
+  #speaker-note(time: 0.7)[
     "Say the shorter partitions have failed, and we reach this three-step one: `rax` and `rsi`, then `rdx` and `rdi`, then the syscall."
 
     "Before any SMT, each step gets a pool of candidate gadgets. The test is cheap and syntactic: a candidate has to write at least every location its step writes."
 
-    "So `pop rax; pop rsi; ret` is a candidate for the first step, and so is `pop rax; mov rsi, rdi; ret`: it writes the right registers, we just don't know yet whether it can write the right values. `pop rax; ret` never touches `rsi`, so it's out."
+    "So `pop rax; pop rsi; ret` is a candidate for the first step, and so is `pop rax; mov rsi, rdi; ret`: it writes the right registers, we just don't know yet whether it can write the right values. `pop rax; ret` never touches `rsi`, so it's out. And a syscall step needs a gadget that makes the same syscall."
 
-    "A step that ends in a syscall needs a gadget that makes the same syscall."
+    - Click.
 
-    "These pools are all the SAT problem ever chooses from."
+    "Now selection is a SAT problem. Every candidate gets a Boolean variable: a-k-j means 'step k uses its j-th candidate'. And each step must pick exactly one, which is a pseudo-Boolean constraint per row."
+
+    "That's the whole outer problem. It's tiny: it knows nothing about what gadgets do, only which ones are allowed together."
+
+    - Click.
+
+    "A SAT model is one gadget per step: a candidate chain. That's what we hand to the SMT side, as a chain model. If it fails, we learn a clause over these same variables, and ask for another model."
   ]
-  #let chip(body, ok: true) = box(
+  #let sel = ox.paper1
+  // A candidate gadget. `pick`: none (pool only), true (in the SAT model) or
+  // false (not chosen); the chip keeps its size on every subslide.
+  #let chip(body, pick: none) = box(
     inset: (x: .55em, y: .35em),
     radius: 3pt,
-    fill: if ok { diag.fill } else { none },
-    stroke: if ok { diag.stroke } else {
-      (paint: ox.danger, thickness: .6pt, dash: "dashed")
-    },
-    text(size: 13pt, if ok { body } else {
-      text(fill: ox.muted, strike(body))
+    fill: if pick == true { sel.lighten(80%) } else { diag.fill },
+    stroke: if pick == true { 1.2pt + sel } else { diag.stroke },
+    text(size: 12pt, if pick == false { text(fill: ox.muted, body) } else {
+      body
     }),
   )
-  #let why(body) = box(text(size: 12pt, fill: ox.danger, body))
+  #let rejected(body, why) = stack(
+    spacing: .3em,
+    box(
+      inset: (x: .55em, y: .35em),
+      radius: 3pt,
+      stroke: (paint: ox.danger, thickness: .6pt, dash: "dashed"),
+      text(size: 12pt, fill: ox.muted, strike(body)),
+    ),
+    text(size: 11pt, fill: ox.danger, why),
+  )
+  // Candidate j of step k, with its selection variable from subslide 2 on.
+  #let cand(k, j, body, chosen) = box(stack(
+    spacing: .3em,
+    uncover("2-", text(size: 13pt, fill: sel)[$a_(#k, #j)$]),
+    [#only("-2", chip(body))#only("3-", chip(body, pick: chosen))],
+  ))
   #let pools = (
     (
-      chip[`pop rax; pop rsi; ret`],
-      chip[`pop rax; mov rsi, rdi; ret`],
-      [#chip(ok: false)[`pop rax; ret`] #why[no `RSI`]],
+      cand(1, 1, [`pop rax; pop rsi; ret`], true),
+      cand(1, 2, [`pop rax; mov rsi, rdi; ret`], false),
     ),
     (
-      chip[`pop rdx; pop rdi; ret`],
-      chip[`pop rdi; pop rdx; ret`],
-      [#chip(ok: false)[`pop rdi; ret`] #why[no `RDX`]],
+      cand(2, 1, [`pop rdx; pop rdi; ret`], true),
+      cand(2, 2, [`pop rdi; pop rdx; ret`], false),
     ),
-    (
-      chip[`syscall`],
-      [#chip(ok: false)[`int 0x80`] #why[different `CALLOTHER`]],
-    ),
+    (cand(3, 1, [`syscall`], true),),
+  )
+  // Filtered out on subslide 1; their column then holds the SAT constraints.
+  #let rejects = (
+    rejected([`pop rax; ret`], [no `RSI`]),
+    rejected([`pop rdi; ret`], [no `RDX`]),
+    rejected([`int 0x80`], [other `CALLOTHER`]),
+  )
+  // One "exactly one" constraint per step.
+  #let exactly-one = (
+    $a_(1,1) + a_(1,2) = 1$,
+    $a_(2,1) + a_(2,2) = 1$,
+    $a_(3,1) = 1$,
   )
   #let starts = range(ex-partition.len()).map(j => ex-partition
     .slice(0, j)
@@ -789,14 +847,17 @@
 
   #v(1fr)
   #align(center, grid(
-    columns: (auto, auto, auto, auto),
-    column-gutter: (.6em, .8em, .8em),
-    row-gutter: 1em,
-    align: (center + horizon, left + horizon, center + horizon, left + horizon),
+    columns: (auto, auto, auto, 125pt),
+    column-gutter: (.6em, 1.2em, 1.2em),
+    row-gutter: .8em,
+    align: (center + horizon, left + horizon, left + bottom, left + bottom),
     [],
     muted(text(size: 12pt)[step]),
-    [],
     muted(text(size: 12pt)[candidate pool]),
+    [#only("1", muted(text(size: 12pt)[filtered out]))#only(
+        "2-",
+        muted(text(size: 12pt)[SAT: exactly one]),
+      )],
     ..range(ex-partition.len())
       .map(k => (
         text(size: 17pt, fill: ox.paper1)[$s_#(k + 1)$],
@@ -804,41 +865,30 @@
           starts.at(k),
           starts.at(k) + ex-partition.at(k),
         ))),
-        text(size: 20pt, fill: diag.label, sym.arrow.r),
         pools.at(k).join(h(.5em)),
+        [#only("1", rejects.at(k))#only("2-", box(
+            inset: (x: .5em, y: .35em),
+            radius: 3pt,
+            fill: ox.surface,
+            text(size: 15pt, exactly-one.at(k)),
+          ))],
       ))
       .flatten(),
   ))
+  #v(.6em)
+  #align(center, uncover("3-", text(size: 15pt)[
+    SAT model: #text(fill: sel)[$a_(1,1), a_(2,1), a_(3,1)$]
+    #h(.4em) #sym.arrow.r #h(.4em)
+    candidate chain $g_1 g_2 g_3$
+    #h(.4em) #sym.arrow.r #h(.4em)
+    #stress[chain model] (SMT)
+  ]))
   #v(1fr)
   #set text(size: 17pt)
-  - Candidate: writes #emph[at least] every location its step writes #muted[(output signatures)]
-  - Cheap and #stress[syntactic]: no SMT yet
-]
-
-#cols-slide(title: [Conflict-driven Synthesis], columns: (
-  1.2fr,
-  1.6fr,
-))[
-  #speaker-note(time: 0.6)[
-    "Here's the synthesis loop, run once per step partition."
-
-    "For our partition, the outer SAT problem picks one gadget from each of those three pools, and the inner SMT problem checks the resulting chain model."
-
-    "If that's UNSAT, the core becomes a conflict clause. When there are no selections left, we move on to the next partition."
-
-    "Anything the spec doesn't constrain is left free for the solver. That's the key contrast with Paper 2."
-  ]
-  - For each step partition:
-    - Each step $s_k$ gets a candidate gadget pool
-    - #stress[SAT]: pick one gadget per step
-    - #stress[SMT]: check the chain model
-    - UNSAT core $->$ conflict clause
-  - Out of selections $->$ next partition
-][
-  #image(
-    "../figures/synthesis-loop.pdf",
-    width: 100%,
-  )
+  - Pool: gadgets writing #emph[at least] every location the step writes #muted[(syntactic)]
+  #list(marker: uncover("2-", [•]), uncover(
+    "2-",
+  )[#stress[SAT]: one Boolean per candidate; #emph[exactly one] per step])
 ]
 
 #slide(title: [The chain model])[
@@ -998,7 +1048,7 @@
 
     "Say the precondition also fixes `rdi` to 0x1000, from the crash state. The step needs `rsi` to be 0, but the gadget copies `rdi` into it, so no choice of bytes will help."
 
-    "The UNSAT core names only the precondition and this pairing. So the conflict clause just says: never use this gadget for this step, and SAT never proposes it again."
+    "The UNSAT core names only the precondition and this pairing. This gadget was candidate a-one-two, so the conflict clause is just not a-one-two: added to the SAT problem, it's never selected for this step again, and the next model has to use a-one-one."
   ]
   #set text(size: 18pt)
   #set align(horizon)
@@ -1038,8 +1088,8 @@
       famtag(fam.consistency)[consistency], muted[--],
     ),
     sym.arrow.b,
-    grayed(text-size: 18pt)[conflict clause: $not (s_1 and g'_1)$],
-    diag-label[UNSAT core names only the decisions it mentions;\ SAT never proposes $g'_1$ for $s_1$ again],
+    grayed(text-size: 18pt)[conflict clause: $not a_(1,2)$],
+    diag-label[$g'_1$ is candidate $a_(1,2)$: SAT never selects it for $s_1$ again],
   ))
 ]
 
