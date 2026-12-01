@@ -98,34 +98,58 @@
 #let hex(body) = text(font: mono-font, body)
 
 #title-slide[Code-Reuse Attacks #speaker-note(time: 0.1)[
-    "This thesis is about synthesis of Code-Reuse Attacks.
-    First we must establish: what is a code-reuse attack and why do we care about them?"
+    "This thesis is about synthesis of code-reuse attacks. First: what is a code-reuse attack, and why do we care?"
+
+    "I'll be using some computer architecture jargon. If anything doesn't make sense or you want something clarified, please let me know."
   ]]
 
 #cols-slide(title: [Stack frames and control data], columns: (1fr, 1fr))[
   #set align(horizon)
   #speaker-note(time: 0.2)[
-    - A stack frame holds local data needed hwile executing a function
-    - There's two kinds of data: X, Y, A, and B are just "plain old data", but a saved return address
-    effects a program's control flow
+    "High-level languages have constructs like functions, which have local context. When a compiler compiles them to run on a real machine, it has to put that local context somewhere, normally in a structure called the stack."
+
+    "Here's the stack while `caller` is calling `callee`. Each frame holds the function's local variables, `x` and `y`, `a` and `b`, and also control data: data that isn't part of the program's own logic, but the compiler's bookkeeping for where to resume when a function returns."
+
+    "The two sit side by side on the stack. The locals are just data, but the return address decides where execution goes next."
   ]
-  The #stress[stack] holds each function's local context.
+  Compilers place each function's local context on the #stress[stack].
 
   Local variables are "just data"#footnote[Sometimes local variables also have control-flow implications, but that is another topic #todo[cite dop stuff]], but the #stress[return address] decides where
   execution goes next.
 ][
-  #align(center + horizon, image(
-    "../figures/c-stack-callsite.pdf",
-    width: 100%,
-  ))
+  #set align(horizon)
+  #show raw.where(block: true): set text(size: 13pt)
+  #stack(
+    spacing: 1em,
+    // The listing the figure is drawn from (thesis fig:stack-callsite); the
+    // callee frame's return address points back to line 9.
+    ```c
+    void callee() {
+      int x = 1;
+      int y = 2;
+    }
+
+    void caller() {
+      int a = 1;
+      int b = 2;
+      callee(); // line 9
+    }
+    ```,
+    align(center, image(
+      "../figures/c-stack-callsite.pdf",
+      width: 100%,
+    )),
+  )
 ]
 
 #cols-slide(title: [Stack Buffer Overflows], columns: (1.4fr, 1fr))[
   #set align(horizon)
   #speaker-note(time: 0.2)[
-    - C and friends don't bounds-check, so writing past the end of `buf` runs up the stack into the saved `rbp` and the return address.
-    - Here `memcpy` copies `strlen(s)` bytes into an 8-byte buffer: any string longer than 8 bytes spills over.
-    - Whoever controls those bytes controls where execution goes on return: control-data corruption is the root of these exploits.
+    "Many languages, like C and C++, aren't memory safe: they won't stop you reading or writing past the bounds of a buffer, and that can corrupt memory."
+
+    "One common kind is a stack buffer overflow. Here the buffer is 8 bytes, and `memcpy` copies `strlen(s)` bytes into it. C doesn't stop a copy off the end, so the compiled code overwrites the saved `rbp` and the return address."
+
+    "Whoever controls those bytes controls where execution goes on return."
   ]
   Lack of memory safety $->$ #stress[memory corruption]
 
@@ -154,9 +178,11 @@
 
 #slide(title: [Shellcode])[
   #speaker-note(time: 0.2)[
-    - The classic attack: put machine code in the buffer, and overwrite the return address with `&buf`.
-    - Walk the bytes: zero `rsi`, push `"/bin//sh"` (double slash to fill 8 bytes), point `rdi` at it, zero `rdx`, `rax` = 59, `syscall`.
-    - That is `execve("/bin/sh", NULL, NULL)`: a shell. Padding fills out the rest up to the return address.
+    "Here's a 64-byte buffer, then the saved base pointer, then the saved return address."
+
+    "The attacker fills the buffer with native code and puts the buffer's own address in the return address. On return, the CPU jumps into the injected code."
+
+    "This is called shellcode, because it usually gets you a shell: here, `execve("/bin/sh", NULL, NULL)`."
   ]
   #set align(center + horizon)
   #stack-compare(
@@ -223,9 +249,11 @@
 
 #cols-slide(title: [Mitigations \*], footer: "* Not an exhaustive list")[
   #speaker-note(time: 0.2)[
-    - W⊕X: no page is both writable and executable (DEP on Windows, the NX or XD bit). Injected shellcode can't run. This is the one that matters for this talk.
-    - ASLR randomises the layout on each run. It's usually beaten with an address leak, and it's out of scope here.
-    - These are two common defences, not a complete list.
+    "Many mitigations have been developed against this. Chief among these are non-executable memory and ASLR."
+
+    "With non-executable memory, memory can be writable or executable, but not both: W xor X. Injected shellcode can't run. This is the one that matters for this talk."
+
+    "ASLR randomizes the memory layout at program start. It's usually beaten with an address leak, and it's out of scope here."
   ]
   #grid(
     columns: (1fr, 1fr),
@@ -247,12 +275,11 @@
 
 #cols-slide(title: [Return-Oriented Programming], columns: (1.3fr, 1.6fr))[
   #speaker-note(time: 0.6)[
-    "CR attacks sidestep W xor X by never injecting code: they instead use code already in
-    a process's memory, in an unintended ordering."
+    "Code-reuse attacks sidestep W xor X by never injecting code. They use code already in the process's memory, in an order it was never meant to run in."
 
-    "This diagram shows a typical `ROP Chain`: the process is tricked into returning into the wrong location, and
-    begins executing these gadgets on the stack one-after-another."
+    "This diagram shows a typical ROP chain. The process is tricked into returning to the `pop rax; ret` gadget, then runs each gadget in sequence, through fake little stack frames."
 
+    "ROP is the most common type of code-reuse attack."
   ]
   $W xor X$ stops #stress[injected] code, but the program's #stress[own] code is
   already executable.
@@ -325,9 +352,9 @@
 
 #slide(title: [Code-Reuse Attacks are widely used and mitigated])[
   #speaker-note(time: 0.2)[
-    "While CR is usually explained with a stack overflow, it is not limited to such vulnerabilities"
-    "Commonly used in heap-baed exploitation"
-    "Relevant enough that modern effective defenses against it exist and have yet to become ubiquitous"
+    "Code reuse is usually explained with a stack overflow, but it isn't limited to them: heap use-after-free, type confusion and other bugs work too."
+
+    "It matters enough that there are now defences that target it directly: shadow stacks and control-flow integrity. Neither is universally deployed yet."
   ]
   - Any corruption of control data will do
     - e.g. a heap #stress[use-after-free] hijacks a function pointer, then
@@ -337,7 +364,7 @@
       on `ret` (e.g. Intel CET) @burow2019sok @intel2020cet
     - #stress[Control-flow integrity (CFI)]: indirect jumps and calls may only
       reach targets in the program's control-flow graph @abadi2005cfi
-  - Neither is everywhere yet: older CPUs, embedded targets, legacy binaries
+  - Neither is universally deployed yet: older CPUs, embedded targets, legacy binaries
 
   #framed[Broad applicability, and still widespread in modern exploitation @burow2019sok]
 ]
@@ -347,16 +374,19 @@
 
 #slide(title: [Terminology])[
   #speaker-note(time: 0.4)[
-    "Here I want to go over some terminology that I'll be using"
+    "Some terminology I'll be using."
 
+    "ROP is the subset of code reuse that only uses code ending in `ret`, but people often use it informally for code reuse in general."
+
+    "Exploit practitioner is Dullien's term for non-academic security researchers: industry researchers, hackers and so on."
+
+    - Say: Dullien = "DOOL-yen" (unverified).
   ]
   - #stress[Code-Reuse (CR) Attacks]: attacks that violate control-flow integrity by chaining pieces of existing code
   - #stress[Return-Oriented Programming (ROP)]: a particular subset of CR attack
     - Only uses pieces of code ending in `ret`
-    - Formalized by Shacham @shacham2007geometry
-    - Turing-Complete
     - Often used informally as a term for CR
   - #stress[Gadget/ROP Gadget]: a small piece of code used in a CR/ROP attack
   - #stress[Chain/ROP Chain]: a sequence of gadgets; the ending artifact of a CR/ROP attack
-  - #stress[Exploit Practitioner]: A term coined by Dullien (cite) to describe non-academic security researchers (e.g. industrial researchers, hackers, etc)
+  - #stress[Exploit Practitioner]: A term coined by Dullien @dullien2020weirdmachine to describe non-academic security researchers (e.g. industrial researchers, hackers, etc)
 ]

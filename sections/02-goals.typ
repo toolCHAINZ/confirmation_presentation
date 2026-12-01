@@ -23,9 +23,9 @@
 
 #cols-slide(title: "Specifications")[
   #speaker-note(time: 0.4)[
-    "First: what does a specification look like, and how expressive should it be?"
+    "The first decision is the specification: what form does it take, and how expressive should it be?"
 
-    "Some types of goals are harder to synthesize than others..."
+    "The more a spec can express, the harder it is to synthesize: concrete register values are easy, logic is hard."
   ]
   - What is the form of the specification?
   - How expressive should it be?
@@ -67,11 +67,11 @@
 
 #cols-slide(title: "Gadgets", columns: (1fr, 2fr))[
   #speaker-note(time: 0.4)[
-    "Next: what counts as a gadget? The first tools used only straight-line sequences ending in ret."
+    "The second decision: which code counts as a gadget, and how do we find it?"
 
-    "Later approaches found improved success by allowing other types of dispatch, or multiple basic blocks"
+    "The first tools used only straight-line sequences ending in `ret`. Later ones did better by allowing other kinds of dispatch, or several basic blocks."
 
-    "And how do we find them? The classic approach finds every `ret` and looks backwards. The alternative is to decode from every byte offset."
+    "To find them, the classic approach finds every `ret` and looks backwards. The alternative is to decode from every byte offset."
   ]
   - What is a gadget?
   - How do we find them?
@@ -183,13 +183,13 @@
 
 #cols-slide(title: "Synthesis", columns: (1fr, 2fr))[
   #speaker-note(time: 0.4)[
-    "Finally, the search itself. There are three problems here."
+    "The third decision is the search itself, which has three problems."
 
-    "Control flow: every gadget has to hand off to the next one. A `ret` reads from `[rsp]`; a `jmp rax` needs `rax` set up beforehand."
+    "Control flow: every gadget has to hand off to the next. A `ret` reads from `[rsp]`; a `jmp rax` needs `rax` set up first."
 
-    "Side effects: gadgets do things you didn't ask for. A stray `mov [rbx], rax` crashes unless `rbx` happens to point somewhere writable."
+    "Side effects: gadgets do things you didn't ask for. A stray `mov [rbx], rax` crashes unless `rbx` points somewhere writable."
 
-    "And scale: a typical libc has something like 10^5 gadgets, so there are around 10^5k chains of length k."
+    "And scale: a typical libc has about 10^5 gadgets, so there are about 10^5k chains of length k."
   ]
   - How to maintain control-flow?
   - How to avoid crashing side-effects?
@@ -285,11 +285,13 @@
   scale: "Hours to days of expert effort",
 ))[
   #speaker-note(time: 0.2)[
-    "Shacham introduced ROP and showed it was Turing-complete, but didn't give an automated way to build chains."
+    "Shacham introduced ROP at CCS 2007 and showed it was Turing-complete, but didn't give an automated way to build chains."
 
     "In practice, a lot of practitioners still write chains by hand, because the tools don't support their platform or can't express what they need."
 
     "So you can express anything the expert can, on any platform, but it costs hours to days of expert time."
+
+    - Say: Shacham = "shah-KHAHM", guttural "ch" (unverified).
   ]
   - ROP introduced by Shacham @shacham2007geometry
     - Proven Turing-Complete
@@ -305,9 +307,11 @@
   scale: "Simple and fast",
 ))[
   #speaker-note(time: 0.2)[
-    "ROPGadget is a practitioner tool from 2011. It's mostly an aid for manual work."
+    "ROPGadget, by Salwan, is a practitioner tool from 2011, mostly an aid for manual work."
 
-    "It does have an autochainer, but it only builds the one `execve` chain, from fixed x86 gadget patterns. Simple and fast, but that's all it does."
+    "Its autochainer builds only the one `execve` chain, from fixed x86 gadget patterns. Simple and fast, but that's all it does."
+
+    - Say: Salwan = "sal-WAHN" (unverified).
   ]
   - Exploit Practitioner tool published in 2011 @salwan2011ropgadget
   - Mainly an aid in manual synthesis
@@ -325,6 +329,8 @@
     "Q, from Schwartz et al. in 2011, was the first academic synthesiser. Unfortunately there's no artifact available."
 
     "It handles linear computation and function calls, but it sorts gadgets into fixed semantic categories, which limits how it deals with side effects. Scale wasn't evaluated."
+
+    - Say: Schwartz = "SHWORTS" (unverified).
   ]
   - Schwartz @schwartz2011q, 2011
   - No artifact available
@@ -339,9 +345,11 @@
   scale: "Not specifically evaluated",
 ))[
   #speaker-note(time: 0.2)[
-    "SGC, from Schloegel et al. in 2021, puts the whole synthesis problem into SMT."
+    "SGC, from Schloegel et al. in 2021, structures synthesis purely as an SMT problem."
 
-    "Specifications are concrete register assignments. It's very flexible, since any chain the solver accepts is allowed, but that costs it scalability."
+    "Specs are concrete register assignments. It's very flexible, since any chain the solver accepts is allowed, but that costs it scalability."
+
+    - Say: Schloegel = "SHLUR-gel", German Schlögel (unverified).
   ]
   - Schloegel @schloegel2021sgc, 2021
   - Synthesis fully done in SMT
@@ -356,13 +364,15 @@
   scale: "Gadget analysis times out on 22–28% of binaries; ~5× fewer verified chains than Ropbot",
 ))[
   #speaker-note(time: 0.2)[
-    "RiscyROP, from Cloosters et al. in 2022, analyses gadgets with symbolic execution. It was the first to target RISC-V and ARM64, which don't have a stack-based `ret`."
+    "RiscyROP, from Cloosters et al. in 2022, analyses gadgets with symbolic execution. It targets RISC ISAs, RISC-V and AArch64, which don't have a stack-based `ret`."
 
-    "Specifications are limited to register control: put values in registers, then jump to a target. Nothing more expressive than that."
+    "Specs are limited to register control: put values in registers, then jump to a target."
 
-    "It builds chains by searching backwards from the goal, which is similar in spirit to what I do in `simulacrop`. But it's a backtracking search."
+    "It searches backwards from the goal, like `simulacrop` does, but with backtracking."
 
-    "On scale, I'm using Ropbot's evaluation, on the same call-with-three-constant-arguments task. On aarch64, RiscyROP verified 9 of 172 chains against Ropbot's 53. On riscv, 77 of 1000 against 362. Its gadget analysis hit the 25-minute timeout on about a quarter of binaries."
+    "It has scalability issues, in Ropbot's evaluation and in ours. In Ropbot's, on the same call-with-three-constants task, it verified 9 of 172 chains on aarch64 against Ropbot's 53, and 77 of 1000 on riscv against 362."
+
+    - Say: Cloosters = "KLOH-sters" (unverified).
   ]
   - Cloosters @cloosters2022riscyrop, 2022
   - Symbolic gadget analysis
@@ -386,6 +396,8 @@
     "Specs can be concrete assignments, data movement and function calls. It uses symbolic execution plus a graph search, and does well on both benchmarks and real-world targets."
 
     "I'll come back to it in more detail, because Paper 2 builds on its ideas."
+
+    - Say: Zeng = "dzuhng", rhymes with "sung" (Mark: "Zung").
   ]
   - Zeng @zeng2026ropbot, 2026
   - Current state-of-the-art
@@ -394,18 +406,20 @@
 ]
 
 #title-slide[Design Goals #speaker-note(time: 0.1)[
-    "So, given all that: what did I set out to do better?"
+    "So, given all that: what would we like to do better?"
   ]]
 
 #blank-slide[
   #speaker-note(time: 1, title: [Design goals])[
     - Three clicks.
 
-    "First, greater expressive power: support every specification other tools support, plus specifications no tool supports."
+    "We'd like to design an algorithm with three goals."
+
+    "First, greater expressive power: support every spec other tools support, plus specs no other automated algorithm supports."
 
     "Second, greater flexibility: don't bin gadgets into semantic categories, and don't hardcode assumptions about gadget shape or architecture."
 
-    "Third, do that without giving up scale: we should still match or beat existing tools where the specs overlap."
+    "Third, do that without compromising on scale: match or beat the state of the art where the specs overlap."
   ]
   #stress[1. Greater Expressive Power]
   - Support all specifications supported by other tools.
