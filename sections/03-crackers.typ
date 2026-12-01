@@ -321,7 +321,7 @@
     "Now, the synthesis itself."
   ]]
 
-#cols-slide(title: "Specification Form", columns: (2fr, 1fr))[
+#cols-slide(title: "Specification Form", columns: (1fr, 1.1fr))[
   #speaker-note(time: 0.2)[
     "To synthesize, we need a specification!"
 
@@ -340,6 +340,16 @@
   #set align(center)
   #uncover("2-")[
     #image("../figures/ghidra.svg")
+    #set text(size: 0.85em)
+    ```pcode
+    # execve("/bin/sh", 0, 0)
+    STORE ram(0x601000:8), 0x68732f6e69622f:8
+    RAX = COPY 0x3b:8
+    RDI = COPY 0x601000:8
+    RSI = COPY 0x0:8
+    RDX = COPY 0x0:8
+    CALLOTHER "syscall"
+    ```
   ]
 ]
 
@@ -425,18 +435,136 @@
   )
 ]
 
-#slide(title: [Steps: partitioning the reference])[
-  #speaker-note(time: 0.4)[
-    "Before any solving, the reference program gets cut into steps. A step is a contiguous run of instructions, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
+#slide(title: [Step Partitions])[
+  #speaker-note(time: 0.5)[
+    "Before any solving, the reference program gets cut into steps. A step is a contiguous run of P-Code ops, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
 
-    "A five-instruction program has sixteen ways to cut it. We try them shortest first: one step, then all the two-step cuts, down to one instruction per step."
+    "Here's our execve spec. The first thing we try is the whole program as one step: a single gadget that does all of it."
+
+    - Click.
+
+    "Then every way to cut it in two: the STORE on its own, then the first two ops, and so on."
+
+    - Click.
+
+    "Six ops gives thirty-two partitions. We try them shortest first, all the way down to one op per step."
 
     "Fewer steps means a shorter chain, but each gadget has to do more. More steps make each step easier to match."
   ]
-  #align(center, image("../figures/step-partitions.pdf", width: 82%))
+
+  // The spec from "Specification Form", cut into steps. Each column to the
+  // right is one partition, each box one step (covered by one gadget), and the
+  // columns run left to right in search order.
+  #let ops = (
+    "STORE ram(0x601000:8), 0x68732f6e69622f:8",
+    "RAX = COPY 0x3b:8",
+    "RDI = COPY 0x601000:8",
+    "RSI = COPY 0x0:8",
+    "RDX = COPY 0x0:8",
+    "CALLOTHER \"syscall\"",
+  )
+  #let total = calc.pow(2, ops.len() - 1)
+  // (position in search order, step lengths, subslide it appears on);
+  // `none` lengths draw the ellipsis for the partitions skipped.
+  #let shown = (
+    (1, (6,), 1),
+    (2, (1, 5), 2),
+    (3, (2, 4), 2),
+    (none, none, 3),
+    (total, (1,) * 6, 3),
+  )
+  #let row-h = 30pt
+  #let col-w = 64pt
+
+  #let step-box(k) = box(
+    width: 100%,
+    height: 100%,
+    fill: ox.paper1.lighten(85%),
+    stroke: 0.8pt + ox.paper1,
+    radius: 3pt,
+    align(center + horizon, text(size: 15pt, fill: ox.paper1)[$s_#k$]),
+  )
+  #let header(n, lens) = align(center + bottom, {
+    text(size: 15pt, weight: "semibold", fill: ox.primary)[\##n]
+    linebreak()
+    let k = lens.len()
+    muted(text(size: 12pt)[#k #if k == 1 [step] else [steps]])
+  })
+
+  #let cells = ()
+  // Row 0: search order across the partition columns.
+  #(cells.push(grid.cell(colspan: 2)[]))
+  #(
+    cells.push(grid.cell(colspan: shown.len(), inset: (bottom: 6pt), uncover(
+      "2-",
+      grid(
+        columns: (auto, 1fr, auto),
+        column-gutter: .4em,
+        align: horizon,
+        muted(text(size: 12pt)[search order, shortest first]),
+        line(length: 100%, stroke: 0.8pt + ox.muted),
+        text(size: 10pt, fill: ox.muted)[▶],
+      ),
+    )))
+  )
+  // Row 1: partition headers.
+  #(
+    cells.push(grid.cell(inset: (bottom: 4pt), align(
+      left + bottom,
+      muted(text(size: 12pt)[reference spec]),
+    )))
+  )
+  #(cells.push([]))
+  #for (n, lens, on) in shown {
+    cells.push(if lens == none [] else {
+      uncover(str(on) + "-", header(n, lens))
+    })
+  }
+  // Rows 2..: one per op; steps span the ops they cover.
+  #for (i, op) in ops.enumerate() {
+    cells.push(grid.cell(
+      fill: ox.surface,
+      stroke: if i > 0 { (top: 1.5pt + white) },
+      inset: (x: .7em),
+      align: left + horizon,
+      raw(op, lang: "pcode"),
+    ))
+    cells.push([])
+    for (n, lens, on) in shown {
+      if lens == none {
+        if i == 0 {
+          cells.push(grid.cell(rowspan: ops.len(), uncover(
+            str(on) + "-",
+            align(center + horizon, text(size: 20pt, fill: ox.muted)[$dots.c$]),
+          )))
+        }
+        continue
+      }
+      let starts = range(lens.len()).map(j => lens.slice(0, j).sum(default: 0))
+      let j = starts.position(s => s == i)
+      if j != none {
+        cells.push(grid.cell(
+          rowspan: lens.at(j),
+          inset: (x: 3pt, y: 2.5pt),
+          uncover(str(on) + "-", step-box(j + 1)),
+        ))
+      }
+    }
+  }
+
+  #v(1fr)
+  #align(center, text(size: 15pt, grid(
+    columns: (auto, 14pt)
+      + shown.map(((n, lens, on)) => if lens == none {
+        30pt
+      } else { col-w }),
+    rows: (auto, auto) + (row-h,) * ops.len(),
+    ..cells,
+  )))
+  #v(1fr)
   #set text(size: 17pt)
-  - #stress[Step]: contiguous run of reference instructions, covered by #emph[one] gadget
-  - $n$ instructions $->$ $2^(n-1)$ partitions, tried #stress[shortest first]
+  - #stress[Step]: contiguous run of reference ops, covered by #emph[one] gadget
+  - $n$ ops $->$ $2^(n-1)$ partitions, tried #stress[shortest first]
 ]
 
 #cols-slide(title: [Conflict-driven Synthesis], columns: (
@@ -685,7 +813,10 @@
     )
 
     // Column titles.
-    content((px + w / 2, 1.05), text(size: 15pt, weight: "medium")[DHCP6 packet])
+    content((px + w / 2, 1.05), text(
+      size: 15pt,
+      weight: "medium",
+    )[DHCP6 packet])
     content((px + w / 2, .5), diag-label[`CLIENT_LINKLAYER_ADDR`])
     content((sx + w / 2, 1.05), text(size: 15pt, weight: "medium")[Stack (RAM)])
     content((sx + w / 2, .5), diag-label[fixed-size buffer])
