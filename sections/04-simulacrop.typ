@@ -46,6 +46,7 @@
   #framed(title: [ROP Block])[
     A gadget that derives its destination from its patch
   ]
+
 ][
   #align(center + horizon, stack(
     spacing: 1em,
@@ -135,22 +136,19 @@
 
 ]
 #cols-slide(title: "Background: Ropbot Synthesis")[
-  #speaker-note(time: 0.2)[
-    "Ropbot splits synthesis in two."
+  #speaker-note(time: 0.3)[
+    "Ropbot synthesizes by searching a graph: nodes are which registers it controls, edges are ROP Blocks, and a chain is a path."
 
-    "First, it must find gadgets that are ROP Blocks, and optionally normalize non-block gadgets into ROP Blocks."
+    "That makes it fast, since the search can be handed off to off-the-shelf graph libraries."
 
-    "Then it builds a graph representing whether it controls each register mentioned in a specification."
-
-    "The nodes of this graph are states of register control, and the edges are ROP Blocks. A chain is just a path through the graph."
-
-    "This scales really well, because it can offload the search to off-the-shelf graph libraries like NetworkX."
+    "But it isn't very expressive. Specs are limited to register control. Gadgets with conditional branches need an expensive extra search, so expensive the authors left it out of the canonical algorithm. And indirect side effects are explicitly not allowed."
   ]
-  - Make ROP Blocks
-  - Traverse register control graph
-    - Nodes: encode whether the chain controls the value of a register
-    - Edges: ROPBlocks
-    - Path: Chain!
+  - Synthesis as #stress[graph search] over register control
+  - #stress[Fast]: off-the-shelf graph search
+  - #stress[Not expressive]:
+    - Specifications limited to register control
+    - Conditional branches usable, but cost lots of compute
+    - No indirect side-effects
 ][
   // Register setting graph for {rax, rbx, rcx}, after ropbot's Fig. 5.
   // Bits are (rax, rbx, rcx); columns are "registers controlled", left to right.
@@ -236,19 +234,6 @@
     rsg,
     diag-label[An example register-setting graph and path for #box[{`rax`, `rbx`, `rcx`}]\ (after Zeng et al., Fig. 5)],
   ))
-]
-
-#cols-slide(title: "Background: Ropbot Limitations")[
-  #speaker-note(time: 0.2)[
-    "So Ropbot has some limitations. Specs are limited to register control."
-
-    "Gadgets with conditional branches can be used, but they're very expensive: they need a special extra search, with a lot of symbolic execution and path-condition computation. So expensive that the Ropbot authors left it out of the canonical version of the algorithm."
-
-    "And indirect side effects are explicitly not allowed."
-  ]
-  - Specifications limited to register control
-  - Gadgets with conditional branches are usable, but cost lots of compute
-  - Explicitly does not admit indirect side-effects
 ]
 
 #cols-slide(title: "Approach", columns: (1.4fr, 1fr))[
@@ -744,42 +729,12 @@
   )
 ]
 
-#cols-slide(title: [SpIL: an IL for Gadget Semantics], columns: (1.2fr, 1fr))[
-  #speaker-note(time: 0.4)[
-    "At each exit, we read the compound state off as a summary: an effect set, written in SpIL. SpIL is bit-vector ASTs of P-Code operations, with the same semantics as the SMT encoding."
-
-    "Values are over the entry state: a varnode on entry, a load from `rsp + k`, constants, and binds that SMT solves for later. After analysis, stack loads are rewritten into offsets into the chain."
-
-    "Locations are either direct, a varnode, or indirect, through a pointer value. For `pop rax; ret`: `rax` comes from the stack, and `rsp` goes up by 16."
-  ]
-  - Each exit's compound state is read off as an #stress[effect summary] $Phi$
-  - Written in #stress[SimulacROP P-Code IL (SpIL)]: bitvector ASTs of P-Code ops, same semantics as our SMT encoding
-  - State expressed in terms of $Sigma_0$
-    - $"Entry"(n)$: varnode $n$ on entry
-    - $"Load"(mono("rsp"), k)$: memory at $mono("rsp") + k$ on entry
-      - Later rewritten to $"Offset"(mono("rsp"), k_n)$: chain data of width $n$
-    - Constants; $"Bind"_i$, solved by SMT
-  - Locations $ell$: $"Direct"(n)$ or $"Indirect"(v)$
-
-][
-  #set text(size: 16pt)
-  #align(center + horizon, stack(
-    spacing: 1em,
-    scale(140%, reflow: true, diag-gadget([`pop rax`], [`ret`])),
-    $
-      Phi = { & "Direct"(mono("rax")) |-> "Load"(mono("rsp"), 0) \
-              & "Direct"(mono("rsp")) |-> "Entry"(mono("rsp")) + 16
-                }
-    $,
-    diag-label[An effect set $Phi$: each target $ell$ mapped to a SpIL value],
-  ))
-]
 
 #focus-slide[Synthesising #super[(Linear)] Chains #speaker-note(time: 0.1)[
     "Now synthesis, starting with the linear case."
   ]]
 
-#cols-slide(title: [Effects and goals])[
+#cols-slide(title: [SpIL: SimulacROP IL])[
   #speaker-note(time: 0.4)[
     "There are two key objects. Effects describe what a gadget does. The CPA produces them, and they compose by concatenation."
 
