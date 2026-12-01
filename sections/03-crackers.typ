@@ -803,9 +803,12 @@
   #speaker-note(time: 0.7)[
     "Say the shorter partitions have failed, and we reach this three-step one: `rax` and `rsi`, then `rdx` and `rdi`, then the syscall."
 
-    "Before any SMT, each step gets a pool of candidate gadgets. The test is cheap and syntactic: a candidate has to write at least every location its step writes."
+    "We have to sample candidate gadgets for each step. We do this through a cheap syntactic test: does the gadget
+    write everywhere the step does?"
 
     "Similarly, if a spec has CALLOTHER control-flow behavior, which is how P-Code models syscalls, the candidate gadgets must as well."
+
+    "Each of these candidates is assigned a unique index"
 
     - Click.
 
