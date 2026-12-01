@@ -99,7 +99,7 @@
     "First: we separate the problem of gadget selection from the problem of chain semantics"
 
     "Second: we improve our sampling of gadgets to ensure each is capable of contributing to the goal"
-  
+
   ]
   - Can we improve scalability?
     - Separation of gadget selection from chain modeling
@@ -205,7 +205,7 @@
 
 #cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
   #speaker-note(time: 0.2)[
-    "Now a quick overview of P-Code. 
+    "Now a quick overview of P-Code.
     P-Code State is a collection of spaces, which are basically arrays.
     Common spaces include `register`, `ram`, `unique` for temporaries, and `const`."
 
@@ -214,8 +214,8 @@
 
     "P-Code has operations which mutate state. They take inputs through varnodes, perform some operation on them,
     and then write them out through varnodes."
-  
-   "Ther is also a load/store pair of operations for indirect copies"
+
+    "Ther is also a load/store pair of operations for indirect copies"
   ]
   - #stress[Spaces]: flat, byte-addressed state
     - `register`, `ram`, `unique` (temporaries), `const`
@@ -242,12 +242,12 @@
 #cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
   #speaker-note(time: 0.2)[
     "How do we find gadgets? We point SLEIGH, Ghidra's P-Code translator at an address and say 'go'".
-    
+
     "We keep accepting pcode until we hit a controllable branch (that's a gadget), or we hit an indirect branch
     (that's a gadget), or hit a max length (not a gadget), or hit a direct or conditional branch (also not a gadget)"
 
-    "This is necessarily limited to single-basic-block gadgets but is fast and easy to implement"  
-    ]
+    "This is necessarily limited to single-basic-block gadgets but is fast and easy to implement"
+  ]
   - #stress[Forward] discovery: decode from #emph[every] byte offset
     - Not the classic "find `ret`s, look backward"
   - Lift each start to P-Code and read it in a #stress[straight line]
@@ -384,7 +384,7 @@
     "To synthesize you must have a specification"
 
     "For now we will use this one: a shell, `execve` of `/bin/sh`."
-    
+
     "To express this specification:"
 
     - Click.
@@ -463,7 +463,10 @@
   - No existing SMT encoding we could adopt
 ]
 
-#cols-slide(title: [P-Code SMT Encoding: State and Operations], columns: (1fr, 1.1fr))[
+#cols-slide(title: [P-Code SMT Encoding: State and Operations], columns: (
+  1fr,
+  1.1fr,
+))[
   #speaker-note(time: 0.3)[
     "P-Code maps quite nicely into the SMT theories of bitvectors and arrays. Each space is modeled as an SMT array from bitvectors to bitvectors, and the state is just the tuple of those arrays. "
 
@@ -588,8 +591,12 @@
   // stores into it, giving the next one. RAM is only read.
   #let R(i) = $R_#i$
   #let reg(n) = $mono(#n)$
-  #let ld(i, dst) = $#R(i) = "store"(#R(i - 1), reg(dst), "sel"(M, "sel"(#R(i - 1), reg("RSP"))))$
-  #let add(i) = $#R(i) = "store"(#R(i - 1), reg("RSP"), "sel"(#R(i - 1), reg("RSP")) + 8)$
+  #let ld(i, dst) = {
+    $#R(i) = "store"(#R(i - 1), reg(dst), "sel"(M, "sel"(#R(i - 1), reg("RSP"))))$
+  }
+  #let add(i) = {
+    $#R(i) = "store"(#R(i - 1), reg("RSP"), "sel"(#R(i - 1), reg("RSP")) + 8)$
+  }
   #let rows = (
     ("RAX = LOAD ram(RSP)", ld(1, "RAX")),
     ("RSP = INT_ADD RSP, 0x8:8", add(2)),
@@ -609,7 +616,11 @@
       row-gutter: 1.1em,
       align: (left + horizon, center + horizon, left + horizon),
       ..rows
-        .map(((op, eff)) => (raw(op, lang: "pcode"), sym.arrow.r, text(fill: ox.paper1, eff)))
+        .map(((op, eff)) => (
+          raw(op, lang: "pcode"),
+          sym.arrow.r,
+          text(fill: ox.paper1, eff),
+        ))
         .flatten(),
     ),
     diag-label[A byte-precise formal model of a gadget],
@@ -973,7 +984,10 @@
         thickness: 0.9pt,
         dash: "dashed",
       ))
-      content(((a + b) / 2, sy + .3), text(size: 12pt, fill: fam.untracked)[$≐$])
+      content(((a + b) / 2, sy + .3), text(
+        size: 12pt,
+        fill: fam.untracked,
+      )[$≐$])
     }
     // Consistency and branch between consecutive gadgets.
     for k in range(xs.len() - 1) {
@@ -1033,7 +1047,8 @@
 
     famtag(fam.untracked)[untracked],
     [$Theta^k_"out" ≐ Theta^(k+1)_"in"$: spec steps in sequence],
-    [], [],
+    [],
+    [],
   ))
   #v(.2em)
   #align(
@@ -1143,9 +1158,7 @@
 
     "And the pointer: the postcondition wants `rdi` to point at `/bin/sh`, so the solver wrote the string into the payload itself, at `rsp` plus 0x30, and aimed `rdi` there."
 
-    "That's three gadgets, where Part 1's chain used seven. But only because we told it where the buffer is. Part 1's chain stored the string at a fixed address precisely because it didn't assume that."
-
-    "Which raises the question: what does the attacker actually control?"
+    "This of course would require the attacker to know the location of the payload, which is not always the case."
   ]
   #set text(size: 17pt)
   - The SAT model #emph[is] the payload
@@ -1172,121 +1185,6 @@
   ))
 ]
 
-#cols-slide(title: [User-Configurable Constraints], columns: (1fr, 1.55fr))[
-  #speaker-note(time: 0.4)[
-    "So the model's initial memory is the payload. In our example, the solver could point `rdi` into the payload because we pinned `rsp`. But where is that memory, really?"
-
-    "`crackers` imposes no layout of its own. There's no stack discipline: memory is just free bytes, and the solver puts the chain wherever the gadgets happen to read it."
-
-    "So the layout comes from the user, as constraints. Preconditions tie the initial registers to bytes of an input buffer, and read ranges say gadgets may only read RAM from inside that buffer."
-
-    "Here's the dnsmasq case study from the paper, CVE-2017-14493 on aarch64: a stack overflow from a DHCP6 option. From the crash, `pc` is the eight bytes at offset 0x32 of the option buffer, which also sit at `sp` minus 0x168. Every other register is pinned to its crash-dump value."
-
-    "We synthesise `mov w0, #1; b exit`, read the buffer back out of the model, send it, and `dnsmasq` exits with code 1."
-
-    "That flexibility is the upside. The downside is that nothing structures the chain unless you say so, which comes back when we get to Ropbot's patches."
-  ]
-  #set text(size: 17pt)
-  - No built-in layout: initial RAM is #stress[free bytes]
-  - Layout is a #stress[user constraint]
-    - #famtag(fam.spec)[pre]: registers #sym.arrow input bytes
-    - #stress[Read ranges]: RAM reads stay in the buffer
-  - Lets us model #stress[one-off] exploit setups
-  #v(.4em)
-  #set text(size: 15pt)
-  #muted[CVE-2017-14493 (`dnsmasq`, aarch64)] \
-  #muted[Reference: `mov w0, #1; b exit`]
-][
-  // ── dnsmasq: the DHCP6 option is memcpy'd onto the stack; the chain is
-  //    constrained to read only from that copy, and the initial pc is the
-  //    copied bytes at option offset 0x32 (= sp - 0x168). Paper §Real-World Usage.
-  #let buf-fig = cetz.canvas(length: 1.2cm, {
-    import cetz.draw: *
-    let (w, h) = (2.9, 0.82)
-    let (px, sx) = (0, 6.2) // packet column, stack column
-    let free = (fill: diag.fill, stroke: diag.stroke)
-    let pcc = (fill: fam.spec.lighten(85%), stroke: 0.8pt + fam.spec)
-    let cell(x, i, body, style) = {
-      rect((x, -i * h), (x + w, -(i + 1) * h), ..style)
-      content((x + w / 2, -(i + .5) * h), text(size: 14pt, body))
-    }
-    let side(x, i, body, anchor) = content(
-      (x, -(i + .5) * h),
-      anchor: anchor,
-      text(size: 12pt, font: mono-font, fill: diag.label, body),
-    )
-
-    // Column titles.
-    content((px + w / 2, 1.05), text(
-      size: 15pt,
-      weight: "medium",
-    )[DHCP6 packet])
-    content((px + w / 2, .5), diag-label[`CLIENT_LINKLAYER_ADDR`])
-    content((sx + w / 2, 1.05), text(size: 15pt, weight: "medium")[Stack (RAM)])
-    content((sx + w / 2, .5), diag-label[fixed-size buffer])
-
-    // Packet: attacker-controlled length, then the option payload.
-    cell(px, 0, text(fill: ox.danger)[length], free)
-    cell(px, 1, [#sym.dots], free)
-    cell(px, 2, [`pc` bytes], pcc)
-    cell(px, 3, [#sym.dots], free)
-    side(px - .15, 1, [+0x00], "east")
-    side(px - .15, 2, [+0x32], "east")
-    side(px - .15, 3, [+0x3a], "east")
-
-    // Stack: the copied option, then whatever it overflows into.
-    cell(sx, 1, [#sym.dots], free)
-    cell(sx, 2, [addr($g_1$)], pcc)
-    cell(sx, 3, [#sym.dots], free)
-    cell(sx, 4, text(fill: diag.label)[overflow #sym.arrow.b], (
-      fill: none,
-      stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"),
-    ))
-    side(sx + w + .15, 2, [sp − 0x168], "west")
-
-    // memcpy: each option byte lands on the stack.
-    for i in (1, 2, 3) {
-      line(
-        (px + w + .1, -(i + .5) * h),
-        (sx - .1, -(i + .5) * h),
-        stroke: if i == 2 { 0.9pt + fam.spec } else { diag.wire },
-        mark: diag.mark,
-      )
-    }
-    content(((px + w + sx) / 2, -1.2 * h), diag-label[`memcpy`])
-
-    // Read range: gadgets may read RAM only within the copied option.
-    let rx = sx + w + 2.45
-    line(
-      (rx - .12, -h),
-      (rx, -h),
-      (rx, -4 * h),
-      (rx - .12, -4 * h),
-      stroke: diag.group,
-    )
-    content((rx + .15, -2.5 * h), anchor: "west", text(
-      size: 13pt,
-      fill: diag.group-label,
-    )[read\ range])
-
-    // Initial registers.
-    let ry = -6.2 * h
-    rect((px - 1.1, ry + .45), (rx + 1.1, ry - 1.0), ..diag-rect)
-    content((px - .85, ry + .1), anchor: "west", text(size: 14pt)[
-      #famtag(fam.spec)[pre] #std.h(.3em)
-      `pc` $=$ buf[0x32..0x3a] $=$ mem[`sp` $-$ 0x168]
-    ])
-    content((px - .85, ry - .55), anchor: "west", text(size: 14pt)[
-      #famtag(fam.spec)[pre] #std.h(.3em) every other register $=$ its crash-dump value
-    ])
-  })
-
-  #align(center + horizon, stack(
-    spacing: .9em,
-    buf-fig,
-    diag-label[Packet bytes read back from the model's RAM; `dnsmasq` exits with code 1],
-  ))
-]
 
 #focus-slide[Evaluation #speaker-note(time: 0.1)[
     "So how did we evaluate `crackers`?"
@@ -1332,7 +1230,7 @@
   #speaker-note(time: 0.6)[
     "Here are the results from the paper. `crackers` succeeded 92% of the time, against 53% for SGC, 35% for exrop and 25% for angrop."
 
-    "Median time per kB was 0.11 seconds for `crackers`, against 9.7 for SGC. exrop is as fast or faster on small files, which points to a startup cost."
+    "Crackers was largely the fastest in this test, thoug hexrop beat it on small files."
 
     "The main comparison here is SGC; the others are for context."
 
