@@ -2,6 +2,7 @@
 // Build: just notes   (reads out/notes.json, written from the slide source)
 #import "oxford-colors.typ" as ox
 #import "speaker-notes.typ": clock
+#import "pronunciation.typ": pronunciations
 
 #let slides = json("out/notes.json")
 #let talk = [Automated Synthesis of Code-Reuse Attacks]
@@ -90,6 +91,22 @@
   ..if missing.len() > 0 {
     (text(fill: ox.muted)[No note], [slides #missing.map(str).join(", ")])
   },
+)
+#line(length: 100%, stroke: .6pt + ox.rule)
+
+// ── Pronunciation guide ─────────────────────────────────────────────────
+#text(size: 13pt, weight: "semibold", fill: ox.header)[Pronunciation]
+#v(-.2em)
+#grid(
+  columns: (auto, 1fr),
+  column-gutter: 1em,
+  row-gutter: .45em,
+  ..pronunciations
+    .map(p => (
+      strong(p.name),
+      [#p.say #text(size: 10pt, fill: ox.muted)[· #p.who#if not p.verified [ · unverified]]],
+    ))
+    .flatten(),
 )
 #line(length: 100%, stroke: .6pt + ox.rule)
 

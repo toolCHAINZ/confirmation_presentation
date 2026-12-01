@@ -13,6 +13,8 @@
     "In January 2026, Zeng et al. published Ropbot. It beats every other tool, including `crackers`, scales to millions of gadgets, and supports many architectures."
 
     "It also gives the field some useful terminology, which I adopt."
+
+    - Say: Zeng = "dzuhng", rhymes with "sung" (Mark: "Zung").
   ]
   - In January 2026, Zeng et al published Ropbot @zeng2026ropbot
     - State-of-the-art: handily beats all other tools, including `crackers` in benchmarks
@@ -36,7 +38,7 @@
 
     "The memory between the initial and final stack pointer is the gadget's patch. Its branch target has to come from the patch, and its stack-relative accesses have to stay inside it."
 
-    "A gadget like that is called a ROP Block. For `pop rax; ret`, the value for `rax` is at `sp`, the next PC is at `sp + 8`, and the next patch starts at `sp + 16`. It meets all those rules, so it's a ROP Block."
+    "A gadget like this is called a ROP Block."
   ]
   #framed(title: [Patch])[
     The RAM between $"sp"_"initial"$ and $"sp"_"final"$
@@ -253,19 +255,24 @@
 
 #cols-slide(title: "Approach", columns: (1.4fr, 1fr))[
   #speaker-note(time: 0.4)[
-    "So how can we improve expressive power and flexibility? Instead of a graph over register control, I search backwards over a weakest-precondition algebra. A spec can ask for any computation the algebra can express."
+    "So how can we improve expressive power and flexibility? Instead of a graph over register control, `simulacrop` searches backwards over a weakest-precondition algebra. A spec can ask for any computation the algebra can express."
 
     "Side effects are just more goals in that algebra, so they too can be expressed and resolved."
 
-    "The patch rules are checked on the finished chain, so individual gadgets can break them without requiring an expensive normalization step."
+    "The patch rules are checked on the finished chain, so individual gadgets may break them, without an expensive ROP Block normalization step."
 
-    "And gadgets with conditional branches are cheap, because we join paths that reconverge."
+    "And gadgets with conditional branches are cheap, because we join paths where they reconverge."
+
+    "Beyond richer linear specs, it can also synthesize against branching-time specifications: saying not just what the chain computes, but how it must behave across different paths."
+
+    - Headline contribution: slow down and land this last point.
   ]
   - Can we improve expressive power and flexibility?
     - #stress[Backwards search] over a weakest-precondition algebra
     - Side-effects are goals to resolve
     - Patch rules checked on the #stress[finished chain]
     - Branching gadgets: join reconvergent paths
+  - #stress[Branching-time specifications]: not just #emph[what] the chain computes, but how it behaves across paths
 ][
   // ── simulacrop: goals are rewritten backwards through gadgets until trivial ──
   #let wp-fig = cetz.canvas(length: 1.3cm, {
@@ -359,11 +366,9 @@
 
 #slide(title: "Timeline")[
   #speaker-note(time: 0.2)[
-    "Timeline: the P-Code analysis work started in July 2025, synthesis in January 2026, and I had an MVP in May."
+    "I started the P-Code gadget analysis work in July 2025, before the `crackers` paper was even finished. Work on the synthesis algorithm itself began in January 2026, and I had an MVP in May."
 
-    "It was rejected at IEEE S&P '27 and USENIX Security '27, but the reviews were specific and constructive."
-
-    "I'm revising now, and the target is USENIX WOOT '27, around December."
+    "It's been through review, at IEEE S&P '27 and USENIX Security '27, with specific and constructive feedback, and the next submission, to USENIX WOOT '27, is in a couple of weeks."
   ]
   #align(center + horizon, box(width: 87%, timeline(
     tl-point[July 2025][Began P-Code Analysis Work],
@@ -383,11 +388,13 @@
 
 #cols-slide(title: "Gadget-Finding with CPA", columns: (1.2fr, 1fr))[
   #speaker-note(time: 0.2)[
-    "Gadget analysis is a Configurable Program Analysis, from Beyer et al.: essentially abstract interpretation over P-Code."
+    "`simulacrop` analyses gadgets with a Configurable Program Analysis, or CPA, from Beyer et al. It's essentially abstract interpretation over P-Code."
 
-    "It's bounded and loop-free, and states get merged when paths reconverge. Simple analyses compose into one compound state."
+    "The analysis is bounded and loop-free. Where paths reconverge, their states merge, and several simple analyses compose into one compound state."
 
-    "The output is one or more effects, each describing one or more paths. The figure shows a linear run, and a branch that reconverges."
+    "Its output is one or more effects, each describing the cumulative effects of a path through the P-Code control-flow graph. In the figure, both the linear run and the branch that reconverges count as gadgets."
+
+    - Say: Beyer = "BYE-er", like "buyer".
   ]
   - Gadget analysis as a #stress[Configurable Program Analysis] (CPA) @beyer2007cpa
     - Abstract interpretation over P-Code
@@ -544,11 +551,11 @@
 
 #cols-slide(title: [Location lattice], columns: (1fr, 1.4fr))[
   #speaker-note(time: 0.2)[
-    "The compound state has two parts. The first is: where is control?"
+    "The compound state has two parts. The first is the location: where is control?"
 
-    "That's either a constant address in the gadget, or an indirect branch, where we track the target as a value."
+    "That's either a constant address in the gadget, or an indirect branch, whose target we track as a value."
 
-    "The lattice is flat: two different locations join to top."
+    "The lattice is flat: two different locations join to top. That's what separates paths that reconverge from flows that diverge."
   ]
   - Compound state, part one: #stress[where] is control?
   - Two kinds of location
@@ -570,11 +577,11 @@
 
 #cols-slide(title: [Value lattice], columns: (1fr, 1fr))[
   #speaker-note(time: 0.2)[
-    "The second part: what does each varnode hold? The elements are symbolic values over the entry state."
+    "The second part is the values: what does each varnode hold? Each is a symbolic value over the entry state."
 
-    "This one's flat too: two equal values join to themselves, anything else goes to top, and a write on only one path is also top."
+    "This lattice is flat too: two equal values join to themselves, and anything else joins to top. A write on only one path also goes to top."
 
-    "Joins lose precision but never soundness: a top value can't satisfy any requirement."
+    "A join loses precision but never soundness: a top value can't satisfy any semantic requirement, so losing it is safe."
   ]
   - Compound state, part two: #stress[what] does each varnode hold?
   - Elements are symbolic values over the entry state
@@ -632,11 +639,13 @@
   gutter: 1.5em,
 )[
   #speaker-note(time: 0.7)[
+    "Here are both lattices at work on two small gadgets."
+
     "On the left, the branch around `mov rdx, 1` reconverges at `pop rdi; ret`. The paths join: `rsi` is known, `rdx` becomes top, and control comes from the stack."
 
     "So a multi-block gadget gets one effect set, essentially for free. Earlier tools pay for this: symbolic execution explodes in paths, or every path becomes its own gadget."
 
-    "On the right, one exit is `jmp rax` and the other is `ret`. The locations differ, so they stay separate, as two effects."
+    "On the right, one exit is `jmp rax` and the other is `ret`. Their locations differ, so they don't merge: they stay separate, as two effects."
 
     "A gadget with two controllable exits like that is a guard gadget. That's the key to guarded synthesis later."
   ]

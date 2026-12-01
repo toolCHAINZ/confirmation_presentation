@@ -10,14 +10,14 @@
   #speaker-note(time: 0.4)[
     "When I started this work, SGC was the state of the art, and its main problem was scale."
 
-    "It builds one SSA formula over every gadget in every chain slot. With N gadgets and L slots, the formula grows with N times L: every gadget, copied into every slot. That's a lot for an SMT solver to handle."
+    "It builds one SMT formula over every gadget in every chain slot. With N gadgets and L slots, the formula grows with N times L: every gadget, copied into every slot. That's a lot for an SMT solver to handle."
 
-    "So SGC had to downsample its gadget library aggressively and limit its max chain length to keep the SMT problem tractable."
+    "So SGC had to downsample its gadget library aggressively, and limit its chain length, to keep the SMT problem tractable."
   ]
   - The state of the art was SGC
   - SGC's chief issue was scalability
-    - A fully-connected Single-Static-Assignment
-      formula for all possible chains
+    - A fully-connected SMT formula for all
+      possible chains
     - Scales poorly with library size
     - Requires aggressive downsampling
 ][
@@ -83,7 +83,7 @@
     content((x-end / 2, top + 0.25), text(
       size: 14pt,
       fill: diag.group-label,
-    )[one SSA formula])
+    )[one SMT formula])
   })
 
   #align(center + horizon, stack(spacing: 1em, sgc-fig, diag-label[
@@ -188,9 +188,9 @@
   #speaker-note(time: 0.2)[
     "We use P-Code, the intermediate language from Ghidra."
 
-    "P-Code is a natural fit, as it is emitted by a disassembler."
+    "P-Code is a natural fit: it's emitted by a disassembler, which we need anyway to find gadgets, and it has built-in multi-architecture support."
 
-    "It also has built-in support for many architectures, which is a nice bonus"
+    - Say: Ghidra = "GEE-druh" (hard G).
   ]
   - Chose the #stress[P-Code] IL of Ghidra
     - RE-focused RTL-style IL
@@ -245,6 +245,8 @@
     "We keep accepting P-Code until we hit a controllable branch (that's a gadget), or hit the max length (not a gadget), or hit a direct or conditional branch (also not a gadget)."
 
     "That last rule, no direct or conditional branches, limits us to single-basic-block gadgets, but it's fast and easy to implement."
+
+    - Say: SLEIGH = "slay".
   ]
   - #stress[Forward] discovery: decode from #emph[every] byte offset
     - Not the classic "find `ret`s, look backward"
@@ -466,9 +468,9 @@
   1.1fr,
 ))[
   #speaker-note(time: 0.3)[
-    "As it happens, P-Code maps quite nicely onto the SMT theories of bitvectors and arrays. Each space is modeled as an SMT array from bitvectors to bitvectors, and the state is just the tuple of those arrays. "
+    "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array mapping bit vectors to bit vectors, and the state is a tuple of those arrays."
 
-    "To read a varnode, we `select` each of its bytes and concatenate them in the space's byte order. Likewise, to write one, we `store` each byte, yielding a new array that differs only at those bytes."
+    "To read a varnode, we `select` each word at its index and concatenate them in the space's byte order. To write one, we `store` each word, yielding a new array that differs only at those indexes."
 
     "Here's our reference program's first op, `RAX = COPY 0x3b`. The initial register array is fully symbolic. After the write, RAX, and its aliased sub-registers read 0x3b."
 
@@ -476,12 +478,12 @@
   - #stress[State]: one SMT array per space
     - $A_s : "BV"_(64) -> "BV"_8$, byte-addressed
     - $Sigma = (A_"register", A_"ram", A_"unique", ...)$
-  - #stress[Read]: `select` each byte, concatenate
+  - #stress[Read]: `select` each word, concatenate
     - #text(
         size: 0.85em,
       )[$"RAX" = "sel"(A_r, 7) plus.double dots.c plus.double "sel"(A_r, 0)$]
     - `const` varnodes are literals
-  - #stress[Write]: `store` each byte: a new array, equal elsewhere
+  - #stress[Write]: `store` each word: a new array, equal elsewhere
   - Overlapping varnodes #stress[alias for free]
 ][
   // The register array before and after `RAX = COPY 0x3b:8`: the write
