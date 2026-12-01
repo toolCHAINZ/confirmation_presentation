@@ -213,7 +213,7 @@
 
     "Each op reads some input varnodes and writes at most one output. `LOAD` and `STORE` handle pointers into `ram`."
 
-    "Here's `pop rdi; ret`: load from `RSP`, bump `RSP`, copy into `RDI`; then load the return address and branch to it."
+    "Here's `pop rdi; ret`, one of the gadgets from Part 1's shell chain: load from `RSP`, bump `RSP`, copy into `RDI`; then load the return address and branch to it."
   ]
   - #stress[Spaces]: flat, byte-addressed state
     - `register`, `ram`, `unique` (temporaries), `const`
@@ -318,38 +318,109 @@
 ]
 
 #focus-slide[Synthesising Chains #speaker-note(time: 0.1)[
-    "Now, the synthesis itself."
+    "Now, the synthesis itself. From here on I'll follow one chain all the way through: the shell from Part 1."
   ]]
 
-#cols-slide(title: "Specification Form", columns: (1fr, 1.1fr))[
-  #speaker-note(time: 0.2)[
-    "To synthesize, we need a specification!"
+// ── Running example: Part 1's execve shell ──────────────────────────────
+// The x64 reference program of the thesis (lst:crk-execve-ref), lifted to
+// P-Code, with the specification constraints of lst:crk-state-constraints.
+// Every slide from here to the payload uses these ops, this partition and
+// these gadgets.
+#let ex-ops = (
+  "RAX = COPY 0x3b:8",
+  "RSI = COPY 0x0:8",
+  "RDX = COPY 0x0:8",
+  "RDI = COPY RBX",
+  "CALLOTHER \"syscall\"",
+)
+#let ex-rsp = "0x7fffffffe3b8"
+// The partition the walkthrough follows, and a gadget for each of its steps.
+#let ex-partition = (2, 2, 1)
+#let ex-gadgets = (
+  ([`pop rax`], [`pop rsi`], [`ret`]),
+  ([`pop rdx`], [`pop rdi`], [`ret`]),
+  ([`syscall`],),
+)
 
-    "What specification language should we use; it must be easy to reason about specs and gadgets together"
+// Constraint families of the chain model; the same colours throughout.
+#let fam = (
+  consistency: ox.oxceruleanblue,
+  branch: ox.oxplum,
+  semantics: ox.oxgreen,
+  spec: ox.oxsienna,
+)
+#let famtag(c, body) = text(fill: c, weight: "medium", body)
+
+// The ops of one step, as a block.
+#let step-code(ops) = diag-gadget(..ops.map(o => raw(o, lang: "pcode")))
+
+// A column of 8-byte stack slots: (offset, value, colour, note).
+#let stack-fig(cells, w: 3.4) = cetz.canvas(length: 1cm, {
+  import cetz.draw: *
+  let h = 0.9
+  for (i, (off, val, c, why)) in cells.enumerate() {
+    let y = -i * h
+    rect((0, y), (w, y + h), fill: c.lighten(85%), stroke: 0.6pt + c)
+    content((w / 2, y + h / 2), text(size: 15pt, font: mono-font, val))
+    content((-0.2, y + h / 2), anchor: "east", text(
+      size: 13pt,
+      font: mono-font,
+      fill: diag.label,
+      off,
+    ))
+    content((w + 0.2, y + h / 2), anchor: "west", text(
+      size: 13pt,
+      fill: c,
+      why,
+    ))
+  }
+})
+
+#slide(title: [Specification as P-Code])[
+  #speaker-note(time: 0.3)[
+    "Here's the goal from Part 1: a shell, `execve` of `/bin/sh`."
+
+    "To synthesise a chain for it, we need a specification, and it has to be easy to reason about alongside gadgets."
 
     - Click.
 
-    "The natural choice is P-Code! We accept specs as straight-line P-Code programs, the same shape as gadgets."
+    "The natural choice is P-Code itself. A spec is a straight-line P-Code program: set `rax` to the syscall number, zero `rsi` and `rdx`, write `rdi`, and make the syscall."
+
+    "`rdi` is the interesting one. It has to be written, but its value isn't a constant: it has to point at `/bin/sh`. So that's a postcondition."
+
+    "And to point at a string in our payload, we need to know where the payload is. So the precondition pins `rsp`: the attacker knows the buffer's location."
   ]
-  - Need a specification language easily mappable to our
-    model of gadget effects.
+  #set text(size: 15pt)
+  #v(1fr)
+  #let labelled(label, body) = stack(spacing: .6em, muted(label), body)
+  #align(center, grid(
+    columns: (auto, auto, auto),
+    column-gutter: 1.5em,
+    align: left + horizon,
+    labelled[Goal][#text(size: 18pt)[```c
+    execve("/bin/sh", NULL, NULL);
+    ```]],
+    uncover("2-", text(size: 24pt, fill: diag.label, sym.arrow.r)),
+    uncover("2-", labelled[As a reference program][#stack(
+      spacing: .6em,
+      ```pcode
+      RAX = COPY 0x3b:8
+      RSI = COPY 0x0:8
+      RDX = COPY 0x0:8
+      RDI = COPY RBX // unconstrained value
+      CALLOTHER "syscall"
+      ```,
+      diag-box[
+        #famtag(fam.spec)[pre] #h(.4em) `rsp` $=$ #raw(ex-rsp) #muted[(buffer location known)] \
+        #famtag(fam.spec)[post] #h(.4em) `rdi` points to `"/bin/sh"`
+      ],
+    )]),
+  ))
+  #v(1fr)
   #uncover("2-")[
-    #grayed[P-Code programs can be specifications!]
-  ]
-][
-  #set align(center)
-  #uncover("2-")[
-    #image("../figures/ghidra.svg")
-    #set text(size: 0.85em)
-    ```pcode
-    # execve("/bin/sh", 0, 0)
-    STORE ram(0x601000:8), 0x68732f6e69622f:8
-    RAX = COPY 0x3b:8
-    RDI = COPY 0x601000:8
-    RSI = COPY 0x0:8
-    RDX = COPY 0x0:8
-    CALLOTHER "syscall"
-    ```
+    #set text(size: 17pt)
+    - A spec is a #stress[straight-line P-Code program]: the same language as gadgets
+    - It says #emph[what] the chain does, not #emph[which] gadgets do it
   ]
 ]
 
@@ -389,15 +460,15 @@
   - No existing SMT encoding we could adopt
 ]
 
-#cols-slide(title: [P-Code SMT Encoding: State], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.2)[
+#cols-slide(title: [P-Code SMT Encoding: State], columns: (1fr, 1.1fr))[
+  #speaker-note(time: 0.3)[
     "The encoding is over bit-vectors and arrays. Each space becomes an SMT array from addresses to bytes, and the state is just the tuple of those arrays."
 
-    "An array is a lookup table: `select` reads one entry, and `store` gives a new array that differs in exactly one place."
+    "To read a varnode, we `select` each of its bytes and concatenate them in the space's byte order. To write one, we `store` each byte, which gives a new array that differs only at those bytes."
 
-    "To read a varnode, we `select` each of its bytes and concatenate them in the space's byte order. So `RAX` is bytes zero through seven of the register array."
+    "Here's our spec's first op, `RAX = COPY 0x3b`. The initial register array is unconstrained: just symbolic bytes. The write stores `RAX`'s eight bytes, little-endian, and everything else carries over: `RCX` next door is untouched."
 
-    "Because every varnode is built from the same bytes, aliasing comes for free: write `RAX`, then read `EAX`, and you get the low four bytes."
+    "Because every varnode is built from the same bytes, aliasing comes for free: `EAX` and `AL` are just fewer of those bytes, so they read 0x3b too."
   ]
   - #stress[State]: one SMT array per space
     - $A_s : "BV"_(64) -> "BV"_8$, byte-addressed
@@ -407,73 +478,178 @@
         size: 0.85em,
       )[$"RAX" = "sel"(A_r, 7) plus.double dots.c plus.double "sel"(A_r, 0)$]
     - `const` varnodes are literals
-  - Overlapping varnodes alias for free
+  - #stress[Write]: `store` each byte: a new array, equal elsewhere
+  - Overlapping varnodes #stress[alias for free]
 ][
-  #set align(horizon + center)
-  #image("../figures/array-sort.pdf", width: 110%)
+  // The register array before and after `RAX = COPY 0x3b:8`: the write
+  // stores RAX's eight bytes and leaves every other byte (here, RCX's) alone.
+  #let fig = cetz.canvas(length: 1.3cm, {
+    import cetz.draw: *
+    let (w, h, n) = (0.78, 0.75, 12)
+    let changed = ox.paper1
+    let row(y, title, bytes, hl) = {
+      content((-0.25, y + h / 2), anchor: "east", text(size: 16pt, title))
+      for (i, b) in bytes.enumerate() {
+        let on = i < hl
+        rect(
+          (i * w, y),
+          ((i + 1) * w, y + h),
+          fill: if on { changed.lighten(85%) } else { diag.fill },
+          stroke: if on { 0.8pt + changed } else { diag.stroke },
+          radius: diag.radius,
+        )
+        content(((i + .5) * w, y + h / 2), text(
+          size: 13pt,
+          font: mono-font,
+          fill: if b.starts-with("r") or b.starts-with("c") {
+            diag.label
+          } else {
+            ox.ink
+          },
+          b,
+        ))
+      }
+    }
+    // A varnode: a bracket over or under the bytes [from, to).
+    let span(y, from, to, body, c, up: false) = {
+      let t = if up { -.12 } else { .12 }
+      line(
+        (from * w + .06, y + t),
+        (from * w + .06, y),
+        (to * w - .06, y),
+        (to * w - .06, y + t),
+        stroke: 0.9pt + c,
+      )
+      content(((from + to) / 2 * w, y + if up { .3 } else { -.3 }), text(
+        size: 13pt,
+        fill: c,
+        font: mono-font,
+        body,
+      ))
+    }
+
+    let (y0, y1) = (2.6, 0)
+    // Offsets, above the initial row.
+    for i in range(n) {
+      content(((i + .5) * w, y0 + h + .25), text(
+        size: 10pt,
+        fill: diag.label,
+        font: mono-font,
+      )[+#str(i, base: 16)])
+    }
+    // Initial: unconstrained bytes r0..r7 of RAX, c0..c3 of RCX.
+    row(
+      y0,
+      $A_"register"$,
+      range(8).map(i => "r" + str(i)) + range(4).map(i => "c" + str(i)),
+      0,
+    )
+    // The op, as eight byte stores.
+    line(
+      (4 * w, y0 - .1),
+      (4 * w, y1 + h + .1),
+      stroke: 0.9pt + changed,
+      mark: (end: ">", fill: changed, scale: 0.7),
+    )
+    content((4 * w + .2, (y0 + y1 + h) / 2), anchor: "west", text(size: 14pt)[
+      #raw("RAX = COPY 0x3b:8", lang: "pcode") \
+    ])
+    // Final: RAX's bytes written, RCX's untouched.
+    row(
+      y1,
+      $A'_"register"$,
+      ("3b",) + ("00",) * 7 + range(4).map(i => "c" + str(i)),
+      8,
+    )
+    span(y1 - .2, 0, 8, [RAX = 0x3b], fam.semantics)
+    span(y1 - .8, 0, 4, [EAX], fam.semantics)
+    span(y1 - 1.4, 0, 1, [AL], fam.semantics)
+    span(y1 - .2, 8, 12, [RCX: unchanged], diag.label)
+  })
+  #align(center + horizon, fig)
 ]
 
-#cols-slide(title: [P-Code SMT Encoding: Operations])[
+#cols-slide(title: [P-Code SMT Encoding: Operations], columns: (1fr, 1.15fr))[
   #speaker-note(time: 0.4)[
     "With state and read in place, the other two layers: operating, which gives each opcode a state-free meaning; and writing a value back to a state."
 
-    "Doing read, operate, write for each op gives a gadget's final state as a term over its initial state. That's panels (a) and (b)."
+    "Doing read, operate, write for each op gives a block's final state as a term over its initial state."
 
-    "Panel (c) is a preview: `simulacrop` reuses just the operation layer, so both algorithms share one definition of each opcode."
+    "Here's a gadget we'll meet again: `pop rax; pop rsi; ret`. Run its P-Code through the layers and you get these terms: `rax` and `rsi` come from the stack, `rsp` moves up by 24, and the next PC is the third stack slot."
 
-    "It's all mechanised from SLEIGH, and released as the `jingle` library."
+    "And the spec encodes exactly the same way. Its first two ops just say `rax` is 0x3b and `rsi` is 0. So a gadget and a piece of the spec are now directly comparable, and that's what the rest of the algorithm does."
+
+    "The operation layer is shared with `simulacrop` in Part 2. It's all mechanised from SLEIGH, and released as the `jingle` library."
   ]
-  - Defined and implemented a multi-layered mapping of P-Code into SMT
-    (bit-vectors + arrays)
-    - #stress[Read]: varnode #sym.arrow bit-vector (previous slide)
-    - #stress[Operate]: state-free semantics $[|"op"|]$ per opcode
+  - Per P-Code op, three layers:
+    - #stress[Read]: varnode #sym.arrow bit-vector
+    - #stress[Operate]: state-free semantics $[|"op"|]$
     - #stress[Write]: new state, updated at one varnode
-  - `Read`; `Operate`; `Write` per op gives a gadget's final state over its initial state
+  - Composed: a block's #stress[final state] as a term over its initial state
+  - Gadgets #emph[and] spec encode the same way: #stress[directly comparable]
+  - Mechanised from SLEIGH; released as `jingle`
 ][
-  #image(
-    "../figures/pcode-smt-layers.pdf",
-  )
+  #set text(size: 14pt)
+  #align(center + horizon, stack(
+    spacing: .7em,
+    ```pcode
+    # pop rax; pop rsi; ret  (simplified)
+    RAX = LOAD ram(RSP)
+    RSP = INT_ADD RSP, 0x8:8
+    RSI = LOAD ram(RSP)
+    RSP = INT_ADD RSP, 0x8:8
+    RIP = LOAD ram(RSP)
+    RSP = INT_ADD RSP, 0x8:8
+    RETURN RIP
+    ```,
+    diag-label[read; operate; write, op by op #sym.arrow.b],
+    diag-box(text(size: 15pt, grid(
+      columns: 2,
+      column-gutter: .5em,
+      row-gutter: .55em,
+      align: (right, left),
+      $Sigma_"out" [mono("rax")]$, $= "sel"_8 (A_"ram", r)$,
+      $Sigma_"out" [mono("rsi")]$, $= "sel"_8 (A_"ram", r + 8)$,
+      $Sigma_"out" [mono("rsp")]$, $= r + 24$,
+      $"next"$, $= "sel"_8 (A_"ram", r + 16)$,
+    ))),
+    diag-label[where $r = Sigma_"in" [mono("rsp")]$. The spec's first two ops give\
+      $Theta_"out" [mono("rax")] = mono("0x3b")$, $Theta_"out" [mono("rsi")] = 0$],
+  ))
 ]
 
 #slide(title: [Step Partitions])[
   #speaker-note(time: 0.5)[
-    "Before any solving, the reference program gets cut into steps. A step is a contiguous run of P-Code ops, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
+    "Before any solving, the spec gets cut into steps. A step is a contiguous run of P-Code ops, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
 
-    "Here's our execve spec. The first thing we try is the whole program as one step: a single gadget that does all of it."
-
-    - Click.
-
-    "Then every way to cut it in two: the STORE on its own, then the first two ops, and so on."
+    "The first thing we try is the whole program as one step: a single gadget that does all of it."
 
     - Click.
 
-    "Six ops gives thirty-two partitions. We try them shortest first, all the way down to one op per step."
+    "Then every way to cut it in two: the first op on its own, then the first two, and so on."
+
+    - Click.
+
+    "Five ops gives sixteen partitions. We try them shortest first, all the way down to one op per step."
 
     "Fewer steps means a shorter chain, but each gadget has to do more. More steps make each step easier to match."
   ]
 
-  // The spec from "Specification Form", cut into steps. Each column to the
-  // right is one partition, each box one step (covered by one gadget), and the
-  // columns run left to right in search order.
-  #let ops = (
-    "STORE ram(0x601000:8), 0x68732f6e69622f:8",
-    "RAX = COPY 0x3b:8",
-    "RDI = COPY 0x601000:8",
-    "RSI = COPY 0x0:8",
-    "RDX = COPY 0x0:8",
-    "CALLOTHER \"syscall\"",
-  )
+  // The spec, cut into steps. Each column to the right is one partition,
+  // each box one step (covered by one gadget), and the columns run left to
+  // right in search order.
+  #let ops = ex-ops
   #let total = calc.pow(2, ops.len() - 1)
   // (position in search order, step lengths, subslide it appears on);
   // `none` lengths draw the ellipsis for the partitions skipped.
   #let shown = (
-    (1, (6,), 1),
-    (2, (1, 5), 2),
-    (3, (2, 4), 2),
+    (1, (5,), 1),
+    (2, (1, 4), 2),
+    (3, (2, 3), 2),
     (none, none, 3),
-    (total, (1,) * 6, 3),
+    (total, (1,) * 5, 3),
   )
-  #let row-h = 30pt
+  #let row-h = 32pt
   #let col-w = 64pt
 
   #let step-box(k) = box(
@@ -511,7 +687,7 @@
   #(
     cells.push(grid.cell(inset: (bottom: 4pt), align(
       left + bottom,
-      muted(text(size: 12pt)[reference spec]),
+      muted(text(size: 12pt)[specification]),
     )))
   )
   #(cells.push([]))
@@ -563,8 +739,80 @@
   )))
   #v(1fr)
   #set text(size: 17pt)
-  - #stress[Step]: contiguous run of reference ops, covered by #emph[one] gadget
+  - #stress[Step]: contiguous run of spec ops, covered by #emph[one] gadget
   - $n$ ops $->$ $2^(n-1)$ partitions, tried #stress[shortest first]
+]
+
+#slide(title: [Candidate Pools])[
+  #speaker-note(time: 0.4)[
+    "Say the shorter partitions have failed, and we reach this three-step one: `rax` and `rsi`, then `rdx` and `rdi`, then the syscall."
+
+    "Before any SMT, each step gets a pool of candidate gadgets. The test is cheap and syntactic: a candidate has to write at least every location its step writes."
+
+    "So `pop rax; pop rsi; ret` is a candidate for the first step, and so is `pop rax; mov rsi, rdi; ret`: it writes the right registers, we just don't know yet whether it can write the right values. `pop rax; ret` never touches `rsi`, so it's out."
+
+    "A step that ends in a syscall needs a gadget that makes the same syscall."
+
+    "These pools are all the SAT problem ever chooses from."
+  ]
+  #let chip(body, ok: true) = box(
+    inset: (x: .55em, y: .35em),
+    radius: 3pt,
+    fill: if ok { diag.fill } else { none },
+    stroke: if ok { diag.stroke } else {
+      (paint: ox.danger, thickness: .6pt, dash: "dashed")
+    },
+    text(size: 13pt, if ok { body } else {
+      text(fill: ox.muted, strike(body))
+    }),
+  )
+  #let why(body) = box(text(size: 12pt, fill: ox.danger, body))
+  #let pools = (
+    (
+      chip[`pop rax; pop rsi; ret`],
+      chip[`pop rax; mov rsi, rdi; ret`],
+      [#chip(ok: false)[`pop rax; ret`] #why[no `RSI`]],
+    ),
+    (
+      chip[`pop rdx; pop rdi; ret`],
+      chip[`pop rdi; pop rdx; ret`],
+      [#chip(ok: false)[`pop rdi; ret`] #why[no `RDX`]],
+    ),
+    (
+      chip[`syscall`],
+      [#chip(ok: false)[`int 0x80`] #why[different `CALLOTHER`]],
+    ),
+  )
+  #let starts = range(ex-partition.len()).map(j => ex-partition
+    .slice(0, j)
+    .sum(default: 0))
+
+  #v(1fr)
+  #align(center, grid(
+    columns: (auto, auto, auto, auto),
+    column-gutter: (.6em, .8em, .8em),
+    row-gutter: 1em,
+    align: (center + horizon, left + horizon, center + horizon, left + horizon),
+    [],
+    muted(text(size: 12pt)[step]),
+    [],
+    muted(text(size: 12pt)[candidate pool]),
+    ..range(ex-partition.len())
+      .map(k => (
+        text(size: 17pt, fill: ox.paper1)[$s_#(k + 1)$],
+        text(size: 14pt, step-code(ex-ops.slice(
+          starts.at(k),
+          starts.at(k) + ex-partition.at(k),
+        ))),
+        text(size: 20pt, fill: diag.label, sym.arrow.r),
+        pools.at(k).join(h(.5em)),
+      ))
+      .flatten(),
+  ))
+  #v(1fr)
+  #set text(size: 17pt)
+  - Candidate: writes #emph[at least] every location its step writes #muted[(output signatures)]
+  - Cheap and #stress[syntactic]: no SMT yet
 ]
 
 #cols-slide(title: [Conflict-driven Synthesis], columns: (
@@ -574,7 +822,7 @@
   #speaker-note(time: 0.6)[
     "Here's the synthesis loop, run once per step partition."
 
-    "Each step gets a pool of candidate gadgets. The outer SAT problem picks one gadget per step, and the inner SMT problem checks the chain model."
+    "For our partition, the outer SAT problem picks one gadget from each of those three pools, and the inner SMT problem checks the resulting chain model."
 
     "If that's UNSAT, the core becomes a conflict clause. When there are no selections left, we move on to the next partition."
 
@@ -593,33 +841,92 @@
   )
 ]
 
-// ── Chain model: how a candidate is tied to the reference program ──────
-// Colours follow the constraint families in figures/chain-model.pdf.
-#let fam = (
-  consistency: ox.oxceruleanblue,
-  branch: ox.oxplum,
-  semantics: ox.oxgreen,
-  spec: ox.oxsienna,
-)
-#let famtag(c, body) = text(fill: c, weight: "medium", body)
-
 #slide(title: [The chain model])[
-  #speaker-note(time: 0.4)[
-    "This is the chain model I just mentioned. It relates the SMT-expressed semantics of a candidate chain with the specification, and any extra user-provided constraints."
+  #speaker-note(time: 0.5)[
+    "This is the chain model for one selection: the first gadget from each pool. It relates the candidate chain to the spec, and to any user-provided constraints."
 
-    "It builds several types of assertions:"
+    "Along the bottom is the chain. Consistency: each gadget's output state is the next one's input. Branch: each gadget's next PC is the next gadget's address."
 
-    "Consistency: each gadget's output state is the next one's input. Branch: each gadget's next PC is the next gadget's address."
+    "Along the top are the steps of the spec. Semantics: each step's outputs have to agree with its gadget's outputs."
 
-    "Semantics: each step's outputs have to agree with its gadget's outputs. And pre and post: the spec, on the first and last states."
+    "And pre and post: the spec's constraints, on the first and last states. Here, `rsp` is pinned, and `rdi` has to point at `/bin/sh` at the end."
 
-    "Note that the reference inputs are left free: only a step's outputs constrain its gadget."
+    "Note that the spec's inputs are left free: only a step's outputs constrain its gadget. That's why `RDI = COPY RBX` works: `rbx` can be anything."
   ]
-  #align(center, box(
-    clip: false,
-    inset: (top: -2.2em, bottom: -.6em),
-    image("../figures/chain-model.pdf", width: 74%),
-  ))
+  #let fig = cetz.canvas(length: 1cm, {
+    import cetz.draw: *
+    let xs = (4.2, 10.2, 16.2)
+    let (gw, gh, sw) = (3.4, 2.0, 3.8)
+    let (gy, sy) = (0, 3.5)
+    let arrow(c) = (stroke: 0.9pt + c, mark: (end: ">", fill: c, scale: 0.7))
+    let starts = range(ex-partition.len()).map(j => ex-partition
+      .slice(0, j)
+      .sum(default: 0))
+
+    for (k, x) in xs.enumerate() {
+      // Step s_k of the spec.
+      let ops = ex-ops.slice(starts.at(k), starts.at(k) + ex-partition.at(k))
+      rect(
+        (x - sw / 2, sy - .65),
+        (x + sw / 2, sy + .65),
+        fill: ox.paper1.lighten(88%),
+        stroke: 0.8pt + ox.paper1,
+        radius: 3pt,
+      )
+      content((x - sw / 2 - .15, sy), anchor: "east", text(
+        size: 15pt,
+        fill: ox.paper1,
+      )[$s_#(k + 1)$])
+      content((x, sy), text(size: 11pt, stack(
+        spacing: .35em,
+        ..ops.map(o => raw(o, lang: "pcode")),
+      )))
+      // Gadget g_k.
+      rect((x - gw / 2, gy - gh / 2), (x + gw / 2, gy + gh / 2), ..diag-rect)
+      content((x, gy - gh / 2 - .4), text(size: 15pt)[$g_#(k + 1)$])
+      content((x, gy), text(size: 13pt, stack(
+        spacing: .4em,
+        ..ex-gadgets.at(k),
+      )))
+      // Semantics: the step's outputs agree with the gadget's.
+      line(
+        (x, sy - .7),
+        (x, gy + gh / 2 + .05),
+        stroke: (paint: fam.semantics, thickness: 1pt, dash: "dashed"),
+      )
+      content((x + .12, (sy + gy + gh / 2) / 2 - .3), anchor: "west", text(
+        size: 11pt,
+        fill: fam.semantics,
+      )[semantics])
+    }
+    // Consistency and branch between consecutive gadgets.
+    for k in range(xs.len() - 1) {
+      let (a, b) = (xs.at(k) + gw / 2, xs.at(k + 1) - gw / 2)
+      line((a + .1, gy + .3), (b - .1, gy + .3), ..arrow(fam.consistency))
+      content(((a + b) / 2, gy + .62), text(
+        size: 12pt,
+        fill: fam.consistency,
+      )[$Sigma^#(k + 1) _"out" ≐ Sigma^#(k + 2) _"in"$])
+      line((a + .1, gy - .35), (b - .1, gy - .35), ..arrow(fam.branch))
+      content(((a + b) / 2, gy - .68), text(
+        size: 12pt,
+        fill: fam.branch,
+      )[next = addr])
+    }
+    // Pre and post, on the chain's first and last states.
+    let (lx, rx) = (xs.first() - gw / 2 - 1.1, xs.last() + gw / 2 + 0.9)
+    line((lx - .9, gy), (xs.first() - gw / 2 - .75, gy), ..arrow(fam.spec))
+    content((lx - 1.0, gy), anchor: "east", text(size: 13pt, fill: fam.spec)[
+      #famtag(fam.spec)[pre]\ `rsp` $=$ #raw(ex-rsp.slice(0, 6) + "…")
+    ])
+    line((xs.last() + gw / 2 + .1, gy), (rx, gy), ..arrow(fam.spec))
+    content((rx + .15, gy), anchor: "west", text(size: 13pt, fill: fam.spec)[
+      #famtag(fam.spec)[post]\ `rdi` #sym.arrow `"/bin/sh"`
+    ])
+  })
+  #v(1fr)
+  #align(center, fig)
+  #v(1fr)
   #set text(size: 15pt)
   #align(center, grid(
     columns: (auto, auto, auto, auto),
@@ -639,64 +946,35 @@
   #v(.2em)
   #align(
     center,
-    diag-label[Reference inputs are free: only a step's #emph[outputs] constrain its gadget],
+    diag-label[Spec inputs are free: only a step's #emph[outputs] constrain its gadget],
   )
 ]
-
-// One step of the running example, and a gadget covering it.
-#let stack-fig(cells) = cetz.canvas(length: 1cm, {
-  import cetz.draw: *
-  let (w, h) = (3.4, 0.9)
-  for (i, (off, val, c, why)) in cells.enumerate() {
-    let y = -i * h
-    rect((0, y), (w, y + h), fill: c.lighten(85%), stroke: 0.6pt + c)
-    content((w / 2, y + h / 2), text(size: 15pt, font: mono-font, val))
-    content((-0.2, y + h / 2), anchor: "east", text(
-      size: 13pt,
-      font: mono-font,
-      fill: diag.label,
-      off,
-    ))
-    content((w + 0.2, y + h / 2), anchor: "west", text(
-      size: 13pt,
-      fill: c,
-      why,
-    ))
-  }
-})
 
 #cols-slide(title: [Chain model: a satisfiable candidate], columns: (
   1.15fr,
   1fr,
 ))[
   #speaker-note(time: 0.2)[
-    "Here we can see how those constraints on the chain model allow the SMT solver to derive the chain's initial memory assignment"
+    "Zooming in on the first step. It sets `RAX` to 0x3b and `RSI` to 0, and we're trying `pop rax; pop rsi; ret`."
 
-    "A concrete example. We have a step that sets `RAX` to 0x3b and `RSI` to 0, and we're trying the gadget `pop rax; pop rsi; ret`."
+    "From the encoding slide, the gadget reads all three values from memory at `rsp`. So semantics just says those stack slots hold 0x3b and 0, and branch says the third holds the next gadget's address."
 
-    "The gadget reads all three values from memory at `rsp`, so the solver just has to pick those bytes."
-
-    "That's SAT, and the model's initial memory is the chain's payload."
+    "The solver picks those bytes. That's SAT."
   ]
   #set text(size: 18pt)
   #set align(horizon)
   #grid(
     columns: (1fr, 1fr),
     column-gutter: 1em,
-    [#stress[Step $s_1$] #muted[(reference)] \
-      #scale(125%, reflow: true, origin: left, diag-gadget(
-        [```pcode RAX = COPY 0x3b:8```],
-        [```pcode RSI = COPY 0x0:8```],
-      ))],
+    align: top,
+    [#stress[Step $s_1$] #muted[(spec)] \
+      #scale(125%, reflow: true, origin: left, step-code(ex-ops.slice(0, 2)))],
     [#stress[Gadget $g_1$] #muted[(candidate)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
-        [`pop rax`],
-        [`pop rsi`],
-        [`ret`],
+        ..ex-gadgets.at(0),
       ))],
   )
   #v(.4em)
-  - Both P-Code ops in one step: outputs `RAX`, `RSI`
   - #famtag(fam.semantics)[semantics]:
     $Sigma^1_"out" [mono("rax")] = Theta^1_"out" [mono("rax")] = mono("0x3b")$ \
     #h(5.5em) $Sigma^1_"out" [mono("rsi")] = Theta^1_"out" [mono("rsi")] = 0$
@@ -716,10 +994,9 @@
 
 #cols-slide(title: [Chain model: a conflict], columns: (1.15fr, 1fr))[
   #speaker-note(time: 0.4)[
-    "And here we can see how these assertions can help the algorithm rule out problematic assignments"
-    "Same step, different gadget: `pop rax; mov rsi, rdi; ret`."
+    "And here's how the model rules out bad choices. Same step, the other candidate from its pool: `pop rax; mov rsi, rdi; ret`."
 
-    "Say the precondition fixes `rdi` to 0x1000. The step needs `rsi` to be 0, but the gadget copies `rdi` into it, so no choice of bytes will help."
+    "Say the precondition also fixes `rdi` to 0x1000, from the crash state. The step needs `rsi` to be 0, but the gadget copies `rdi` into it, so no choice of bytes will help."
 
     "The UNSAT core names only the precondition and this pairing. So the conflict clause just says: never use this gadget for this step, and SAT never proposes it again."
   ]
@@ -728,11 +1005,9 @@
   #grid(
     columns: (1fr, 1fr),
     column-gutter: 1em,
-    [#stress[Step $s_1$] #muted[(reference)] \
-      #scale(125%, reflow: true, origin: left, diag-gadget(
-        [```pcode RAX = COPY 0x3b:8```],
-        [```pcode RSI = COPY 0x0:8```],
-      ))],
+    align: top,
+    [#stress[Step $s_1$] #muted[(spec)] \
+      #scale(125%, reflow: true, origin: left, step-code(ex-ops.slice(0, 2)))],
     [#stress[Gadget $g'_1$] #muted[(candidate)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
         [`pop rax`],
@@ -741,7 +1016,7 @@
       ))],
   )
   #v(.4em)
-  - #famtag(fam.spec)[pre]: $Sigma^1_"in" [mono("rdi")] = mono("0x1000")$ #muted[(for example)]
+  - #famtag(fam.spec)[pre]: $Sigma^1_"in" [mono("rdi")] = mono("0x1000")$ #muted[(say, from the crash)]
   - #famtag(fam.semantics)[semantics]:
     $Sigma^1_"out" [mono("rsi")] = Sigma^1_"in" [mono("rdi")] = 0$
   - Contradiction: no choice of bytes helps
@@ -768,9 +1043,46 @@
   ))
 ]
 
+#cols-slide(title: [The synthesised chain], columns: (1fr, 1.1fr))[
+  #speaker-note(time: 0.4)[
+    "Put the three steps together and the solver's model is the whole payload."
+
+    "Here it is, from the pinned `rsp` up. `g1` pops 0x3b and 0, then returns into `g2`. `g2` pops 0 into `rdx` and a pointer into `rdi`, then returns into the syscall."
+
+    "And the pointer: the postcondition wants `rdi` to point at `/bin/sh`, so the solver wrote the string into the payload itself, at `rsp` plus 0x30, and aimed `rdi` there."
+
+    "That's three gadgets, where Part 1's chain used seven. But only because we told it where the buffer is. Part 1's chain stored the string at a fixed address precisely because it didn't assume that."
+
+    "Which raises the question: what does the attacker actually control?"
+  ]
+  #set text(size: 17pt)
+  - The SAT model #emph[is] the payload
+  - Three gadgets, one per step
+    - Part 1’s chain: seven
+  - The solver #stress[placed] `"/bin/sh"` in the payload, and pointed `rdi` at it
+    - Only possible because #famtag(fam.spec)[pre] pins `rsp`: the buffer's location is #stress[known]
+][
+  #let ptr = fam.branch
+  #let dat = fam.semantics
+  #let str-c = fam.spec
+  #align(center + horizon, stack(
+    spacing: 1em,
+    stack-fig(w: 3.8, (
+      ([rsp], [0x3b], dat, [$g_1$: `rax`]),
+      ([+0x08], [0x0], dat, [$g_1$: `rsi`]),
+      ([+0x10], [addr($g_2$)], ptr, [$g_1$: next]),
+      ([+0x18], [0x0], dat, [$g_2$: `rdx`]),
+      ([+0x20], [rsp+0x30], str-c, [$g_2$: `rdi`]),
+      ([+0x28], [addr($g_3$)], ptr, [$g_2$: next]),
+      ([+0x30], [`"/bin/sh\0"`], str-c, [#famtag(fam.spec)[post]]),
+    )),
+    diag-label[`rsp` $=$ #raw(ex-rsp), from the #famtag(fam.spec)[pre]],
+  ))
+]
+
 #cols-slide(title: [User-Configurable Constraints], columns: (1fr, 1.55fr))[
   #speaker-note(time: 0.4)[
-    "So the model's initial memory is the payload. But where is that memory?"
+    "So the model's initial memory is the payload. In our example, the solver could point `rdi` into the payload because we pinned `rsp`. But where is that memory, really?"
 
     "`crackers` imposes no layout of its own. There's no stack discipline: memory is just free bytes, and the solver puts the chain wherever the gadgets happen to read it."
 
@@ -974,7 +1286,7 @@
   #speaker-note(time: 0.2)[
     "It does have limitations. The evaluation ignores real-world constraints, which makes it hard to compare fairly against tools that enforce them, like angrop and exrop."
 
-    "It can't use complex gadgets or express complex specs, the reference program fixes the order of operations, and it still needs downsampling."
+    "It can't use complex gadgets or express complex specs, and the spec fixes the order of operations. Every gadget has to implement a step, so there are no setup gadgets: Part 1's chain, which stores the string before setting the registers, isn't something `crackers` can produce from our spec. And it still needs downsampling."
 
     "And under Paper 2's stricter benchmark, only 141 of the 347 chains `crackers` generated on x64 facefeed actually verified. That's what led to Paper 2."
   ]
@@ -984,5 +1296,6 @@
     - Does not admit more complex gadgets
     - Does not admit more complex specifications
     - Imposes arbitrary order on chain operations
+      - One gadget per step: no "setup" gadgets, e.g. Part 1’s chain storing `"/bin/sh"` first
     - Allows larger gadget library, but still requires downsampling
 ]
