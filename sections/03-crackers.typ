@@ -350,6 +350,7 @@
   branch: ox.oxplum,
   semantics: ox.oxgreen,
   spec: ox.oxsienna,
+  untracked: ox.oxumber,
 )
 #let famtag(c, body) = text(fill: c, weight: "medium", body)
 
@@ -462,15 +463,14 @@
   - No existing SMT encoding we could adopt
 ]
 
-#cols-slide(title: [P-Code SMT Encoding: State], columns: (1fr, 1.1fr))[
+#cols-slide(title: [P-Code SMT Encoding: State and Operations], columns: (1fr, 1.1fr))[
   #speaker-note(time: 0.3)[
-    "P-Code maps quite nicely into the SMT theories of bitvectors and arrays. Each space becomes an SMT array from addresses to bytes, and the state is just the tuple of those arrays. "
+    "P-Code maps quite nicely into the SMT theories of bitvectors and arrays. Each space is modeled as an SMT array from bitvectors to bitvectors, and the state is just the tuple of those arrays. "
 
-    "To read a varnode, we `select` each of its bytes and concatenate them in the space's byte order. To write one, we `store` each byte, which gives a new array that differs only at those bytes."
+    "To read a varnode, we `select` each of its bytes and concatenate them in the space's byte order. Likewise, to write one, we `store` each byte, yielding a new array that differs only at those bytes."
 
-    "Here's our reference program's first op, `RAX = COPY 0x3b`. The initial register array is fully symbolic. The write stores `RAX`'s eight bytes, little-endian, and everything else carries over.
+    "Here's our reference program's first op, `RAX = COPY 0x3b`. The initial register array is fully symbolic. After the write, RAX, and its aliased sub-registers read 0x3b."
 
-    "Because every varnode is built from the same bytes, aliasing comes for free: `EAX` and `AL` are just fewer of those bytes, so they read 0x3b too."
   ]
   - #stress[State]: one SMT array per space
     - $A_s : "BV"_(64) -> "BV"_8$, byte-addressed
@@ -571,75 +571,89 @@
   #align(center + horizon, fig)
 ]
 
-#cols-slide(title: [P-Code SMT Encoding: Operations], columns: (1fr, 1.15fr))[
+#cols-slide(title: [P-Code SMT Encoding: Blocks], columns: (1fr, 1.4fr))[
   #speaker-note(time: 0.4)[
-    "With state and read in place, the other two layers: operating, which gives each opcode a state-free meaning; and writing a value back to a state."
+    "This easily extends into encoding whole P-Code basic blocks: we just do this again and again, giving
+    the output of one step as the input of its successor."
 
-    "Doing read, operate, write for each op gives a block's final state as a term over its initial state."
-
-    "Here's a gadget we'll meet again: `pop rax; pop rsi; ret`. Run its P-Code through the layers and you get these terms: `rax` and `rsi` come from the stack, `rsp` moves up by 24, and the next PC is the third stack slot."
-
-    "And the spec encodes exactly the same way. Its first two ops just say `rax` is 0x3b and `rsi` is 0. So a gadget and a piece of the spec are now directly comparable, and that's what the rest of the algorithm does."
-
-    "The operation layer is shared with `simulacrop` in Part 2. It's all mechanised from SLEIGH, and released as the `jingle` library."
+    "This mechanised encoding works for any P-Code basic block: the code to do it was released as the `jingle` Rust library."
   ]
-  - Per P-Code op, three layers:
-    - #stress[Read]: varnode #sym.arrow bit-vector
-    - #stress[Operate]: state-free semantics $[|"op"|]$
-    - #stress[Write]: new state, updated at one varnode
-  - Composed: a block's #stress[final state] as a term over its initial state
+  - #stress[Repeat], op by op
+  - Result: #stress[final state] as a term over the initial state
   - Gadgets #emph[and] spec encode the same way: #stress[directly comparable]
-  - Mechanised from SLEIGH; released as `jingle`
+  - P-Code SMT encoding released as `jingle` Rust library
 ][
-  #set text(size: 14pt)
+  // `pop rax; pop rsi; ret`, one op per row. Registers are an array too:
+  // each op selects from the register array the row above produced and
+  // stores into it, giving the next one. RAM is only read.
+  #let R(i) = $R_#i$
+  #let reg(n) = $mono(#n)$
+  #let ld(i, dst) = $#R(i) = "store"(#R(i - 1), reg(dst), "sel"(M, "sel"(#R(i - 1), reg("RSP"))))$
+  #let add(i) = $#R(i) = "store"(#R(i - 1), reg("RSP"), "sel"(#R(i - 1), reg("RSP")) + 8)$
+  #let rows = (
+    ("RAX = LOAD ram(RSP)", ld(1, "RAX")),
+    ("RSP = INT_ADD RSP, 0x8:8", add(2)),
+    ("RSI = LOAD ram(RSP)", ld(3, "RSI")),
+    ("RSP = INT_ADD RSP, 0x8:8", add(4)),
+    ("RIP = LOAD ram(RSP)", ld(5, "RIP")),
+    ("RSP = INT_ADD RSP, 0x8:8", add(6)),
+    ("RETURN RIP", $"next" = "sel"(R_6, reg("RIP"))$),
+  )
+  #set text(size: 13pt)
   #align(center + horizon, stack(
-    spacing: .7em,
-    ```pcode
-    # pop rax; pop rsi; ret  (simplified)
-    RAX = LOAD ram(RSP)
-    RSP = INT_ADD RSP, 0x8:8
-    RSI = LOAD ram(RSP)
-    RSP = INT_ADD RSP, 0x8:8
-    RIP = LOAD ram(RSP)
-    RSP = INT_ADD RSP, 0x8:8
-    RETURN RIP
-    ```,
-    diag-label[read; operate; write, op by op #sym.arrow.b],
-    diag-box(text(size: 15pt, grid(
-      columns: 2,
+    spacing: .8em,
+    diag-label[`pop rax; pop rsi; ret` (simplified)],
+    grid(
+      columns: 3,
       column-gutter: .5em,
-      row-gutter: .55em,
-      align: (right, left),
-      $Sigma_"out" [mono("rax")]$, $= "sel"_8 (A_"ram", r)$,
-      $Sigma_"out" [mono("rsi")]$, $= "sel"_8 (A_"ram", r + 8)$,
-      $Sigma_"out" [mono("rsp")]$, $= r + 24$,
-      $"next"$, $= "sel"_8 (A_"ram", r + 16)$,
-    ))),
-    diag-label[where $r = Sigma_"in" [mono("rsp")]$. The spec's first two ops give\
-      $Theta_"out" [mono("rax")] = mono("0x3b")$, $Theta_"out" [mono("rsi")] = 0$],
+      row-gutter: 1.1em,
+      align: (left + horizon, center + horizon, left + horizon),
+      ..rows
+        .map(((op, eff)) => (raw(op, lang: "pcode"), sym.arrow.r, text(fill: ox.paper1, eff)))
+        .flatten(),
+    ),
+    diag-label[A byte-precise formal model of a gadget],
   ))
 ]
 
 #cols-slide(title: [Conflict-driven Synthesis], columns: (
-  1.2fr,
+  1.25fr,
   1.6fr,
 ))[
   #speaker-note(time: 0.6)[
-    "Before the details, here's the whole loop; then I'll walk our example through it."
+    "Before going into more detail on the algorithm, I want to give a very brief overview. Then I'll walk our running example through it"
 
-    "The spec is cut into steps. For each step partition, the outer SAT problem picks one gadget per step, and the inner SMT problem checks the resulting chain model."
+    "The algorithm runs many times, over all possible partitionings of oure reference program. We say that the reference
+    program is partitioned into steps. The algorithm samples a separate pool of gadgets per step.
+    A SAT problem is used to select gadgets from these pools for each step, yielding a candidate chain.
+    This chain is modeled in SMT and checked."
 
-    "If that's UNSAT, the core becomes a conflict clause, and SAT picks again. When there are no selections left, we move on to the next partition."
-
-    "Anything the spec doesn't constrain is left free for the solver. That's the key contrast with Paper 2."
+    "If that's UNSAT, the core becomes a conflict clause, and SAT picks again. When there are no selections left, we move on to the next partition. If we run out of partitions, we fail"
   ]
-  #set text(size: 18pt)
-  + Cut the spec into #stress[steps]
-  + Pool #stress[candidate] gadgets per step
-  + #stress[SAT]: select one gadget per step
-  + #stress[SMT]: check that chain
-  + UNSAT core $->$ conflict clause; back to 3
-  - Out of selections $->$ next partition
+  // The loop as pseudocode: the SAT/SMT loop nests inside the loop over
+  // step partitions, which the flowchart can't show.
+  #let kw(body) = text(weight: "bold", fill: ox.primary, body)
+  #let cm(body) = text(size: 14pt, fill: diag.label)[\# #body]
+  #let ind(n, body) = h(n * 1.2em) + body
+  #set text(size: 16pt)
+  #align(horizon, block(
+    fill: diag.fill,
+    stroke: diag.stroke,
+    radius: diag.radius,
+    inset: (x: 14pt, y: 12pt),
+    stack(
+      spacing: .75em,
+      [#kw[for each] partition $P$ #cm[shortest first]],
+      ind(1)[$C <- "candidates"(P)$],
+      ind(1)[$phi <-$ one gadget per step],
+      ind(1)[#kw[while] #stress[SAT]$(phi)$],
+      ind(2)[$"chain" <- "model"(phi)$],
+      ind(2)[#kw[if] #stress[SMT]$("chain" models "spec")$],
+      ind(3)[#kw[return] chain],
+      ind(2)[$phi <- phi and not "core"$ #cm[conflict clause]],
+      [#kw[fail]],
+    ),
+  ))
 ][
   #image(
     "../figures/synthesis-loop.pdf",
@@ -651,7 +665,7 @@
   #speaker-note(time: 0.5)[
     "Before any solving, the spec gets cut into steps. A step is a contiguous run of P-Code ops, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
 
-    "The first thing we try is the whole program as one step: a single gadget that does all of it."
+    "The first thing we try is the whole program as one step: a single gadget that does all of it. Unlikely to work but quick to try"
 
     - Click.
 
@@ -662,6 +676,8 @@
     "Five ops gives sixteen partitions. We try them shortest first, all the way down to one op per step."
 
     "Fewer steps means a shorter chain, but each gadget has to do more. More steps make each step easier to match."
+
+    "We mostly focused on short specs so blow-up of partition iterations wasn't really a concern."
   ]
 
   // The spec, cut into steps. Each column to the right is one partition,
@@ -778,7 +794,7 @@
 
     "Before any SMT, each step gets a pool of candidate gadgets. The test is cheap and syntactic: a candidate has to write at least every location its step writes."
 
-    "So `pop rax; pop rsi; ret` is a candidate for the first step, and so is `pop rax; mov rsi, rdi; ret`: it writes the right registers, we just don't know yet whether it can write the right values. `pop rax; ret` never touches `rsi`, so it's out. And a syscall step needs a gadget that makes the same syscall."
+    "Similarly, if a spec has CALLOTHER control-flow behavior, which is how P-Code models syscalls, the candidate gadgets must as well."
 
     - Click.
 
@@ -788,7 +804,7 @@
 
     - Click.
 
-    "A SAT model is one gadget per step: a candidate chain. That's what we hand to the SMT side, as a chain model. If it fails, we learn a clause over these same variables, and ask for another model."
+    "A SAT model identifies one gadget choice per step, allowing us to construct a full SMT model of that chain."
   ]
   #let sel = ox.paper1
   // A candidate gadget. `pick`: none (pool only), true (in the SAT model) or
@@ -893,13 +909,13 @@
 
 #slide(title: [The chain model])[
   #speaker-note(time: 0.5)[
-    "This is the chain model for one selection: the first gadget from each pool. It relates the candidate chain to the spec, and to any user-provided constraints."
+    "This is the chain model for one selection: the first gadget from each pool. It relates the candidate chain to the spec, and to any user-provided constraints. We make several types of assertions on this model."
 
-    "Along the bottom is the chain. Consistency: each gadget's output state is the next one's input. Branch: each gadget's next PC is the next gadget's address."
+    "Along the bottom is the gadgets in the chain. Consistency, or memory: logically connects the memory of each gadget to its temporal neighbors. Branch: each gadget is constrained to branch to its successor."
 
-    "Along the top are the steps of the spec. Semantics: each step's outputs have to agree with its gadget's outputs."
+    "Along the top are the steps of the spec, also connected in sequence. We tie the specification's behavior to the chain's behavior by equating the output of each write/store from teh specification to that of the corresponding step in the chain. We additionally assert any user-provided transition constraints here, allowing easy constraint of things like memory access and values"
 
-    "And pre and post: the spec's constraints, on the first and last states. Here, `rsp` is pinned, and `rdi` has to point at `/bin/sh` at the end."
+    "Finally, we have user-provided pre-and-post constraints: these can enforce known values on initial/final memory and registers"
 
     "Note that the spec's inputs are left free: only a step's outputs constrain its gadget. That's why `RDI = COPY RBX` works: `rbx` can be anything."
   ]
@@ -923,7 +939,7 @@
         stroke: 0.8pt + ox.paper1,
         radius: 3pt,
       )
-      content((x - sw / 2 - .15, sy), anchor: "east", text(
+      content((x, sy + .65 + .4), text(
         size: 15pt,
         fill: ox.paper1,
       )[$s_#(k + 1)$])
@@ -949,6 +965,16 @@
         fill: fam.semantics,
       )[semantics])
     }
+    // Reference steps run in sequence too: untracked, so never in a core.
+    for k in range(xs.len() - 1) {
+      let (a, b) = (xs.at(k) + sw / 2, xs.at(k + 1) - sw / 2)
+      line((a + .1, sy), (b - .1, sy), stroke: (
+        paint: fam.untracked,
+        thickness: 0.9pt,
+        dash: "dashed",
+      ))
+      content(((a + b) / 2, sy + .3), text(size: 12pt, fill: fam.untracked)[$≐$])
+    }
     // Consistency and branch between consecutive gadgets.
     for k in range(xs.len() - 1) {
       let (a, b) = (xs.at(k) + gw / 2, xs.at(k + 1) - gw / 2)
@@ -963,16 +989,28 @@
         fill: fam.branch,
       )[next = addr])
     }
-    // Pre and post, on the chain's first and last states.
-    let (lx, rx) = (xs.first() - gw / 2 - 1.1, xs.last() + gw / 2 + 0.9)
+    // The last gadget's output state is the chain's final state, Σ_⊤.
+    let (tw, th) = (1.3, 1.0)
+    let tx = xs.last() + gw / 2 + 2.6 + tw / 2
+    rect((tx - tw / 2, gy - th / 2), (tx + tw / 2, gy + th / 2), ..diag-rect)
+    content((tx, gy), text(size: 15pt)[$Sigma_top$])
+    let (a, b) = (xs.last() + gw / 2, tx - tw / 2)
+    line((a + .1, gy + .3), (b - .1, gy + .3), ..arrow(fam.consistency))
+    content(((a + b) / 2, gy + .62), text(
+      size: 12pt,
+      fill: fam.consistency,
+    )[$Sigma^#xs.len() _"out" ≐ Sigma_top$])
+    // Pre on the chain's initial state, post on Σ_⊤.
+    let lx = xs.first() - gw / 2 - 1.1
     line((lx - .9, gy), (xs.first() - gw / 2 - .75, gy), ..arrow(fam.spec))
     content((lx - 1.0, gy), anchor: "east", text(size: 13pt, fill: fam.spec)[
       #famtag(fam.spec)[pre]\ `rsp` $=$ #raw(ex-rsp.slice(0, 6) + "…")
     ])
-    line((xs.last() + gw / 2 + .1, gy), (rx, gy), ..arrow(fam.spec))
-    content((rx + .15, gy), anchor: "west", text(size: 13pt, fill: fam.spec)[
-      #famtag(fam.spec)[post]\ `rdi` #sym.arrow `"/bin/sh"`
-    ])
+    line((tx, gy - th / 2 - 1.0), (tx, gy - th / 2 - .1), ..arrow(fam.spec))
+    content((tx, gy - th / 2 - 1.15), anchor: "north", text(
+      size: 13pt,
+      fill: fam.spec,
+    )[#famtag(fam.spec)[post] `rdi` #sym.arrow `"/bin/sh"`])
   })
   #v(1fr)
   #align(center, fig)
@@ -992,6 +1030,10 @@
     [$"next"(g_k) = "addr"(g_(k+1))$],
     famtag(fam.spec)[pre / post],
     [the specification, on $Sigma^1_"in"$ and $Sigma_top$],
+
+    famtag(fam.untracked)[untracked],
+    [$Theta^k_"out" ≐ Theta^(k+1)_"in"$: spec steps in sequence],
+    [], [],
   ))
   #v(.2em)
   #align(

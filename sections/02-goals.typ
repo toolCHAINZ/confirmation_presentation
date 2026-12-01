@@ -427,6 +427,6 @@
     "The first is `crackers`, published at USENIX Security 2025. The second is `simulacrop`, which I'm preparing for submission."
   ]
   - Developed two algorithms for CR synthesis
-    - Alg 1: `crackers` @denhoed2025pcode (USENIX 2025)
-    - Alg 2: `simulacrop` (preparing for submission)
+    - Alg 1: `crackers` @denhoed2025pcode #stress[USENIX Security 2025] (Thesis Chapters 3, 4, 5)
+    - Alg 2: `simulacrop` (preparing for submission) (Thesis Chapters 3, 6, 7, 8)
 ]
