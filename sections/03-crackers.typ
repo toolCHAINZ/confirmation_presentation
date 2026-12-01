@@ -1165,24 +1165,12 @@
     "So how did we evaluate `crackers`?"
   ]]
 
-#slide(title: "Why a new benchmark?")[
-  #speaker-note(time: 0.2)[
-    "We needed to compare against other tools, but earlier work had evaluated on small, fixed sets of binaries."
-
-    "Our first draft reproduced SGC's evaluation on 5 common binaries, and the USENIX reviewers asked for something broader."
-
-    "There wasn't a large benchmark for CR synthesis, so we made one."
-  ]
-  - Needed a way to evaluate our method against others
-  - Previous academic efforts tested against small fixed sets of binaries
-  - Initial draft of paper reproduced SGC's evaluation against 5 common binaries
-  - USENIX reviewers wanted a broader evaluation
-  #grayed[No existing large CR synthesis benchmark]
-]
 
 #slide(title: "A large CR synthesis benchmark")[
   #speaker-note(time: 0.2)[
-    "Taking the reviewers' direction, we made a large dataset of x64 examples: a little over 1000 x64 binaries from the ALLSTAR dataset, which is a large collection of built Debian Jessie binaries."
+    "We needed to compare against other tools, but earlier work had evaluated on small, fixed sets of binaries."
+
+    "Taking USENIX reviewers' direction, we made a large dataset of x64 examples: a little over 1000 x64 binaries from the ALLSTAR dataset, which is a large collection of built Debian Jessie binaries."
 
     "Every tool gets the same spec, one they can all express: call `0xfacefeed(0xdeadbeef, 0x40, 0x7b)`, with a 30-minute timeout. It stands in for the syscall example we've been following, but doesn't require a tool to resolve an exported symbol or anything like that."
 

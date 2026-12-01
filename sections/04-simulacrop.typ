@@ -146,11 +146,11 @@
 
     "This scales really well, because it can offload the search to off-the-shelf graph libraries like NetworkX."
   ]
-    - Make ROP Blocks
-    - Traverse register control graph
-      - Nodes: encode whether the chain controls the value of a register
-      - Edges: ROPBlocks
-      - Path: Chain!
+  - Make ROP Blocks
+  - Traverse register control graph
+    - Nodes: encode whether the chain controls the value of a register
+    - Edges: ROPBlocks
+    - Path: Chain!
 ][
   // Register setting graph for {rax, rbx, rcx}, after ropbot's Fig. 5.
   // Bits are (rax, rbx, rcx); columns are "registers controlled", left to right.
@@ -266,14 +266,14 @@
     PREP FOR HEADLINE IN NEXT SLIDE
   ]
   - Use Patches as a structure, but replace everything else
-   
+
   - #stress[Backwards search] over a weakest-precondition algebra #muted([(expressive power)])
-  
+
 
   - Allow and track indirect side-effects as goal obligations #muted([(flexibility)])
 
   - Allow non-block gadgets without requiring normalization step #muted([(flexibility)])
-  
+
   - Allow Conditional Branches without requiring path conditions #muted([(flexibility)])
 ][
   // ── simulacrop: goals are rewritten backwards through gadgets until trivial ──
