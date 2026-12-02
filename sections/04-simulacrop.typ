@@ -1586,7 +1586,7 @@
 // rule refactor + randomized z3 soundness suites (further fixes in 1ff403c, 58b1ec6);
 // simulacrop_benchmarking ab1fc87 symbolic-guard validator.
 #feedback-slide(
-  title: [1\. Guarded chains: two real soundness bugs],
+  title: [1\. Soundness Issue in Guarded Synthesis],
   when: for-woot,
   quotes: (
     (
@@ -1627,7 +1627,7 @@
 ]
 
 #feedback-slide(
-  title: [2\. Evaluate the CPA],
+  title: [2\. CPA Ablations],
   when: in-usenix,
   quotes: (
     (
@@ -1649,7 +1649,7 @@
 ]
 
 #feedback-slide(
-  title: [3\. Compare guarded synthesis to others],
+  title: [3\. Guarded Synthesis Competitors],
   quotes: (
     (
       [#sp Rev. B],
@@ -1672,7 +1672,7 @@
 ]
 
 #feedback-slide(
-  title: [4\. Why guarded chains, and how far do they go?],
+  title: [4\. Guarded Synthesis Motivation and Evidence],
   quotes: (
     (
       [#sp Rev. A],
@@ -1700,7 +1700,7 @@
 ]
 
 #feedback-slide(
-  title: [5\. Linear gains are real, but uneven],
+  title: [5\. Linear Performance vs State of the Art],
   quotes: (
     (
       [#sp Rev. B],
@@ -1740,7 +1740,7 @@
 ]
 
 #feedback-slide(
-  title: [6\. Too many contributions],
+  title: [6\. Positioning and Scope],
   when: for-woot,
   quotes: (
     (

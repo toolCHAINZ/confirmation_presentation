@@ -516,8 +516,8 @@
       columns: (1fr, 1fr, 1fr),
       column-gutter: 1.5em,
       key[State][One SMT array per space\ `register`, `ram`, `unique`, …],
-      key[Write][`store` each byte;\ every other byte unchanged],
       key[Read][`select` and concatenate:\ `EAX`, `AL` #stress[alias for free]],
+      key[Write][`store` each byte;\ every other byte unchanged],
     ),
   ))
 ]

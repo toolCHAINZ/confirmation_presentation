@@ -24,3 +24,5 @@
 #include "sections/05-plans.typ"
 
 #bibliography-slide(bibliography("refs.bib"))
+
+#focus-slide([Questions?])

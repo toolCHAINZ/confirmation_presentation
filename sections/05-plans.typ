@@ -62,7 +62,10 @@
 
     tool(ox.paper2)[simulacrop],
     [USENIX WOOT ’27],
-    [Refocused on guarded synthesis; submit 17 Dec 2026, notification Feb 2027],
+    [
+      Revise to headline guarded synthesis \
+      #text(size: .85em, fill: ox.muted)[Submit 17 Dec 2026 · Notification Feb 2027]
+    ],
     [Ch. 3, 6--8],
   ))
   #v(.6em)
@@ -133,8 +136,8 @@
     gt-milestone((2027, 2))[WOOT notification],
     gt-group[Thesis],
     gt-task((2026, 12), (2027, 1), color: ox.paper1)[Ch. 5 (from `crackers`)],
-    gt-task((2027, 1), (2027, 1), color: ox.paper2)[Ch. 6--8],
-    gt-task((2027, 2), (2027, 2), color: ox.oxsienna)[Ch. 1, 9, polish],
+    gt-task((2026, 12), (2027, 1), color: ox.paper2)[Ch. 6--8],
+    gt-task((2027, 1), (2027, 2), color: ox.oxsienna)[Ch. 1, 9, polish],
     gt-milestone((2027, 2))[Full draft to supervisor],
     gt-task((2027, 3), (2027, 3), color: ox.oxsienna)[Revisions],
     gt-milestone(key: true, (2027, 3))[Submission (end of Hilary)],
