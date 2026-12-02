@@ -335,30 +335,41 @@
 )
 #let famtag(c, body) = text(fill: c, weight: "medium", body)
 
+// A row of assertions, each a coloured title over its formula, revealed from
+// its subslide on: (subslide, colour, title, formula).
+// A machine state in the chain-model figures: a spec state (Θ) on top, a chain
+// state (Σ) below. Call inside a cetz canvas.
+#let model-state(x, y, name, body, spec: false, w: 3.4, h: 1.5) = {
+  import cetz.draw: *
+  rect(
+    (x - w / 2, y - h / 2),
+    (x + w / 2, y + h / 2),
+    ..if spec {
+      (fill: ox.paper1.lighten(88%), stroke: 0.8pt + ox.paper1, radius: 3pt)
+    } else { diag-rect },
+  )
+  content((x, y), align(center, stack(
+    spacing: .4em,
+    text(size: 15pt, name),
+    text(size: 12pt, body),
+  )))
+}
+
+#let assertion-row(gutter: 1.8em, size: 17pt, ..items) = {
+  let items = items.pos()
+  let at(st, body) = uncover(str(st) + "-", body)
+  grid(
+    columns: items.len(),
+    column-gutter: gutter,
+    row-gutter: .7em,
+    align: (_, y) => center + if y == 0 { bottom } else { top },
+    ..items.map(((st, c, t, f)) => at(st, text(size: size - 1pt, famtag(c, t)))),
+    ..items.map(((st, c, t, f)) => at(st, box(text(size: size, f)))),
+  )
+}
+
 // The ops of one step, as a block.
 #let step-code(ops) = diag-gadget(..ops.map(o => raw(o, lang: "pcode")))
-
-// A column of 8-byte stack slots: (offset, value, colour, note).
-#let stack-fig(cells, w: 3.4) = cetz.canvas(length: 1cm, {
-  import cetz.draw: *
-  let h = 0.9
-  for (i, (off, val, c, why)) in cells.enumerate() {
-    let y = -i * h
-    rect((0, y), (w, y + h), fill: c.lighten(85%), stroke: 0.6pt + c)
-    content((w / 2, y + h / 2), text(size: 15pt, font: mono-font, val))
-    content((-0.2, y + h / 2), anchor: "east", text(
-      size: 13pt,
-      font: mono-font,
-      fill: diag.label,
-      off,
-    ))
-    content((w + 0.2, y + h / 2), anchor: "west", text(
-      size: 13pt,
-      fill: c,
-      why,
-    ))
-  }
-})
 
 #slide(title: [Specification as P-Code])[
   #speaker-note(time: 0.3)[
@@ -992,7 +1003,7 @@
   #align(center, for n in range(1, 7) { only(n, fig(n)) })
   #v(1fr)
   // One assertion per family, revealed with its part of the figure.
-  #let assertions = (
+  #align(center, assertion-row(
     (2, fam.memory, [memory], $Sigma^k_"out" ≐ Sigma^(k+1)_"in"$),
     (3, fam.branch, [branch], $"next"(g_k) = "addr"(g_(k+1))$),
     (4, fam.untracked, [spec steps], $Theta^k_"out" ≐ Theta^(k+1)_"in"$),
@@ -1003,18 +1014,6 @@
       $Sigma^k_"out" scripts(≐)_("out"(s_k)) Theta^k_"out"$,
     ),
     (6, fam.spec, [pre / post], $"pre"(Sigma^1_"in") and "post"(Sigma_top)$),
-  )
-  #set text(size: 16pt)
-  #align(center, grid(
-    columns: assertions.len(),
-    column-gutter: 1.8em,
-    row-gutter: .7em,
-    align: center + bottom,
-    ..assertions.map(((st, c, t, f)) => uncover(str(st) + "-", famtag(c, t))),
-    ..assertions.map(((st, c, t, f)) => uncover(
-      str(st) + "-",
-      box(text(size: 17pt, f)),
-    )),
   ))
   #v(.5em)
 ]
@@ -1024,13 +1023,15 @@
   1fr,
 ))[
   #speaker-note(time: 0.2)[
-    "Zooming in on the first step, we can see the assertions that tie the specification's behavior to the gadget's."
+    "Zooming in on the first step. Above, the spec's states; below, the chain's. At the bottom is the chain's initial stack, which the gadget reads from."
 
-    "The spec writes constants into `RAX` and `RSI`, and the gadget pops both off the stack."
+    - Click.
 
-    "The semantics constraints equate the spec's `RAX` and `RSI` varnodes with the gadget's. That ties the data the gadget reads indirectly, from the stack, to the spec's constants."
+    "The semantics constraints equate the spec's `RAX` and `RSI` with the chain's after the gadget. The gadget pops them off the stack, so that pins the first two stack slots to the spec's constants."
 
-    "So when it comes time to concretize, the contents of the stack buffer are constrained directly by the spec."
+    - Click.
+
+    "Branch pins the third: the `ret` must land on the next gadget. So when it comes time to concretize, the model's initial memory is the payload, constrained directly by the spec."
   ]
   #set text(size: 18pt)
   #set align(horizon)
@@ -1045,34 +1046,126 @@
         ..ex-gadgets.at(0),
       ))],
   )
-  #v(.4em)
-  - #famtag(fam.semantics)[semantics]:
-    $Sigma^1_"out" [mono("rax")] = Theta^1_"out" [mono("rax")] = mono("0x3b")$ \
-    #h(5.5em) $Sigma^1_"out" [mono("rsi")] = Theta^1_"out" [mono("rsi")] = 0$
-  - #famtag(fam.branch)[branch]: $"next"(g_1) = "addr"(g_2)$
-  - $g_1$ reads all three from memory at `rsp`, so the solver picks the bytes
+  #v(1.5em)
+  #assertion-row(
+    gutter: 2.5em,
+    (
+      2,
+      fam.semantics,
+      [semantics],
+      $Sigma^1_"out" [mono("rax")] & = Theta^1_"out" [mono("rax")] \
+      Sigma^1_"out" [mono("rsi")] & = Theta^1_"out" [mono("rsi")]$,
+    ),
+    (3, fam.branch, [branch], $"next"(g_1) = "addr"(g_2)$),
+  )
 ][
-  #align(center + horizon, stack(
-    spacing: 1em,
-    stack-fig((
-      ([rsp], [0x3b], fam.semantics, [`rax`]),
-      ([rsp+8], [0x0], fam.semantics, [`rsi`]),
-      ([rsp+16], [addr($g_2$)], fam.branch, [next]),
-    )),
-    diag-label[#text(fill: ox.success)[SAT]: the model's initial memory\ #emph[is] the chain's payload],
-  ))
+  // As on the conflict slide, with Σ¹_in's stack hanging below it.
+  #let fig(n) = cetz.canvas(length: .95cm, {
+    import cetz.draw: *
+    let at(st, body) = if n >= st { body } else { hide(body, bounds: true) }
+    let from(st, body) = if n >= st { body } else { std.hide(body) }
+    let (bw, bh) = (3.4, 2.6)
+    let (x0, x1) = (0, 6.6)
+    let (sy, gy) = (4.2, 0)
+    let arrow(c) = (stroke: 0.9pt + c, mark: (end: ">", fill: c, scale: 0.7))
+    let val(reg, v, c: black) = text(fill: c, $mono(#reg) = #v$)
+    let pair = stack(
+      spacing: .45em,
+      val("rax", $mono("0x3b")$),
+      val("rsi", $mono("0x0")$),
+    )
+
+    // Spec: s_1 writes rax and rsi.
+    model-state(x0, sy, $Theta^1_"in"$, muted[free], spec: true, h: bh)
+    model-state(x1, sy, $Theta^1_"out"$, from(2, pair), spec: true, h: bh)
+    line((x0 + bw / 2 + .1, sy), (x1 - bw / 2 - .1, sy), ..arrow(ox.paper1))
+    content(((x0 + x1) / 2, sy + .35), text(size: 14pt, fill: ox.paper1)[$s_1$])
+
+    // Chain: g_1 pops both, then returns.
+    model-state(x0, gy, $Sigma^1_"in"$, [], h: bh)
+    model-state(x1, gy, $Sigma^1_"out"$, stack(
+      spacing: .45em,
+      from(2, pair),
+      from(3, val("pc", $"addr"(g_2)$, c: fam.branch)),
+    ), h: bh)
+    line((x0 + bw / 2 + .1, gy), (x1 - bw / 2 - .1, gy), ..arrow(diag.label))
+    content(((x0 + x1) / 2, gy + .35), text(size: 14pt)[$g_1$])
+
+    // semantics, between the outputs.
+    at(2, {
+      line((x1, sy - bh / 2 - .1), (x1, gy + bh / 2 + .1), stroke: (
+        paint: fam.semantics,
+        thickness: 1pt,
+        dash: "dashed",
+      ))
+      content((x1 + .2, (sy + gy) / 2), anchor: "west", text(
+        size: 14pt,
+        famtag(fam.semantics)[semantics],
+      ))
+      content((x1 - .2, (sy + gy) / 2), anchor: "east", text(
+        size: 20pt,
+        fill: fam.semantics,
+      )[$=$])
+    })
+
+    // Σ¹_in's stack: each slot fills once the assertion that pins it appears.
+    let (cw, ch) = (bw, .8)
+    let top = gy - bh / 2 - 1.6
+    let sx = (x0 + x1) / 2
+    content((sx, top + .45), text(size: 12pt, fill: diag.label)[
+      $Sigma^1_"in"$ stack
+    ])
+    let slots = (
+      (2, [rsp], [0x3b], fam.semantics, [`rax`]),
+      (2, [rsp+8], [0x0], fam.semantics, [`rsi`]),
+      (3, [rsp+16], [addr($g_2$)], fam.branch, [next]),
+    )
+    for (i, (st, off, v, c, why)) in slots.enumerate() {
+      let y = top - (i + 1) * ch
+      let c = if n >= st { c } else { ox.rule }
+      rect((sx - cw / 2, y), (sx + cw / 2, y + ch), fill: c.lighten(85%), stroke: (
+        0.6pt + c
+      ))
+      content((sx, y + ch / 2), from(st, text(size: 14pt, font: mono-font, v)))
+      content((sx - cw / 2 - .2, y + ch / 2), anchor: "east", text(
+        size: 12pt,
+        font: mono-font,
+        fill: diag.label,
+        off,
+      ))
+      content((sx + cw / 2 + .2, y + ch / 2), anchor: "west", from(st, text(
+        size: 12pt,
+        fill: c,
+        why,
+      )))
+    }
+  })
+  #align(center + horizon, for n in range(1, 4) { only(n, fig(n)) })
 ]
 
 #cols-slide(title: [Chain model: a conflict], columns: (1.15fr, 1fr))[
   #speaker-note(time: 0.4)[
     "And here's how the model rules out bad choices. Same step, the other candidate from its pool: `pop rax; mov rsi, rdi; ret`."
 
-    "Say a user-provided precondition fixes `rdi` to 0x1000, perhaps read from a crash dump. The step needs `rsi` to be 0, but the gadget copies `rdi` into it, so no choice of stack bytes will help."
+    - Click.
+
+    "Say a user-provided precondition fixes `rdi` to 0x1000, perhaps read from a crash dump."
+
+    - Click.
+
+    "Semantics says the chain's `rsi` must match the spec's after this step. But this gadget copies `rdi` into `rsi`."
+
+    - Click.
+
+    "Follow the states: the spec needs `rsi` to be 0, the gadget delivers 0x1000. Semantics can't hold, and no choice of stack bytes will help."
+
+    - Click.
 
     "The UNSAT core names only the precondition and this pairing. This gadget was candidate a-one-two, so the conflict clause is just not a-one-two. Once that's added to the SAT problem, this gadget is never selected for this step again, and the next candidate has to use a-one-one."
   ]
   #set text(size: 18pt)
   #set align(horizon)
+  #let mov = [`mov rsi, rdi`]
   #grid(
     columns: (1fr, 1fr),
     column-gutter: 1em,
@@ -1082,38 +1175,97 @@
     [#stress[Gadget $g'_1$] #muted[(candidate)] \
       #scale(125%, reflow: true, origin: left, diag-gadget(
         [`pop rax`],
-        ([`mov rsi, rdi`], diag.highlight),
+        [#only("-2", mov)#only("3-", box(
+            fill: diag.highlight,
+            outset: (x: .3em, y: .2em),
+            radius: 1pt,
+            mov,
+          ))],
         [`ret`],
       ))],
   )
-  #v(.4em)
-  - #famtag(fam.spec)[pre]: $Sigma^1_"in" [mono("rdi")] = mono("0x1000")$ #muted[(say, from the crash)]
-  - #famtag(fam.semantics)[semantics]:
-    $Sigma^1_"out" [mono("rsi")] = Sigma^1_"in" [mono("rdi")] = 0$
-  - Contradiction: no choice of bytes helps
-][
-  #set text(size: 16pt)
-  #align(center + horizon, stack(
-    spacing: 1em,
-    table(
-      columns: (auto, auto),
-      stroke: none,
-      align: (left, center),
-      inset: (x: .6em, y: .35em),
-      table.header(diag-label[tracked assertion], diag-label[in core]),
-      table.hline(stroke: 0.5pt + ox.rule),
-      famtag(fam.spec)[pre], text(fill: ox.danger)[#sym.checkmark],
-      famtag(fam.semantics)[semantics $(s_1, g'_1)$],
-      text(fill: ox.danger)[#sym.checkmark],
-      famtag(fam.branch)[branch $(g'_1)$], muted[--],
-      famtag(fam.memory)[memory], muted[--],
+  #v(1.5em)
+  #assertion-row(
+    gutter: 2.5em,
+    (2, fam.spec, [pre], $Sigma^1_"in" [mono("rdi")] = mono("0x1000")$),
+    (
+      3,
+      fam.semantics,
+      [semantics],
+      $Sigma^1_"out" [mono("rsi")] = Theta^1_"out" [mono("rsi")]$,
     ),
-    sym.arrow.b,
+  )
+  #v(1.2em)
+  #uncover("5-", align(center, stack(
+    spacing: .7em,
+    text(size: 16pt)[
+      UNSAT core: #famtag(fam.spec)[pre], #famtag(fam.semantics)[semantics]$(s_1, g'_1)$
+    ],
     grayed(text-size: 18pt)[conflict clause: $not a_(1,2)$],
     diag-label[$g'_1$ is candidate $a_(1,2)$: SAT never selects it for $s_1$ again],
-  ))
-]
+  )))
+][
+  // The states of step s_1 and gadget g'_1, and the assertions between them:
+  // spec on top, chain below, as on the chain-model slide.
+  #let fig(n) = cetz.canvas(length: 1.1cm, {
+    import cetz.draw: *
+    let at(st, body) = if n >= st { body } else { hide(body, bounds: true) }
+    let from(st, body) = if n >= st { body } else { std.hide(body) }
+    let (bw, bh) = (3.4, 1.5)
+    let (x0, x1) = (0, 6.6)
+    let (sy, gy) = (3.6, 0)
+    let arrow(c) = (stroke: 0.9pt + c, mark: (end: ">", fill: c, scale: 0.7))
+    let clash = n >= 4
+    let state = model-state
+    let val(reg, v, c: black) = text(fill: c, $mono(#reg) = mono(#v)$)
 
+    // Spec: s_1 takes a free input state to one with rsi = 0.
+    state(x0, sy, $Theta^1_"in"$, muted[free], spec: true)
+    state(x1, sy, $Theta^1_"out"$, from(3, val("rsi", "0", c: if clash {
+      ox.danger
+    } else { black })), spec: true)
+    line((x0 + bw / 2 + .1, sy), (x1 - bw / 2 - .1, sy), ..arrow(ox.paper1))
+    content(((x0 + x1) / 2, sy + .35), text(size: 14pt, fill: ox.paper1)[$s_1$])
+
+    // Chain: g'_1 copies rdi into rsi.
+    state(x0, gy, $Sigma^1_"in"$, from(2, val("rdi", "0x1000")))
+    state(x1, gy, $Sigma^1_"out"$, from(4, val("rsi", "0x1000", c: ox.danger)))
+    line((x0 + bw / 2 + .1, gy), (x1 - bw / 2 - .1, gy), ..arrow(diag.label))
+    content(((x0 + x1) / 2, gy + .35), text(size: 14pt)[$g'_1$])
+    content(((x0 + x1) / 2, gy - .4), text(size: 11pt, fill: diag.label)[
+      `rsi := rdi`
+    ])
+
+    // pre, on the chain's input state.
+    at(2, {
+      line((x0, gy - bh / 2 - 1.1), (x0, gy - bh / 2 - .1), ..arrow(fam.spec))
+      content((x0, gy - bh / 2 - 1.25), anchor: "north", text(
+        size: 14pt,
+        famtag(fam.spec)[pre],
+      ))
+    })
+
+    // semantics, between the outputs: broken once the values clash.
+    let sc = if clash { ox.danger } else { fam.semantics }
+    at(3, {
+      line((x1, sy - bh / 2 - .1), (x1, gy + bh / 2 + .1), stroke: (
+        paint: sc,
+        thickness: if clash { 1.4pt } else { 1pt },
+        dash: "dashed",
+      ))
+      content((x1 + .2, (sy + gy) / 2), anchor: "west", text(
+        size: 14pt,
+        famtag(fam.semantics)[semantics],
+      ))
+    })
+    at(4, content(
+      (x1 - .2, (sy + gy) / 2),
+      anchor: "east",
+      text(size: 20pt, fill: ox.danger)[$eq.not$],
+    ))
+  })
+  #align(center + horizon, for n in range(1, 6) { only(n, fig(n)) })
+]
 
 #focus-slide[Evaluation #speaker-note(time: 0.1)[
     "So how did we evaluate `crackers`?"

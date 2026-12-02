@@ -28,7 +28,7 @@
     let y = ys.at(i)
     rect((-w / 2, y - h / 2), (w / 2, y + h / 2), ..diag-rect)
     content((0, y), text(size: 15pt, g))
-    // Each gadget rewrites the goal into its residual.
+    // Each gadget rewrites the goal into its precondition.
     line((0, y - h / 2), (0, ys.at(i + 1) + 0.45), ..arrow)
     content(
       (0.25, y - dy / 2),
@@ -191,11 +191,11 @@
   #speaker-note(time: 0.5)[
     "Here's the whole search loop. There are two inputs: the starting state, which is the spec's goals with no constraints yet, and the effects of every gadget, which the CPA computes once, up front."
 
-    "The frontier holds search states: goals, plus the constraints built up so far. Pop one, and match it against every gadget. That gives a residual: what still has to hold before that gadget runs, and the constraints it puts on the chain's data."
+    "The frontier holds search states: goals, plus the constraints built up so far. Pop one, and match it against every gadget. That gives a precondition: what still has to hold before that gadget runs, and the constraints it puts on the chain's data."
 
-    "If the residual is trivial, there's nothing left to do, so SMT concretises the chain. If that's satisfiable, we have a chain. If not, we drop it and carry on."
+    "If the precondition is trivial, there's nothing left to do, so SMT concretises the chain. If that's satisfiable, we have a chain. If not, we drop it and carry on."
 
-    "Otherwise the residual is a new state. We push it, unless something already on the frontier dominates it. If the frontier runs dry, we fail."
+    "Otherwise the precondition is a new state. We push it, unless something already on the frontier dominates it. If the frontier runs dry, we fail."
 
     "The next parts take this apart: first where the effects come from, then matching, then the search itself."
   ]
@@ -734,7 +734,7 @@
       [Rejected],
       (`mov rax, rcx`, `ret`),
       goals(`rax := 5`, `rcx := 6`),
-      goals(`rcx := 5`, text(size: 14pt, fill: ox.danger)[✗ conflict], `rcx := 6`),
+      goals(`rcx := 5`, text(size: 14pt, fill: ox.danger)[#cross-mark conflict], `rcx := 6`),
     ),
   ))
 ]
@@ -825,7 +825,7 @@
         stroke: 1.6pt + pruned,
       )
       n((2, 2), `rbx := 40`, <b>)
-      note((2, 3), [✗ merge fails: `rax := 0` vs. `rax := 40`], ox.danger)
+      note((2, 3), [#cross-mark merge fails: `rax := 0` vs. `rax := 40`], ox.danger)
       gad((3, 2), `pop rbx; ret`, <gb2>)
       n((4, 2), [∅ #h(.3em) chain found], <b2>, fill: ox.success.lighten(88%), stroke: 0.6pt + ox.success)
       for (gg, st) in ((<ga>, <a>), (<gc>, <c>), (<gb>, <b>)) {
@@ -1168,9 +1168,9 @@
   ]
   // ✓ met · ~ partly met · ✗ not met. Columns coloured by paper.
   #let mark(fill, body) = text(size: 1.35em, fill: fill, weight: "bold", body)
-  #let yes = mark(ox.success, sym.checkmark)
+  #let yes = mark(ox.success, check-mark)
   #let part = mark(ox.oxsienna)[\~]
-  #let no = mark(ox.danger, sym.times)
+  #let no = mark(ox.danger, cross-mark)
   #let goal(body) = (
     table.cell(colspan: 3, inset: (top: .7em, bottom: .25em), stress(body)),
   )
