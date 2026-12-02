@@ -408,34 +408,17 @@
   ]
 ]
 
-#cols-slide(title: [P-Code SMT Encoding: State and Operations], columns: (
-  1fr,
-  1.1fr,
-))[
+#slide(title: [P-Code SMT Encoding: State and Operations])[
   #speaker-note(time: 0.3)[
     "Gadgets and specs are both P-Code, but P-Code has no formal semantics and no SMT encoding, so we built our own."
 
-    "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array from addresses to words, and the state is a tuple of those arrays."
-
-    "The address and word widths are parameters of the space. On x86-64 the register space is byte-addressed, so here a word is a byte."
+    "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array from addresses to words, with widths set per space, and the state is a tuple of those arrays."
 
     "To read a varnode, we `select` each word at its index and concatenate them in the space's byte order. To write one, we `store` each word, yielding a new array that differs only at those indexes."
 
     "Here's our reference program's first op, `RAX = COPY 0x3b`. The initial register array is fully symbolic. After the write, RAX, and its aliased sub-registers read 0x3b."
 
   ]
-  - #stress[State]: one SMT array per space
-    - $A_s : "BV"_(a_s) -> "BV"_(w_s)$
-      - $a_s$: address width; $w_s$: word width of $s$
-    - $Sigma = (A_"register", A_"ram", A_"unique", ...)$
-  - #stress[Read]: `select` each word, concatenate
-    - #text(
-        size: 0.85em,
-      )[$"RAX" = "sel"(A_r, 7) plus.double dots.c plus.double "sel"(A_r, 0)$]
-    - `const` varnodes are literals
-  - #stress[Write]: `store` each word: a new array, equal elsewhere
-  - Overlapping varnodes #stress[alias for free]
-][
   // The register array before and after `RAX = COPY 0x3b:8`: the write
   // stores RAX's eight bytes and leaves every other byte (here, RCX's) alone.
   #let fig = cetz.canvas(length: 1.3cm, {
@@ -521,7 +504,22 @@
     span(y1 - 1.4, 0, 1, [AL], fam.semantics)
     span(y1 - .2, 8, 12, [RCX: unchanged], diag.label)
   })
-  #align(center + horizon, fig)
+  #let key(head, body) = align(center, stack(
+    spacing: .5em,
+    stress(head),
+    text(size: 16pt, body),
+  ))
+  #align(center + horizon, stack(
+    spacing: 1.6em,
+    fig,
+    grid(
+      columns: (1fr, 1fr, 1fr),
+      column-gutter: 1.5em,
+      key[State][One SMT array per space\ `register`, `ram`, `unique`, …],
+      key[Write][`store` each byte;\ every other byte unchanged],
+      key[Read][`select` and concatenate:\ `EAX`, `AL` #stress[alias for free]],
+    ),
+  ))
 ]
 
 #cols-slide(title: [P-Code SMT Encoding: Blocks], columns: (1fr, 1.4fr))[

@@ -262,13 +262,13 @@
 
     "The analysis is bounded and loop-free. Where paths reconverge, their states merge, and several simple analyses compose into one compound state."
 
-    "Its output is one or more effects, each describing the cumulative effects of a path through the P-Code control-flow graph. In the figure, both the linear run and the branch that reconverges count as gadgets."
+    "Its output is one or more effects, written in SpIL, our own small IL. Each describes the cumulative effect of a path through the P-Code control-flow graph. In the figure, both the linear run and the branch that reconverges count as gadgets."
 
     - Say: Beyer = "BYE-er", like "buyer".
   ]
   - A #stress[Configurable Program Analysis] (CPA) @beyer2007cpa over P-Code
     - Bounded, loop-free; states #stress[merge] where paths reconverge
-  - Output: #stress[effects], each covering one or more _paths_
+  - Output: #stress[effects] in SpIL, our IL, each covering one or more _paths_
 ][
   // Abstract CFG: a function body (muted) with two gadget regions found at the
   // bottom: a plain linear run, and a branch whose arms reconverge (joined, ⊔).
@@ -503,7 +503,7 @@
 
     "On the right, one exit is `jmp rax` and the other is `ret`. Their locations differ, so they don't merge: they stay separate, as two effects."
 
-    "A gadget with two controllable exits like that is a guard gadget. That's the key to guarded synthesis later."
+    "A gadget with two controllable exits we term a guard gadget. That's the key to guarded synthesis later."
   ]
   #align(center, stress[Paths reconverge: join])
   #v(.4em)
@@ -603,52 +603,95 @@
 
 
 #focus-slide[Matching Effects to Goals #speaker-note(time: 0.1)[
-    "Next: the algebra that matches a gadget's effects against goals. This is all for linear chains; guarded ones come after."
+    "We have effects. Next: goals, and matching the two to get preconditions. Linear chains first; guarded ones come after."
   ]]
 
-#cols-slide(title: [SpIL: SimulacROP IL])[
+// Spec authors on the SpIL slide: Lucide's `user` and `bot` icons (ISC),
+// recoloured from `currentColor` to the diagram blue.
+#let lucide(name, size: 1.7cm) = image(
+  bytes(read("../figures/lucide-" + name + ".svg").replace(
+    "currentColor",
+    ox.header.to-hex(),
+  )),
+  format: "svg",
+  height: size,
+)
+#let author-icons = grid(
+  columns: 3,
+  column-gutter: .6em,
+  align: horizon,
+  lucide("user"), text(size: 14pt, fill: ox.muted)[or], lucide("bot"),
+)
+
+#slide(title: [Effects meet goals])[
   #speaker-note(time: 0.4)[
-    "There are two key objects. Effects describe what a gadget does. The CPA produces them, and they compose by concatenation."
+    "SpIL has two kinds of statements. Effects, which we've just seen, say what a gadget does; the CPA computes them. Goals say what the chain must achieve; that's the spec, from a person or an agent."
 
-    "Goals prescribe what a chain has to achieve. The user writes them as the spec, and they compose by merging, which can fail."
+    "Match the two, and you get the precondition: what must hold before the gadget. Here, `rbx` must be 40 and the stack must hold 0."
 
-    "Some example goals: a constant, a computation, and preservation. Unlike a `crackers` reference program, there's no fixed order or length."
+    "Effects concatenate, and goals merge, which can conflict. That's the whole algebra."
   ]
-  #stress[Effects] `rax ↦ rbx` #muted[(descriptive)]
-  - What a gadget #emph[does], over its entry state
-  - Produced by the CPA
-  - Compose by #stress[concatenation]
-][
-  #stress[Goals] `rax := 40` #muted[(prescriptive)]
-  - What a chain #emph[must achieve]
-  - Written by the user: the specification
-  - Compose by #stress[merging], which may conflict
-][
+  #let lane(head, sub, foot: none, ..lines) = stack(
+    spacing: .9em,
+    stack(spacing: .45em, stress(head), text(size: 13pt, fill: ox.muted, sub)),
+    stack(spacing: .5em, ..lines.pos()),
+    if foot != none { text(size: 13pt, fill: ox.muted, foot) },
+  )
   #set text(size: 16pt)
-  #v(1em)
-  `rax := 40` #h(.4em) #muted[constant]
-
-  `rax := rbx + 5` #h(.4em) #muted[computation]
-
-  `rax := rax` #h(.4em) #muted[preservation]
-
-  #v(.6em)
-  #grayed(
-    text-size: 18pt,
-  )[No enforced order or length, unlike a `crackers` reference program]
+  #show raw: set text(size: 15pt)
+  #align(center + horizon, fletcher.diagram(
+    ..diag-fletcher,
+    spacing: (2.6em, 2.2em),
+    node-inset: .7em,
+    {
+      let n(pos, body, name, ..args) = fletcher.node(
+        pos,
+        body,
+        name: name,
+        ..args,
+      )
+      let plain = (stroke: none, fill: none)
+      n((0, 0), diag-gadget(`mov rax, rbx`, `pop rdi`, `ret`), <g>, ..plain)
+      n((0, 1), author-icons, <u>, ..plain)
+      n(
+        (1, 0),
+        lane([Effects], [what a gadget #emph[does]], foot: [combine by concatenation], `rax ↦ rbx`, `rdi ↦ [rsp]`, `rsp ↦ rsp + 16`),
+        <e>,
+        shape: fletcher.shapes.rect,
+      )
+      n(
+        (1, 1),
+        lane([Goals], [what a chain #emph[must achieve]], foot: [combine by merging (may conflict)], `rax := 40`, `rdi := 0`),
+        <s>,
+        shape: fletcher.shapes.rect,
+      )
+      n((2, 0.5), stress[match], <m>, ..plain)
+      n(
+        (3, 0.5),
+        lane([Before the gadget], [what is left to achieve], `rbx := 40`, text(fill: ox.muted)[constraint: `[rsp] = 0`]),
+        <r>,
+        shape: fletcher.shapes.rect,
+      )
+      fletcher.edge(<g>, <e>, "-|>", label: text(size: 13pt)[CPA], label-side: left)
+      fletcher.edge(<u>, <s>, "-|>")
+      fletcher.edge(<e>, <m>, "-|>")
+      fletcher.edge(<s>, <m>, "-|>")
+      fletcher.edge(<m>, <r>, "-|>")
+    },
+  ))
 ]
 
 #slide(title: [Matching gadgets against goals])[
-  #speaker-note(time: 0.7)[
-    "Matching asks: what has to be true before this gadget runs, so the goal holds after it? The answer is the gadget's residual: the goals still left, plus constraints on the chain's data."
+  #speaker-note(time: 0.6)[
+    "Four cases cover matching."
 
-    "First: `pop rax` reads from the stack, which the chain controls, so the goal is discharged. It becomes a constraint on the bytes at the stack pointer, and nothing is left to do. This is how goals leave the search."
+    "Discharged: `pop rax` reads from the stack, which we control. The goal becomes a constraint on the stack, and disappears."
 
-    "Second: `mov rax, rcx` copies a register, so the goal just moves to `rcx`. The gadget doesn't touch `rsi`, so that goal passes through unchanged."
+    "Moved: `mov rax, rcx` turns the goal into one on `rcx`. Goals it doesn't touch, like `rsi`, pass through."
 
-    "Third: goals can be expressions. `lea` computes `rcx + 8`; matching that against `rbx + 8` term by term leaves the goal `rcx := rbx`."
+    "Decomposed: expressions match term by term, so `rcx + 8` against `rbx + 8` leaves `rcx := rbx`."
 
-    "Last: the same gadget now needs `rcx` to be 5, but another goal needs it to be 6. Merging the two fails, and the gadget is rejected. A gadget that matches no goal at all is rejected too, since it makes no progress."
+    "Rejected: now `rcx` must be both 5 and 6. The merge fails, and the gadget is out. So is any gadget that makes no progress."
   ]
   // One panel per rule: the gadget, the goals after it, and what must hold before.
   #let panel(name, gadget, after, before) = align(center + top, stack(
