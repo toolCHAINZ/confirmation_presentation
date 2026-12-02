@@ -3,8 +3,8 @@
     "x64": {
       "n": 1022,
       "guarded_success": 209,
-      "linear_success": 592,
-      "score": 0.3530405405405405,
+      "linear_success": 662,
+      "score": 0.3157099697885196,
       "linear_target": "facefeed"
     },
     "mipsel": {
