@@ -395,7 +395,7 @@
 
     "Specs can be concrete assignments, data movement and function calls. It uses symbolic execution plus a graph search, and does well on both benchmarks and real-world targets."
 
-    "I'll come back to it in more detail, because Paper 2 builds on its ideas."
+    "I'll come back to it, because Paper 2 borrows some of its ideas."
 
     - Say: Zeng = "dzuhng", rhymes with "sung" (Mark: "Zung").
   ]

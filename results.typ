@@ -48,9 +48,6 @@
   "lin.facefeed.x64.simulacrop": "x64 regression under investigation",
   "abl.facefeed.x64.Full": "x64 regression under investigation",
   "abl.guarded_facefeed.x64.C": "stale: predates the symbolic-guard validator",
-  "gua.guarded_execve.x64": "re-running",
-  "gua.guarded_dup.x64": "re-running",
-  "gua.guarded_dup_geteuid.x64": "re-running",
 )
 
 // The seven linear tasks shared with Ropbot, in slide order.

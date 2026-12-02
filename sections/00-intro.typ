@@ -90,16 +90,10 @@
   ]
 ]
 
-#slide(title: "Presentation Roadmap")[
-  #speaker-note(time: 0.2)[
+#table-of-contents(
+  title: "Roadmap",
+  note: speaker-note(time: 0.2)[
     - Quick map of the talk: overview of the topic, the research goals, Paper 1 (USENIX Security '25), Paper 2 and possibly a third, then the publication and submission timelines.
-  ]
-  - Code-Reuse Attacks
-  - Existing Synthesis Approaches
-  - Research Goals
-  - Paper 1 - USENIX 2025
-  - Paper 2 (Paper 3?) - unpublished
-  - Planned Publication Timeline
-  - Planned Submission Timeline
-]
+  ],
+)
 

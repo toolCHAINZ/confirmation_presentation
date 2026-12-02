@@ -9,11 +9,11 @@
 
 #cols-slide(title: [Remaining work], columns: (1fr, 1.25fr))[
   #speaker-note(time: 0.4)[
-    "Two of the review's technical points are already handled. Sound guarded validation is the soundness fix we just saw."
+    "Two of the review's technical points are already handled. Sound guarded validation is the soundness fix we just saw, and every guarded task has now been re-validated under it."
 
     "And the reviewer's question about state preservation, whether an arm's inputs survive the prefix, already had an answer: preservation goals. We just never got the chance to respond."
 
-    "So what's left is experiments, all in progress for WOOT: RiscyROP on ARM and RISC-V, re-running the remaining guarded tasks under the new validator, more real-world CVEs beyond wget, and scaling with goal-set size and nesting depth."
+    "So what's left is experiments, all in progress for WOOT: RiscyROP on ARM and RISC-V, more real-world CVEs beyond wget, and scaling with goal-set size and nesting depth."
 
     "The reviewers wanted stronger real-world motivation, so we're looking for more CVEs to demonstrate guarded chains on. If we find one in time it goes in the paper; if not, it goes in the dissertation."
 
@@ -22,13 +22,13 @@
   #let ok = text(fill: ox.success, weight: "bold", sym.checkmark)
   #stress[Already addressed]
   #set list(marker: ok)
-  - #stress[Sound guarded validation] #muted[(feedback 1)]
+  - #stress[Sound guarded validation] \
+    #muted[Feedback 1; all guarded tasks re-validated]
   - #stress[Preservation goals]: an arm's inputs survive the prefix and padding \
     #muted[Answers Rev. A's question; we never got to respond]
 ][
   #stress[Experiments] #muted[(in progress, for WOOT)]
   - RiscyROP on aarch64 and riscv
-  - Re-run `g.execve`, `g.dup`, `g.dup+root` under the new validator
   - #stress[Performance]: root cause of guarded blow-up found; fewer timeouts #muted[(re-run in progress)]
   - More real-world CVEs: paper if in time, else thesis
   - Scaling with goal-set size and guard nesting depth
@@ -60,7 +60,7 @@
     [Time and success vs. goal-set size and guard nesting depth; timeout reduction],
     wip-st,
     [RQ4: Guarded chains],
-    [Sound validation #muted[(done)], wget CVE-2017-13089 #muted[(done)], remaining re-runs; further real targets],
+    [Sound validation #muted[(done)], wget CVE-2017-13089 #muted[(done)], all tasks re-validated #muted[(done)]; further real targets],
     wip-st,
   ))
 ]

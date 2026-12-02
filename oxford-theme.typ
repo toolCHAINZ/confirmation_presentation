@@ -34,6 +34,17 @@
   slide-marker(body, kind: "section") + body,
   ..args,
 )
+// typslides' outline takes no body, so the marker (and any `note`, e.g. a
+// speaker-note) go on the page just before it.
+#let table-of-contents(title: "Contents", note: none, ..args) = {
+  slide-marker(title, kind: "toc")
+  note
+  // Section titles carry footnotes (e.g. `simulacrop`'s); don't repeat them here.
+  show footnote: none
+  show footnote.entry: none
+  set footnote.entry(separator: none)
+  ts.table-of-contents(title: title, ..args)
+}
 #let bibliography-slide(bib-call, ..args) = ts.bibliography-slide(
   slide-marker("References", kind: "references") + bib-call,
   ..args,

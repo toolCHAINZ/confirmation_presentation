@@ -91,6 +91,10 @@
         "chain_median_sec": 0.217835323,
         "total_hours": 23.952314229779724
       }
+    },
+    "arm": {
+      "ropbot": null,
+      "simulacrop": null
     }
   }
 }

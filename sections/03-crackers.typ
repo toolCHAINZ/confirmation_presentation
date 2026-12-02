@@ -800,7 +800,8 @@
   )))
   #v(1fr)
   #set text(size: 17pt)
-  - #stress[Step]: contiguous run of spec ops, covered by #emph[one] gadget
+  - #stress[Step]: contiguous run of spec ops, represented by #emph[one] gadget
+  - Fewer steps: shorter chain
   - $n$ ops $->$ $2^(n-1)$ partitions, tried #stress[shortest first]
 ]
 

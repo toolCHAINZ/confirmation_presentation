@@ -41,18 +41,18 @@
   "guarded_execve": {
     "x64": {
       "n": 87,
-      "guarded_success": 0,
+      "guarded_success": 55,
       "linear_success": 86,
-      "score": 0.0,
+      "score": 0.6395348837209303,
       "linear_target": "execve"
     }
   },
   "guarded_dup": {
     "x64": {
       "n": 37,
-      "guarded_success": 0,
+      "guarded_success": 33,
       "linear_success": 37,
-      "score": 0.0,
+      "score": 0.8918918918918919,
       "linear_target": "dup"
     }
   }
