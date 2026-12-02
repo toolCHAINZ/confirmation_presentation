@@ -7,18 +7,17 @@
 
 #slide(title: [Remaining Work])[
   #speaker-note(time: 0.4)[
-    "The evaluation is organised around four research questions, and all four are in progress for the WOOT submission."
+    "Three things remain before the WOOT submission, all in progress."
 
-    "Some pieces are already done: the CPA ablation, the five-tool linear comparison, sound guarded validation, and the wget case study, CVE-2017-13089."
+    "First, realism. We have one real exploit, the wget bug, CVE-2017-13089. I'm looking for more existing CVEs that show off guarded synthesis: in the paper if time allows, otherwise in the dissertation."
 
-    "Still to come: RiscyROP on ARM and RISC-V, more real-world CVEs (paper if in time, otherwise the dissertation), and scaling with goal-set size and nesting depth."
+    "Second, missing evaluations. ropc is benchmarked; RiscyROP, on ARM and RISC-V, is still to come."
 
-    "On performance, guard prefix searches were spending their budget on candidates that could never pass the final check. Fixing that has cut timeouts, and the full re-run is going now."
+    "Third, re-baselining. Guard prefix searches were spending their budget on candidates that could never pass the final check. Fixing that has cut timeouts, and the full re-run is going now."
   ]
   // One row per question the evaluation chapter / paper must answer.
   #let st(fill, body) = text(size: .8em, fill: fill, weight: "medium", body)
   #let wip-st = st(ox.oxsienna)[in progress]
-  #let wip-no = st(ox.oxashgrey)[Not started]
   #set text(size: 17pt)
   #align(center + horizon, table(
     columns: (auto, 1fr, auto),
@@ -35,12 +34,6 @@
     [RQ3: Re-baseline ],
     [I have recent improvements to the tool that merit re-running its evaluations.],
     wip-st,
-    [RQ4: Crackers 2? ],
-    [Experiment with using CPA to find gadgets and then attempting Crackers' synthesis algorithm?],
-    wip-no,
-    [RQ5: E-Graphs? ],
-    [Replace Antichain Pruning with E-Graphs over goals?],
-    wip-no,
   ))
 ]
 

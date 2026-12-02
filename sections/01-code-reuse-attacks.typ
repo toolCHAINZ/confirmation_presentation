@@ -114,7 +114,7 @@
   ]
   Compilers place each function's local context on the #stress[stack].
 
-  Local variables are "just data"#footnote[Sometimes local variables also have control-flow implications, but that is another topic #todo[cite dop stuff]], but the #stress[return address] decides where
+  Local variables are "just data"#footnote[Sometimes local variables also have control-flow implications, as in data-oriented programming @hu2016data], but the #stress[return address] decides where
   execution goes next.
 ][
   #set align(horizon)

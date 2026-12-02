@@ -6,31 +6,7 @@
     "Thanks for making time in your schedules, etc"
   ]]
 
-// One small figure per point, drawn in the deck's diagram style.
-#let about-years = cetz.canvas(length: 1cm, {
-  import cetz.draw: *
-  line((0, 0), (3.2, 0), stroke: 1.5pt + ox.header.lighten(45%))
-  for (i, y) in ("1", "2", "3").enumerate() {
-    circle((i * 1.6, 0), radius: 0.45, ..diag-node)
-    content((i * 1.6, 0), text(size: 14pt, fill: diag.on-node, y))
-  }
-})
-
-#let about-bytes = cetz.canvas(length: 1cm, {
-  import cetz.draw: *
-  // `0f 05` is `syscall`.
-  let bs = ("55", "48", "89", "e5", "0f", "05")
-  for (i, b) in bs.enumerate() {
-    rect(
-      (i * 0.8, 0),
-      ((i + 1) * 0.8, 0.8),
-      fill: if b in ("0f", "05") { diag.highlight } else { diag.fill },
-      stroke: diag.stroke,
-    )
-    content(((i + 0.5) * 0.8, 0.4), text(size: 12pt, font: mono-font, b))
-  }
-})
-
+// Drawn in the deck's diagram style.
 #let about-venn = cetz.canvas(length: 1.15cm, {
   import cetz.draw: *
   circle(
@@ -65,10 +41,11 @@
     column-gutter: 1.5em,
     row-gutter: 1em,
     align: center + top,
-    fig(about-years), fig(about-bytes), fig(about-venn),
+    fig(image("../figures/oxford-logo.pdf", height: 2.4cm)),
+    fig(image("../figures/jhuapl-logo.svg", height: 2cm)),
+    fig(about-venn),
     [Just finished #stress[year 3] of the DPhil],
-    [Previous experience in industry
-
+    [
       #stress[Reverse Engineering] & #stress[Vulnerability Analysis]],
     [Interested in #stress[formal methods] and #stress[security]],
   ))
