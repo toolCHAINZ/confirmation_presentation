@@ -681,6 +681,21 @@
   ))
 ]
 
+// Down-arrow from the goals after a gadget to what must hold before it, with
+// the effect that rewrites them sitting on its middle. The label is placed, so
+// it takes no width and the arrow stays on its column's centre; its opaque
+// fill hides the shaft behind it. Used on the matching and side-effect slides.
+#let effect-arrow(..effects) = box({
+  fletcher.diagram(
+    ..diag-fletcher,
+    fletcher.edge((0, 0), (0, 2), "-|>", stroke: 1.2pt + diag.ink),
+  )
+  place(center + horizon, box(width: 16em, align(center, stack(
+    spacing: .15em,
+    ..effects.pos().map(spil-effect),
+  ))))
+})
+
 #slide(title: [Matching gadgets against goals])[
   #speaker-note(time: 0.6)[
     "Four cases cover matching."
@@ -699,19 +714,6 @@
   #let gad(..lines) = diag-box(inset: (x: .7em, y: .55em), stack(spacing: .55em, ..lines))
   #let col(..xs) = stack(spacing: .45em, ..xs.pos())
   #let g = spil-goal
-  // Down-arrow with the effect sitting on its middle. The label is placed, so
-  // it takes no width and the arrow stays on the column's centre; its opaque
-  // fill hides the shaft behind it.
-  #let by(..effects) = box({
-    fletcher.diagram(
-      ..diag-fletcher,
-      fletcher.edge((0, 0), (0, 2), "-|>", stroke: 1.2pt + diag.ink),
-    )
-    place(center + horizon, box(width: 10em, align(center, stack(
-      spacing: .3em,
-      ..effects.pos().map(spil-effect),
-    ))))
-  })
   #align(center, text(size: 18pt)[
     What must hold #stress[before] the gadget, so the goals hold #stress[after]?
   ])
@@ -731,7 +733,10 @@
     col(g(`rax := 5`), g(`rsi := 7`)),
     g(`rax := rbx + 8`),
     col(g(`rax := 5`), g(`rcx := 6`)),
-    by(`rax ↦ [rsp]`), by(`rax ↦ rcx`), by(`rax ↦ rcx + 8`), by(`rax ↦ rcx`),
+    effect-arrow(`rax ↦ [rsp]`),
+    effect-arrow(`rax ↦ rcx`),
+    effect-arrow(`rax ↦ rcx + 8`),
+    effect-arrow(`rax ↦ rcx`),
     align(top, spil-constraint[`[rsp] = 5`]),
     align(top, col(g(`rcx := 5`), g(`rsi := 7`))),
     align(top, g(`rcx := rbx`)),
@@ -764,17 +769,71 @@
   - In SpIL it's just another effect: #spil-effect[`[rbx+8] ↦ rax`]
   - Matching makes it a #stress[constraint]: pointer controlled, memory legal
 ][
-  #align(center + horizon, scale(140%, reflow: true, stack(
-    spacing: 1em,
+  // Same look as a column of the matching slide.
+  #set text(size: 16pt)
+  #show raw: set text(size: 15pt)
+  #align(center + horizon, stack(
+    spacing: .9em,
     diag-gadget(([`mov [rbx+8], rax`], diag.highlight), [`pop rdi`], [`ret`]),
-    spil-effect(diag-label[`[rbx+8] ↦ rax`]),
-    sym.arrow.b,
-    spil-goal(diag-label[`rbx := b`]),
-    spil-constraint(diag-label[`b + 8` writable]),
-  )))
+    spil-goal[`rdi := 0`],
+    effect-arrow(`[rbx+8] ↦ rax`, `rdi ↦ [rsp]`),
+    stack(
+      spacing: .45em,
+      spil-goal[`rbx := b`],
+      spil-constraint[`b + 8` writable],
+      spil-constraint[`[rsp] = 0`],
+    ),
+  ))
 ]
 
-#slide(title: [Backwards goal-directed search])[
+#slide(title: [Branch destinations resolve themselves])[
+  #speaker-note(time: 0.3)[
+    "The same mechanism handles where a gadget sends control. Its exit location, ell, is just another effect, and matching constrains it like any other."
+
+    "For `jmp rax`, `rax` just gets a goal: it must hold a bound value, `b`. Which value, the next gadget's address, is only decided when we concretise. Earlier gadgets will have to load it."
+
+    "For a table dispatch like `jmp [r12 + rbx*8]`, every register and load in the destination gets its own variable: `r12` and `rbx` become goals, the table slot becomes a memory goal holding `b`, and a constraint says the slot is readable."
+
+    "So we never need to find gadgets that return to the stack. The destination is chain data, and SMT picks the actual values when it concretises the chain."
+  ]
+  #let g = spil-goal
+  #let c = spil-constraint
+  // What must hold before, goals beside constraints.
+  #let before(goals, cons) = grid(
+    columns: 2,
+    column-gutter: 1em,
+    align: left + top,
+    stack(spacing: .45em, ..goals),
+    stack(spacing: .45em, ..cons),
+  )
+  #align(center, text(size: 18pt)[
+    Matching turns the exit location $ell$ into #stress[chain data]
+  ])
+  #set text(size: 16pt)
+  #show raw: set text(size: 15pt)
+  #align(center + horizon, grid(
+    columns: 2,
+    column-gutter: 6em,
+    row-gutter: (1.1em, 1.2em, .7em, .7em),
+    align: center + horizon,
+    stress[Register], stress[Table dispatch],
+    diag-gadget([`pop rdi`], ([`jmp rax`], diag.highlight)),
+    diag-gadget([`pop rdi`], ([`jmp [r12 + rbx*8]`], diag.highlight)),
+    g(`rdi := 0`), g(`rdi := 0`),
+    effect-arrow(`rdi ↦ [rsp]`, [$ell$ `↦ rax`]),
+    effect-arrow(`rdi ↦ [rsp]`, [$ell$ `↦ [r12 + rbx*8]`]),
+    align(top, before(
+      (g(`rax := b`),),
+      (c[`[rsp] = 0`],),
+    )),
+    align(top, before(
+      (g(`r12 := a`), g(`rbx := i`), g(`[a + i*8] := b`)),
+      (c[`[rsp] = 0`], c[`a + i*8` readable]),
+    )),
+  ))
+]
+
+#slide(title: [Search Frontier])[
   #speaker-note(time: 0.7)[
     "Here's the search on the running example. It's a breadth-first search over goal sets: the frontier. Start from the spec's goals and match every gadget; each match gives a new state, what must hold before that gadget."
 
