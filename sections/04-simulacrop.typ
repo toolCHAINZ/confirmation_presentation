@@ -623,7 +623,7 @@
   lucide("user"), text(size: 14pt, fill: ox.muted)[or], lucide("bot"),
 )
 
-#slide(title: [Effects meet goals])[
+#slide(title: [Preconditions through Matching])[
   #speaker-note(time: 0.4)[
     "SpIL has two kinds of statements. Effects, which we've just seen, say what a gadget does; the CPA computes them. Goals say what the chain must achieve; that's the spec, from a person or an agent."
 
@@ -668,7 +668,7 @@
       n((2, 0.5), stress[match], <m>, ..plain)
       n(
         (3, 0.5),
-        lane([Before the gadget], [what is left to achieve], `rbx := 40`, text(fill: ox.muted)[constraint: `[rsp] = 0`]),
+        lane([Before the gadget], [what is left to achieve], foot: [goals, plus #h(.2em)#spil-constraint[constraints]#h(.1em) on chain data], `rbx := 40`, spil-constraint[`[rsp] = 0`]),
         <r>,
         shape: fletcher.shapes.rect,
       )
@@ -702,7 +702,6 @@
     sym.arrow.b,
     before,
   ))
-  #let cons(body) = stack(spacing: .45em, text(size: 14pt, fill: ox.muted)[constraint], body)
   #let goals(..gs) = stack(spacing: .5em, ..gs.pos())
   #align(center, text(size: 18pt)[
     What must hold #stress[before] the gadget, so the goals hold #stress[after]?
@@ -716,7 +715,7 @@
       [Discharged],
       (`pop rax`, `ret`),
       `rax := 5`,
-      stack(spacing: .9em, text(size: 14pt, fill: ox.muted)[no goals left], cons(`[rsp] = 5`)),
+      stack(spacing: .9em, text(size: 14pt, fill: ox.muted)[$emptyset$], spil-constraint[`[rsp] = 5`]),
     ),
     panel(
       [Moved],
@@ -757,7 +756,8 @@
     diag-gadget(([`mov [rbx+8], rax`], diag.highlight), [`pop rdi`], [`ret`]),
     diag-label[`[rbx+8] ↦ rax`],
     sym.arrow.b,
-    diag-label[goal `rbx := b`\ constraint: `b + 8` writable],
+    diag-label[goal `rbx := b`],
+    spil-constraint(diag-label[`b + 8` writable]),
   )))
 ]
 
@@ -1075,7 +1075,7 @@
           text(size: 14pt, fill: ox.muted)[guard-prefix query],
         ),
         chip(cg)[guard `rcx == 0`], to, [goal `rcx := rdi`],
-        chip(c1)[exit to `[rsp]`], to, [constraint `[rsp] = &C₁`],
+        chip(c1)[exit to `[rsp]`], to, spil-constraint[`[rsp] = &C₁`],
         chip(c2)[exit to `rax`], to, [goal `rax := &C₂`],
       )
       v(.6em)

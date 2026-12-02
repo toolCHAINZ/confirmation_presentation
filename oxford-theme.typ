@@ -370,6 +370,22 @@
   place(line(start: (.55em, .05em), end: (.05em, .55em), stroke: s))
 })
 
+/// A SpIL constraint: a fact fixed in the chain's own data (a stack slot's
+/// value, a pointer's legality). Its own statement kind beside effects (`↦`)
+/// and goals (`:=`), so it gets its own look rather than a bare `=`: a tinted
+/// tag with a solid left edge. Same colour everywhere it appears.
+///   #spil-constraint[`[rsp] = 5`]   #spil-constraint[`b + 8` writable]
+/// (Not viridian: inline code already uses it.)
+#let spil-constraint-color = ox.oxroyalblue
+#let spil-constraint(body) = box(
+  fill: spil-constraint-color.lighten(88%),
+  stroke: (left: 2.5pt + spil-constraint-color),
+  inset: (x: .45em, y: .3em),
+  outset: (y: .05em),
+  radius: (right: 2pt),
+  body,
+)
+
 /// Muted caption beside or under a figure.
 #let diag-label(body) = text(size: diag.size, fill: diag.label, body)
 
