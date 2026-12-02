@@ -15,7 +15,7 @@
 
     "Third, re-baselining. Guard prefix searches were spending their budget on candidates that could never pass the final check. Fixing that has cut timeouts, and the full re-run is going now."
   ]
-  // One row per question the evaluation chapter / paper must answer.
+  // One row per outstanding work item before the WOOT submission.
   #let st(fill, body) = text(size: .8em, fill: fill, weight: "medium", body)
   #let wip-st = st(ox.oxsienna)[in progress]
   #set text(size: 17pt)
@@ -23,16 +23,16 @@
     columns: (auto, 1fr, auto),
     align: (left + horizon, left + horizon, center + horizon),
     inset: (x: .6em, y: .45em),
-    table.header(stress[Question], stress[Task/Experiment], stress[Status]),
+    table.header(stress[Work item], stress[What's left], stress[Status]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [RQ1: Realism],
-    [Can we find more compelling existing CVEs that can show the benefits of guarded synthesis?],
+    [Real-world case studies],
+    [Find more existing CVEs that show off guarded synthesis],
     wip-st,
-    [RQ2: Missing Evals],
-    [Benchmark ropc #muted[(done)] and RiscyROP],
+    [Baseline comparisons],
+    [Benchmark ropc #muted[(done)] and RiscyROP #muted[(in progress)]],
     wip-st,
-    [RQ3: Re-baseline ],
-    [I have recent improvements to the tool that merit re-running its evaluations.],
+    [Re-run evaluation],
+    [Re-run all experiments with recent search improvements],
     wip-st,
   ))
 ]

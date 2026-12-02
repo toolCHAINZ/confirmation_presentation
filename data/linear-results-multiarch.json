@@ -81,15 +81,15 @@
       },
       "simulacrop": {
         "n": 1000,
-        "generated": 408,
-        "validated": 408,
-        "verified": 347,
-        "invalid": 0,
-        "verifier_error": 61,
-        "timeout": 37,
-        "gadget_median_sec": 0.859602185,
-        "chain_median_sec": 0.217835323,
-        "total_hours": 23.952314229779724
+        "generated": 468,
+        "validated": 468,
+        "verified": 397,
+        "invalid": 1,
+        "verifier_error": 70,
+        "timeout": 23,
+        "gadget_median_sec": 0.864124675,
+        "chain_median_sec": 0.306336167,
+        "total_hours": 14.481079845813612
       }
     },
     "arm": {

@@ -24,8 +24,8 @@
     "riscv": {
       "n": 1000,
       "guarded_success": 102,
-      "linear_success": 347,
-      "score": 0.29394812680115273,
+      "linear_success": 397,
+      "score": 0.25692695214105793,
       "linear_target": "facefeed"
     }
   },
@@ -33,8 +33,8 @@
     "x64": {
       "n": 65,
       "guarded_success": 18,
-      "linear_success": 31,
-      "score": 0.5806451612903226,
+      "linear_success": 29,
+      "score": 0.6206896551724138,
       "linear_target": "mmap"
     }
   },
@@ -51,8 +51,8 @@
     "x64": {
       "n": 37,
       "guarded_success": 33,
-      "linear_success": 37,
-      "score": 0.8918918918918919,
+      "linear_success": 36,
+      "score": 0.9166666666666666,
       "linear_target": "dup"
     }
   }

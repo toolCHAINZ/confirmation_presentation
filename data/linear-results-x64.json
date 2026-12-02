@@ -115,15 +115,15 @@
       },
       "simulacrop": {
         "n": 65,
-        "generated": 31,
-        "validated": 31,
-        "verified": 31,
+        "generated": 34,
+        "validated": 34,
+        "verified": 29,
         "invalid": 0,
-        "verifier_error": 0,
-        "timeout": 4,
-        "gadget_median_sec": 11.092380175,
-        "chain_median_sec": 2.136857309,
-        "total_hours": 3.4674270204155557
+        "verifier_error": 5,
+        "timeout": 3,
+        "gadget_median_sec": 9.0998711055,
+        "chain_median_sec": 12.651430850499999,
+        "total_hours": 3.137071794785278
       }
     }
   },
@@ -167,15 +167,15 @@
       },
       "simulacrop": {
         "n": 272,
-        "generated": 248,
-        "validated": 248,
-        "verified": 240,
-        "invalid": 0,
-        "verifier_error": 8,
-        "timeout": 4,
-        "gadget_median_sec": 7.443951689,
-        "chain_median_sec": 0.7050707135000001,
-        "total_hours": 4.287915835100556
+        "generated": 251,
+        "validated": 251,
+        "verified": 241,
+        "invalid": 1,
+        "verifier_error": 9,
+        "timeout": 0,
+        "gadget_median_sec": 6.632378401,
+        "chain_median_sec": 1.741659447,
+        "total_hours": 2.357722796427778
       }
     }
   },
@@ -209,13 +209,13 @@
         "n": 37,
         "generated": 37,
         "validated": 37,
-        "verified": 37,
-        "invalid": 0,
+        "verified": 36,
+        "invalid": 1,
         "verifier_error": 0,
         "timeout": 0,
-        "gadget_median_sec": 35.217158286,
-        "chain_median_sec": 5.928047417,
-        "total_hours": 1.3824695592905556
+        "gadget_median_sec": 34.512139974,
+        "chain_median_sec": 20.21513101,
+        "total_hours": 1.5584998759772222
       }
     }
   }

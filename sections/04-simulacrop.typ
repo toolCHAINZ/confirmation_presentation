@@ -1255,6 +1255,9 @@
   get("lin." + t + "." + a + ".simulacrop.chain_median_sec"),
 ))
 #let max-speedup = [#res.fmt(res.max-of(speedups))×]
+// How many linear tasks we build chains faster on, e.g. "5 of 7".
+#let n-faster = speedups.filter(m => m.value != none and m.value > 1).len()
+#let faster-count = if n-faster == speedups.len() [every task] else [#n-faster of #speedups.len() tasks]
 // Our verified-chain change over Ropbot on one linear task, e.g. +0.83.
 #let lin-change(t, a) = res.change(
   get("lin." + t + "." + a + ".simulacrop.verified"),
@@ -1459,10 +1462,7 @@
     [
       - #stress[Parity or better] with the state of the art on every task
         - Well ahead on #lin-wins-text
-      - Chain build faster on every task, #stress[up to #max-speedup], once gadgets are collected
-        #if res.min-of(speedups).value <= 1 {
-          todo[no longer faster on every task]
-        }
+      - Chain build faster on #faster-count once gadgets are collected
       - Also ran other tools
         - Arcanist, exrop, `crackers`, #wip[RiscyROP], #wip[SGC]
     ],
@@ -1717,11 +1717,11 @@
   ),
 )[
   #speaker-note(time: 0.4)[
-    "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it: about #lin-gain more verified chains across all seven tasks, and chain building is several times faster."
+    "Several reviewers said our linear synthesis is no better than Ropbot. On the current numbers we do beat it: about #lin-gain more verified chains across all seven tasks, and chain building is faster on #faster-count, by up to #max-speedup."
 
     "But the gain is uneven. We're well ahead on #lin-wins-names, and level with Ropbot everywhere else."
 
-    "So we disagree that it's no better. But a gain concentrated in a couple of tasks isn't a headline, and it shouldn't be one."
+    "So we disagree that it's no better. But a gain concentrated in a few tasks isn't a headline, and it shouldn't be one."
 
     "S&P also said one competitor wasn't enough, so the USENIX version added Arcanist, exrop and `crackers` on x64. Then a USENIX reviewer asked, rightly, why we left out RiscyROP, the closest prior work: P-Code gadget analysis with a backwards search, on ARM and RISC-V. We're adding that comparison now on aarch64 and riscv."
 
