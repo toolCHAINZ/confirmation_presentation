@@ -3,7 +3,7 @@
 #import "@preview/cetz:0.3.4" as cetz
 
 #title-slide[`crackers`: Conflict-driven Synthesis #speaker-note(time: 0.1)[
-    "Paper 1 is `crackers`, which does conflict-driven synthesis."
+    "Paper 1 is `crackers`, which does conflict-driven synthesis. I started it soon after arriving; it was submitted to USENIX Security about 9 months later and published in August 2025."
   ]]
 
 #cols-slide(title: "Approach")[
@@ -14,10 +14,8 @@
 
     "So SGC had to downsample its gadget library aggressively, and limit its chain length, to keep the SMT problem tractable."
   ]
-  - The state of the art was SGC
-  - SGC's chief issue was scalability
-    - A fully-connected SMT formula for all
-      possible chains
+  - State of the art: SGC
+  - One SMT formula over #stress[all] possible chains
     - Scales poorly with library size
     - Requires aggressive downsampling
 ][
@@ -100,9 +98,8 @@
 
     "Second, we improve our sampling of gadgets, so that each one is capable of contributing to the goal."
   ]
-  - Can we improve scalability?
-    - Separation of gadget selection from chain modeling
-    - Improved gadget sampling
+  - Separate gadget #stress[selection] from chain #stress[modeling]
+  - Sample gadgets better
 ][
   // ── crackers: SAT picks gadget ids per slot; SMT checks one chain at a time ──
   #let crackers-fig = cetz.canvas(length: 1.05cm, {
@@ -162,22 +159,6 @@
   })
 
   #align(center + horizon, stack(spacing: 1em, crackers-fig))
-]
-
-#slide(title: "Timeline")[
-  #speaker-note(time: 0.2)[
-    "I started on this algorithm soon after coming to Oxford. Within about 9 months it was submitted
-    to USENIX Security. After 6 more months of revisions and artifact evaluation it was finally done, and it was
-    published last fall."
-  ]
-  #align(center + horizon, box(width: 75%, timeline(
-    tl-point[Dec 2023][Began work],
-    tl-point[May 2024][MVP completed],
-    tl-point[Sep 2024][Submitted to USENIX Security],
-    tl-range[Nov 2024][Jan 2025][Revisions],
-    tl-range[Mar 2025][May 2025][Artifact evaluation],
-    tl-point(key: true)[Aug 2025][Published at USENIX Security ’25],
-  )))
 ]
 
 #focus-slide[Gadgets #speaker-note(time: 0.1)[
@@ -427,47 +408,13 @@
   ]
 ]
 
-#slide(title: "Modeling P-Code")[
-  #speaker-note(time: 0.2)[
-    "But how do we actually reason formally about the reference program and gadgets?"
-
-    "P-Code has no formal semantics, just developer documentation, and no official SMT encoding."
-
-    "So we built our own SMT encoding."
-  ]
-  // ── The missing link: P-Code on one side, an SMT solver on the other ──
-  #let gap-fig = cetz.canvas(length: 1.3cm, {
-    import cetz.draw: *
-    let (bw, bh) = (4.6, 1.6)
-    let box-at(x, title, sub) = {
-      rect((x - bw / 2, -bh / 2), (x + bw / 2, bh / 2), ..diag-rect)
-      content((x, 0.22), text(size: 18pt, title))
-      content((x, -0.35), diag-label(sub))
-    }
-    box-at(0, [P-Code], [gadgets & specifications])
-    box-at(11, [SMT], [bit-vectors & arrays])
-    line(
-      (bw / 2 + 0.2, 0),
-      (11 - bw / 2 - 0.2, 0),
-      stroke: diag.group,
-      mark: (end: ">", fill: diag.group-label, scale: 0.9),
-    )
-    content((5.5, 0.45), text(size: 26pt, fill: diag.group-label)[?])
-  })
-
-  #align(center, gap-fig)
-  #v(1em)
-  - Gadgets #emph[and] specifications are P-Code, so we must reason
-    about P-Code directly
-  - P-Code has no formal semantics #footnote[Though an operation semantics was defined by Naus et al. @naus2023pcode]: only documentation and the SLEIGH source
-  - No existing SMT encoding we could adopt
-]
-
 #cols-slide(title: [P-Code SMT Encoding: State and Operations], columns: (
   1fr,
   1.1fr,
 ))[
   #speaker-note(time: 0.3)[
+    "Gadgets and specs are both P-Code, but P-Code has no formal semantics and no SMT encoding, so we built our own."
+
     "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array from addresses to words, and the state is a tuple of those arrays."
 
     "The address and word widths are parameters of the space. On x86-64 the register space is byte-addressed, so here a word is a byte."
@@ -844,7 +791,7 @@
       inset: (x: .55em, y: .35em),
       radius: 3pt,
       stroke: (paint: ox.danger, thickness: .6pt, dash: "dashed"),
-      text(size: 12pt, fill: ox.muted, strike(body)),
+      text(size: 12pt, fill: ox.muted, strike(asm-plain(body))),
     ),
     text(size: 11pt, fill: ox.danger, why),
   )
@@ -1177,12 +1124,12 @@
 
     "This measures idealised synthesis ability: there are no realistic exploit constraints here."
   ]
-  - $~1000$ x64 binaries from the ALLSTAR @allstar2019 dataset
-  - Synthesized a fixed specification expressable by all evaluated tools
+  - $~1000$ x64 binaries from ALLSTAR @allstar2019
+  - One spec every tool can express:
     - ```c
       0xfacefeed(0xdeadbeef, 0x40, 0x7b)
       ```
-  - Intended as a measurement of ideal synthesis ability of each algorithm divorced from realistic constraints
+  - Measures #stress[idealised] synthesis ability: no real-world constraints
 ]
 
 #cols-slide(
@@ -1215,8 +1162,7 @@
     table.header(stress[Contribution], stress[Addresses]),
     table.hline(stroke: 0.6pt + ox.rule),
     [A #stress[P-Code SMT encoding]],
-    [No existing encoding; allows `crackers` to target
-      multiple architectures],
+    [No existing encoding],
     [#stress[Conflict-driven synthesis]: SAT selects, SMT checks, UNSAT cores prune],
     [SGC's single formula scales poorly],
     [A #stress[large CR benchmark] (\~1000 binaries)],
@@ -1242,14 +1188,9 @@
 
     "And there are flexibility issues. It can't use complex gadgets or express complex specs: there's only so much you can do in a single run of P-Code operations. And the spec fixes the order of those operations, so one ordering of a spec can be synthesizable while another isn't, even though both implement the same program."
   ]
-  - #stress[Scaling]: improves on SGC, but still has to sample gadgets
-    - Better sampling, same inherent limitation
-  - #stress[Realism and evaluation]
-    - Evaluation ignores real-world exploit constraints
-    - Idealised synthesis ability does not predict real-world performance
-    - Hard to compare fairly against tools that uphold these constraints (e.g. `angrop` and `exrop`)
+  - #stress[Scaling]: still has to sample gadgets
+  - #stress[Realism]: evaluation ignores real-world exploit constraints
   - #stress[Flexibility]
     - Single-block gadgets only
-    - Limited specifications: a single run of P-Code operations
-    - The spec fixes the order of operations
+    - Specs are one straight-line run of P-Code, in a fixed order
 ]

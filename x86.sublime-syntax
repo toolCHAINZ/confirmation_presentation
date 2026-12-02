@@ -1,0 +1,32 @@
+%YAML 1.2
+---
+# Minimal Intel-syntax x86 grammar for gadget figures. Scopes match
+# oxford.tmTheme, so assembly and P-Code share one palette.
+name: x86asm
+file_extensions: [x86asm]
+scope: source.x86asm
+contexts:
+  main:
+    - match: ';\s*$'
+      scope: keyword.operator.x86asm
+    - match: '(#|//).*$'
+      scope: comment.line.x86asm
+    # A label, then the mnemonic that follows it.
+    - match: '\b([A-Za-z_][\w.]*)(:)'
+      captures:
+        1: entity.name.function.x86asm
+        2: keyword.operator.x86asm
+    # The mnemonic: first word of a line or after `;`.
+    - match: '(?:(?<=^)|(?<=^\s)|(?<=;\s)|(?<=: ))([a-z][a-z0-9]*)\b'
+      captures:
+        1: keyword.other.opcode.x86asm
+    - match: '\b(byte|word|dword|qword|ptr)\b'
+      scope: storage.type.x86asm
+    - match: '\b([re]?[abcd]x|[abcd][lh]|[re]?[sd]il?|[re]?[sb]pl?|r(?:[89]|1[0-5])[dwb]?|[xyz]mm\d+|[re]?ip)\b'
+      scope: variable.other.register.x86asm
+    - match: '"[^"]*"'
+      scope: string.quoted.double.x86asm
+    - match: '\b(0x[0-9a-fA-F]+|[0-9]+)\b'
+      scope: constant.numeric.x86asm
+    - match: '[+\-*]'
+      scope: keyword.operator.x86asm

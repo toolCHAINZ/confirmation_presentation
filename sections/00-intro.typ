@@ -54,6 +54,7 @@
     - Just finished year 3 of the DPhil.
     - Before that I worked in industry on binary reverse engineering and vulnerability analysis.
     - I came here to learn formal methods for security, drawn by Tom's research and his former students.
+    - Alongside the DPhil I work half-time at Johns Hopkins APL, so the Department waived the class teaching requirement.
   ]
   #let fig(body) = block(height: 3cm, width: 100%, align(
     center + horizon,
@@ -71,23 +72,6 @@
       #stress[Reverse Engineering] & #stress[Vulnerability Analysis]],
     [Interested in #stress[formal methods] and #stress[security]],
   ))
-]
-
-#slide(title: "About me")[
-  #speaker-note(time: 0.2)[
-    - Alongside the DPhil I work half-time at Johns Hopkins APL, so the Department waived the class teaching requirement, and I won't be talking about teaching.
-  ]
-  #cols(columns: (1fr, 1fr))[
-    - Class Teaching requirement waived by Computer Science Department
-  ][
-    // Sized so both marks read with similar visual weight: the near-square
-    // Oxford logo by height, the wide APL wordmark by width.
-    #align(center + horizon, stack(
-      spacing: 2.5em,
-      image("../figures/oxford-logo.pdf", height: 4cm),
-      image("../figures/jhuapl-logo.svg", width: 7.5cm),
-    ))
-  ]
 ]
 
 #table-of-contents(

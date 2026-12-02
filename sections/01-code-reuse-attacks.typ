@@ -263,14 +263,13 @@
     align: top,
     [
       #stress[Non-executable memory]
-      - No memory is both writable and executable: $W xor X$
-      - Also called DEP (Windows) or the NX / XD bit
+      - Writable or executable, never both: $W xor X$
       - Injected shellcode can't run
     ],
     [
       #stress[ASLR]
-      - The memory layout changes on every execution
-      - Usually defeated with an address leak
+      - Layout randomised on every run
+      - Usually beaten with an address leak
     ],
   )
 ]
@@ -288,7 +287,6 @@
 
   - Return to a #stress[gadget]: existing code ending in `ret`
   - Each `ret` pops the next address: the stack becomes the program
-  - Nothing injected to block
   #grayed(text-size: 18pt)[ROP: the most-common Code-Reuse Attack]
 ][
   #set align(center + horizon)
@@ -358,15 +356,11 @@
 
     "It matters enough that there are now defences that target it directly: shadow stacks and control-flow integrity. Neither is universally deployed yet."
   ]
-  - Any corruption of control data will do
-    - e.g. a heap #stress[use-after-free] hijacks a function pointer, then
-      pivots the stack onto attacker data
+  - Any corruption of control data will do, not just stack overflows
   - Newer defences target code reuse directly:
-    - #stress[Shadow stacks]: a protected copy of each return address, checked
-      on `ret` (e.g. Intel CET) @burow2019sok @intel2020cet
-    - #stress[Control-flow integrity (CFI)]: indirect jumps and calls may only
-      reach targets in the program's control-flow graph @abadi2005cfi
-  - Neither is universally deployed yet: older CPUs, embedded targets, legacy binaries
+    - #stress[Shadow stacks] (e.g. Intel CET) @burow2019sok @intel2020cet
+    - #stress[Control-flow integrity] @abadi2005cfi
+  - Neither is universally deployed yet
 
   #framed[Broad applicability, and still widespread in modern exploitation @burow2019sok]
 ]
@@ -375,20 +369,13 @@
 // if here or the next section
 
 #slide(title: [Terminology])[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.2)[
     "Some terminology I'll be using."
 
     "ROP is the subset of code reuse that only uses code ending in `ret`, but people often use it informally for code reuse in general."
-
-    "Exploit practitioner is Dullien's term for non-academic security researchers: industry researchers, hackers and so on."
-
-    - Say: Dullien = "DOOL-yen" (unverified).
   ]
-  - #stress[Code-Reuse (CR) Attacks]: attacks that violate control-flow integrity by chaining pieces of existing code
-  - #stress[Return-Oriented Programming (ROP)]: a particular subset of CR attack
-    - Only uses pieces of code ending in `ret`
-    - Often used informally as a term for CR
-  - #stress[Gadget/ROP Gadget]: a small piece of code used in a CR/ROP attack
-  - #stress[Chain/ROP Chain]: a sequence of gadgets; the ending artifact of a CR/ROP attack
-  - #stress[Exploit Practitioner]: A term coined by Dullien @dullien2020weirdmachine to describe non-academic security researchers (e.g. industrial researchers, hackers, etc)
+  - #stress[Code-Reuse (CR) attack]: chains pieces of existing code
+  - #stress[ROP]: CR using only code ending in `ret`; often used loosely for all CR
+  - #stress[Gadget]: one piece of code in a CR attack
+  - #stress[Chain]: a sequence of gadgets; the attack's payload
 ]

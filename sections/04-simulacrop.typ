@@ -15,8 +15,8 @@
   let arrow = (stroke: diag.stroke, mark: diag.mark)
   let (w, h, dy) = (4.6, 0.75, 2.1)
   let goals = (
-    $G = {mono("rax") := 40, med mono("rdi") := 0}$,
-    ${mono("rbx") := 40}$,
+    `rax := 40, rdi := 0`,
+    `rbx := 40`,
   )
   let gadgets = (
     stack(spacing: .35em, `mov rax, rbx`, `pop rdi`, `ret`),
@@ -62,18 +62,20 @@
   #speaker-note(time: 0.3)[
     "Recall Ropbot, the state of the art. It synthesises by searching a graph: nodes are which registers it controls, edges are gadgets, and a chain is a path."
 
+    "Ropbot's chief contribution is structuring its gadgets so that they can
+    be used in any order, permitting a graph search."
+
     "That makes it fast, since the search can be handed off to off-the-shelf graph libraries."
 
     "But it isn't very expressive. And indirect side effects are explicitly not allowed."
 
     - Say: Zeng = "dzuhng", rhymes with "sung" (Mark: "Zung").
   ]
-  - Recall Ropbot @zeng2026ropbot: the state of the art
-  - Synthesis as #stress[graph search] over register control
+  - Ropbot @zeng2026ropbot: #stress[graph search] over register control
   - #stress[Fast]: off-the-shelf graph search
   - #stress[Not expressive]:
-    - Specifications limited to register control
-    - Conditional branches usable, but cost lots of compute
+    - Specs limited to register control
+    - Branching gadgets are costly
     - No indirect side-effects
 ][
   // Register setting graph for {rax, rbx, rcx}, after ropbot's Fig. 5.
@@ -187,11 +189,11 @@
 
 #slide(title: [simulacrop at a glance])[
   #speaker-note(time: 0.5)[
-    "Here's the whole search loop. There are two inputs: the starting state, which is the spec's goals with no patch constraints yet, and the effects of every gadget, which the CPA computes once, up front."
+    "Here's the whole search loop. There are two inputs: the starting state, which is the spec's goals with no constraints yet, and the effects of every gadget, which the CPA computes once, up front."
 
-    "The frontier holds search states: goals, plus the patch constraints built up so far. Pop one, and match it against every gadget. That gives a residual: what still has to hold before that gadget runs, and what it needs from its patch."
+    "The frontier holds search states: goals, plus the constraints built up so far. Pop one, and match it against every gadget. That gives a residual: what still has to hold before that gadget runs, and the constraints it puts on the chain's data."
 
-    "If the residual is trivial, there's nothing left to do, so SMT concretises the patch. If that's satisfiable, we have a chain. If not, we drop it and carry on."
+    "If the residual is trivial, there's nothing left to do, so SMT concretises the chain. If that's satisfiable, we have a chain. If not, we drop it and carry on."
 
     "Otherwise the residual is a new state. We push it, unless something already on the frontier dominates it. If the frontier runs dry, we fail."
 
@@ -264,12 +266,9 @@
 
     - Say: Beyer = "BYE-er", like "buyer".
   ]
-  - Gadget analysis as a #stress[Configurable Program Analysis] (CPA) @beyer2007cpa
-    - Abstract interpretation over P-Code
-    - Bounded and loop-free; states are #stress[merged] when paths reconverge
-    - Composes simple analyses into one #stress[compound state]
-  - Output: one or more effects $Phi$, each describing one or more _paths_
-    - These are the gadget inputs to the search loop
+  - A #stress[Configurable Program Analysis] (CPA) @beyer2007cpa over P-Code
+    - Bounded, loop-free; states #stress[merge] where paths reconverge
+  - Output: #stress[effects], each covering one or more _paths_
 ][
   // Abstract CFG: a function body (muted) with two gadget regions found at the
   // bottom: a plain linear run, and a branch whose arms reconverge (joined, ⊔).
@@ -353,14 +352,14 @@
       // Exits: one effect summary each.
       fletcher.node(
         (0, 6),
-        text(size: 12pt, fill: ox.header)[$Phi_"lin"$],
+        text(size: 12pt, fill: ox.header)[effects],
         name: <pl>,
         stroke: none,
         fill: none,
       )
       fletcher.node(
         (2, 7),
-        text(size: 12pt, fill: ox.accent)[$Phi$],
+        text(size: 12pt, fill: ox.accent)[effects],
         name: <pg>,
         stroke: none,
         fill: none,
@@ -418,53 +417,46 @@
   },
 )
 
-#cols-slide(title: [Location lattice], columns: (1fr, 1.4fr))[
-  #speaker-note(time: 0.2)[
-    "The compound state has two parts. The first is the location: where is control?"
+#cols-slide(title: [The compound state], columns: (1fr, 1.4fr))[
+  #speaker-note(time: 0.3)[
+    "The compound state has two parts. The first is the location: where is control? Either a constant address in the gadget, or an indirect branch, whose target we track as a value."
 
-    "That's either a constant address in the gadget, or an indirect branch, whose target we track as a value."
+    "The second is the values: what does each varnode hold? Each is a symbolic value over the entry state."
 
-    "The lattice is flat: two different locations join to top. That's what separates paths that reconverge from flows that diverge."
-  ]
-  - Compound state, part one: #stress[where] is control?
-  - Two kinds of location
-    - #stress[Const]: a concrete address inside the gadget
-    - #stress[Indirect]$(v)$: a branch to target value $v$
-  - Flat: distinct locations join to $top$
-][
-  #align(center + horizon, flat-lattice(
-    (
-      ([`0x401a2c`], [Const]),
-      ([`0x401a31`], [Const]),
-      ([$"Entry"(mono("rax"))$], [Indirect]),
-      ([$"Load"(mono("rsp"), 0)$], [Indirect]),
-    ),
-    width: 16,
-  ))
-  #align(center, diag-label[Indirect locations shown by their target $v$])
-]
-
-#cols-slide(title: [Value lattice], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.2)[
-    "The second part is the values: what does each varnode hold? Each is a symbolic value over the entry state."
-
-    "This lattice is flat too: two equal values join to themselves, and anything else joins to top. A write on only one path also goes to top."
+    "Both lattices are flat: two equal elements join to themselves, anything else joins to top. A write on only one path also goes to top. Different locations joining to top is what separates paths that reconverge from flows that diverge."
 
     "A join loses precision but never soundness: a top value can't satisfy any semantic requirement, so losing it is safe."
   ]
-  - Compound state, part two: #stress[what] does each varnode hold?
-  - Elements are symbolic values over the entry state
-  - Flat: $v_1 union.sq v_2 = v_1$ if $v_1 = v_2$, else $top$
-    - A write on only one path is also $top$
+  #stress[Location]: where is control?
+  - A #stress[Const] address, or an #stress[Indirect] branch target
+  #v(.4em)
+  #stress[Values]: what is in memory?
+  - Symbolic values over the entry state
+  #v(.4em)
+  Both #stress[flat]: unequal elements join to $top$
 ][
-  #align(center + horizon, flat-lattice(
-    (
-      ([$1$], [Const]),
-      ([$"Entry"(mono("rdx"))$], [Entry]),
-      ([$"Entry"(mono("rsp")) + 16$], [BinOp]),
+  #set align(center + horizon)
+  #stack(
+    spacing: 1.2em,
+    flat-lattice(
+      (
+        ([`0x401a2c`], [Const]),
+        ([`0x401a31`], [Const]),
+        ([`rax`], [Indirect]),
+        ([`[rsp]`], [Indirect]),
+      ),
+      width: 16,
     ),
-    gap: 3,
-  ))
+    flat-lattice(
+      (
+        ([$1$], [Const]),
+        ([`rdx`], [Entry]),
+        ([`rsp + 16`], [BinOp]),
+      ),
+      gap: 3,
+      width: 16,
+    ),
+  )
 ]
 
 // The CPA run on two small gadgets: abstract states (location ℓ, values) on
@@ -495,10 +487,7 @@
   inset: inset,
 )
 #let ex(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
-#let comp(v) = $"Indirect"(#v)$
-#let off(k) = $"Load"(mono("rsp"), #k)$
 #let ins(addr, code) = [#text(fill: diag.label, raw(addr)) #h(.4em) #code]
-#let ram(a) = $mono("ram")[mono(#a)]$
 
 #cols-slide(
   title: [Gadget analysis with the compound state],
@@ -533,9 +522,9 @@
       <a0>,
       <a1>,
       label: st[
-        $ell = #ram("0x401008")$ \
-        $mono("rsi") |-> "Entry"(mono("rbx"))$ \
-        $mono("rdx") |-> "Entry"(mono("rdx"))$
+        $ell$ = `0x401008` \
+        `rsi ↦ rbx` \
+        `rdx ↦ rdx`
       ],
       label-side: left,
       label-pos: 0.6,
@@ -545,9 +534,9 @@
       <a0>,
       <a2>,
       label: st[
-        $ell = #ram("0x40100f")$ \
-        $mono("rsi") |-> "Entry"(mono("rbx"))$ \
-        $mono("rdx") |-> "Entry"(mono("rdx"))$
+        $ell$ = `0x40100f` \
+        `rsi ↦ rbx` \
+        `rdx ↦ rdx`
       ],
       label-side: right,
       label-sep: .6em,
@@ -556,18 +545,18 @@
       <a1>,
       <a2>,
       label: st[
-        $ell = #ram("0x40100f")$ \
-        $mono("rsi") |-> "Entry"(mono("rbx"))$ \
-        $mono("rdx") |-> 1$
+        $ell$ = `0x40100f` \
+        `rsi ↦ rbx` \
+        `rdx ↦ 1`
       ],
       label-side: left,
       label-pos: 0.3,
       label-sep: .6em,
     )
     exit-node((0, 3), <a3>, ox.success)[
-      $ell = #comp(off(8))$ \
-      $Phi = {mono("rdi") |-> #off(0), med mono("rsi") |-> "Entry"(mono("rbx")),$ \
-      $mono("rdx") |-> top, med mono("rsp") |-> "Entry"(mono("rsp")) + 16}$
+      $ell$ = `[rsp+8]` \
+      `rdi ↦ [rsp]`, `rsi ↦ rbx`, \
+      `rdx ↦ `$top$, `rsp ↦ rsp + 16`
     ]
     ex(<a2>, <a3>)
   }))
@@ -585,25 +574,22 @@
       ex(
         <b0>,
         <b1>,
-        label: st[$mono("rcx") != 0$],
+        label: st[`rcx != 0`],
         label-side: right,
         label-sep: .5em,
       )
       ex(
         <b0>,
         <b2>,
-        label: st[$mono("rcx") = 0$],
+        label: st[`rcx == 0`],
         label-side: left,
         label-sep: .5em,
       )
-      let exit-lbl(phi, v) = align(center, text(
+      let exit-lbl(name, v) = align(center, text(
         size: 11pt,
-      )[#phi \ $ell = #comp(v)$])
-      exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl(
-        $Phi_1$,
-        $"Entry"(mono("rax"))$,
-      ))
-      exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl($Phi_2$, off(0)))
+      )[#name \ $ell$ = #v])
+      exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl([effect 1], `rax`))
+      exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl([effect 2], `[rsp]`))
       ex(<b1>, <b3>)
       ex(<b2>, <b4>)
     },
@@ -628,23 +614,23 @@
 
     "Some example goals: a constant, a computation, and preservation. Unlike a `crackers` reference program, there's no fixed order or length."
   ]
-  #stress[Effects] $ell |-> v$ #muted[(descriptive)]
+  #stress[Effects] `rax ↦ rbx` #muted[(descriptive)]
   - What a gadget #emph[does], over its entry state
   - Produced by the CPA
-  - Compose by #stress[concat] $Phi_1 ; Phi_2$
+  - Compose by #stress[concatenation]
 ][
-  #stress[Goals] $ell := v$ #muted[(prescriptive)]
+  #stress[Goals] `rax := 40` #muted[(prescriptive)]
   - What a chain #emph[must achieve]
   - Written by the user: the specification
-  - Compose by #stress[merge] $G_1 union.sq G_2$ (may fail: $bot$)
+  - Compose by #stress[merging], which may conflict
 ][
   #set text(size: 16pt)
   #v(1em)
-  $mono("rax") := 40$ #h(.4em) #muted[constant]
+  `rax := 40` #h(.4em) #muted[constant]
 
-  $mono("rax") := "Entry"(mono("rbx")) + 5$ #h(.4em) #muted[computation]
+  `rax := rbx + 5` #h(.4em) #muted[computation]
 
-  $mono("rax") := "Entry"(mono("rax"))$ #h(.4em) #muted[preservation (trivial)]
+  `rax := rax` #h(.4em) #muted[preservation]
 
   #v(.6em)
   #grayed(
@@ -652,60 +638,83 @@
   )[No enforced order or length, unlike a `crackers` reference program]
 ]
 
-#cols-slide(title: [Matching an effect against a goal], columns: (1.6fr, 1fr))[
-  #speaker-note(time: 0.6)[
-    "Matching an effect against goals gives the residual goals that have to hold before the gadget runs. It's a weakest precondition over SpIL."
+#slide(title: [Matching gadgets against goals])[
+  #speaker-note(time: 0.7)[
+    "Matching asks: what has to be true before this gadget runs, so the goal holds after it? The answer is the gadget's residual: the goals still left, plus constraints on the chain's data."
 
-    "For each goal: if the gadget doesn't touch that location, the goal passes through. If it writes it, the written value has to equal the goal, rewritten over the entry state. If it writes top, the gadget is rejected."
+    "First: `pop rax` reads from the stack, which the chain controls, so the goal is discharged. It becomes a constraint on the bytes at the stack pointer, and nothing is left to do. This is how goals leave the search."
 
-    "This is the first step of the example from the start. For `mov rax, rbx; pop rdi; ret`, the goal `rax` := 40 becomes `rbx` := 40, and `rdi` := 0 becomes a constraint on the stack: whatever is at the stack pointer has to be 0. I added `rsi` := 7 to show the pass-through case: the gadget doesn't touch `rsi`, so the goal stays as it is."
+    "Second: `mov rax, rcx` copies a register, so the goal just moves to `rcx`. The gadget doesn't touch `rsi`, so that goal passes through unchanged."
+
+    "Third: goals can be expressions. `lea` computes `rcx + 8`; matching that against `rbx + 8` term by term leaves the goal `rcx := rbx`."
+
+    "Last: the same gadget now needs `rcx` to be 5, but another goal needs it to be 6. Merging the two fails, and the gadget is rejected. A gadget that matches no goal at all is rejected too, since it makes no progress."
   ]
-  - $"match"(Phi, G)$: the #stress[residual] goals $G'$ that must hold #emph[before] the gadget runs
-    - A weakest precondition, computed over SpIL
-  - Per goal $ell := v$:
-    - $ell$ untouched by $Phi$: the goal passes through
-    - $Phi$ writes $ell |-> e$: require $e = v$, rewritten over the entry state
-    - $Phi$ writes $ell |-> top$: $bot$, gadget rejected
-  - Residuals merge with $union.sq$; conflicts give $bot$
-][
-  #set text(size: 16pt)
-  #align(center + horizon, stack(
-    spacing: .9em,
-    scale(130%, reflow: true, diag-gadget(
-      [`mov rax, rbx`],
-      [`pop rdi`],
-      [`ret`],
-    )),
-    $G = {mono("rax") := 40, med mono("rdi") := 0, med mono("rsi") := 7}$,
+  // One panel per rule: the gadget, the goals after it, and what must hold before.
+  #let panel(name, gadget, after, before) = align(center + top, stack(
+    spacing: .75em,
+    stress(name),
+    diag-box(inset: (x: .7em, y: .55em), stack(spacing: .55em, ..gadget)),
+    after,
     sym.arrow.b,
-    $G' = {mono("rbx") := 40, med mono("rsi") := 7}$,
-    diag-label[plus the patch constraint $"Offset"(mono("rsp"), 0) = 0$],
+    before,
+  ))
+  #let cons(body) = stack(spacing: .45em, text(size: 14pt, fill: ox.muted)[constraint], body)
+  #let goals(..gs) = stack(spacing: .5em, ..gs.pos())
+  #align(center, text(size: 18pt)[
+    What must hold #stress[before] the gadget, so the goals hold #stress[after]?
+  ])
+  #set text(size: 16pt)
+  #show raw: set text(size: 15pt)
+  #align(center + horizon, grid(
+    columns: (auto,) * 4,
+    column-gutter: 2.5em,
+    panel(
+      [Discharged],
+      (`pop rax`, `ret`),
+      `rax := 5`,
+      stack(spacing: .9em, text(size: 14pt, fill: ox.muted)[no goals left], cons(`[rsp] = 5`)),
+    ),
+    panel(
+      [Moved],
+      (`mov rax, rcx`, `ret`),
+      goals(`rax := 5`, `rsi := 7`),
+      goals(`rcx := 5`, `rsi := 7`),
+    ),
+    panel(
+      [Decomposed],
+      (box(`lea rax, [rcx+8]`), `ret`),
+      `rax := rbx + 8`,
+      `rcx := rbx`,
+    ),
+    panel(
+      [Rejected],
+      (`mov rax, rcx`, `ret`),
+      goals(`rax := 5`, `rcx := 6`),
+      goals(`rcx := 5`, text(size: 14pt, fill: ox.danger)[✗ conflict], `rcx := 6`),
+    ),
   ))
 ]
-
-
-
 
 #cols-slide(title: [Indirect side-effects])[
   #speaker-note(time: 0.2)[
     "Gadgets often touch memory incidentally. Earlier tools either throw those gadgets away or slow down a lot."
 
-    "In SpIL, an incidental write is just another effect, and matching turns it into patch constraints: the pointer has to be controlled, and has to point at legal memory."
+    "In SpIL, an incidental write is just another effect, and matching turns it into constraints: the pointer has to be controlled, and has to point at legal memory."
 
     "For example, `mov [rbx+8], rax` leaves `rbx` bound to a value whose `+8` is writable."
   ]
-  - Gadgets often read or write memory #emph[incidentally]
-    - Prior tools discard them, or slow down when they are included
-  - In SpIL, an incidental access is just another effect $"Indirect"(v) |-> dots$
-  - Matching turns it into #stress[patch constraints]: its pointer must be a controlled value in legal memory
-    - Detected syntactically, resolved by the same residual step
+  - Gadgets often touch memory #emph[incidentally]
+    - Prior tools discard them, or slow down
+  - In SpIL it's just another effect: `[rbx+8] ↦ rax`
+  - Matching makes it a #stress[constraint]: pointer controlled, memory legal
 ][
   #align(center + horizon, scale(140%, reflow: true, stack(
     spacing: 1em,
     diag-gadget(([`mov [rbx+8], rax`], diag.highlight), [`pop rdi`], [`ret`]),
-    diag-label[$"Indirect"(mono("rbx") + 8) |-> "Entry"(mono("rax"))$],
+    diag-label[`[rbx+8] ↦ rax`],
     sym.arrow.b,
-    diag-label[residual: $mono("rbx") := "Bind"_1$,\ $"Bind"_1 + 8 in$ writable],
+    diag-label[goal `rbx := b`\ constraint: `b + 8` writable],
   )))
 ]
 
@@ -722,16 +731,14 @@
 
     "Because the search runs backwards, the first gadget we find is the last one to execute."
 
-    "States are goal sets plus patch constraints, and a state is pruned when another one dominates it. SMT is only used to concretise a finished patch. Unlike `crackers`, if that fails we just drop the candidate and carry on: nothing is learned from it."
+    "States are goal sets plus constraints, and a state is pruned when another one dominates it. SMT is only used to concretise a finished chain. Unlike `crackers`, if that fails we just drop the candidate and carry on: nothing is learned from it."
 
-    "The closest prior work is RiscyROP, which also searches backwards from the goal, but with backtracking."
+    "The closest prior work is RiscyROP, from Cloosters et al. in 2022: symbolic gadget analysis for RISC-V and ARM, which also searches backwards from the goal, but with backtracking. It scales poorly in Ropbot's evaluation."
   ]
-  - Start from the spec's goal set $G$
-  - For each gadget, take the residual $"match"(Phi_gamma, G)$
-  - Repeat until the residual is #stress[trivial]
-    - First gadget found executes last
-  - States are goal sets, pruned by #stress[dominance]
-  - SMT only to concretise a finished patch
+  - From the spec's goals, match every gadget
+  - Repeat on what's left until #stress[nothing] is: first gadget found runs last
+  - States pruned by #stress[dominance]
+  - SMT only to concretise a finished chain
   - Closest prior work: RiscyROP @cloosters2022riscyrop
 ][
   #align(center + horizon, stack(spacing: 1em, wp-fig(), diag-label[
@@ -745,17 +752,17 @@
 
     "This idea is from Ropbot. Each step of the chain advances it by a fixed amount, and the memory it steps over is its patch. The gadget reads its values and its next PC from there. Put two patches side by side, and their gadgets run one after the other."
 
+    "Those constraints are equalities over the patch bytes; the actual bytes are only chosen at the very end, by SMT."
+
     "I change three things. The chain runs on a virtual PC, which doesn't have to be the stack pointer. Patches hold SpIL equality constraints rather than concrete bytes. And the patch rules are checked on the finished chain, not on every gadget, so a gadget that breaks them on its own can still be used."
   ]
   #set text(size: 18pt)
   #stress[From Ropbot] @zeng2026ropbot
-  - Each step advances the chain by a fixed $n$: its #stress[patch]
-  - Values and the next PC come from inside the patch
-  - Patches side by side #sym.arrow gadgets in sequence
+  - Each step advances the chain by $n$ bytes: its #stress[patch]
+  - Values and next PC come from the patch
   #v(.4em)
   #stress[Changed]
-  - A #stress[virtual PC] (vPC), not necessarily the stack pointer
-  - Patches hold #stress[SpIL equality constraints], not bytes
+  - Patches hold #stress[SpIL equality constraints] which encode discharged goals
   - Rules apply to the #stress[finished chain], not each gadget
 ][
   #align(center + horizon, stack(
@@ -775,7 +782,7 @@
         )
         content((w / 2, -(i + .5) * h), text(size: 14pt, body))
       }
-      cell(0)[$"Offset"(mono("rsp"), 0) = 0$]
+      cell(0)[`[rsp] = 0`]
       cell(
         1,
         fill: diag.highlight,
@@ -832,25 +839,6 @@
   ))
 ]
 
-#cols-slide(title: [Patch encoding], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.4)[
-    "Concretely, a patch records how gadgets' effects meet the goals: its size, its first gadget, its constraints and its destination."
-
-    "Constraints are equalities over values rooted in the patch bytes. Conflicts are found syntactically by byte range, and semantically with SMT."
-
-    "And the actual bytes are only chosen at the very end, by SMT. That's the concretise step of the search loop."
-  ]
-  #set text(size: 18pt)
-  - #stress[A patch records how gadgets' SpIL effects fulfil SpIL goals]
-  - Patch $p = (n, a, C, d)$: size, first gadget, constraints, destination as SpIL value
-  - $C$: equalities over SpIL values rooted in patch bytes
-    - Constraints generated during search
-    - Conflicts found syntactically, by byte range and semantically via SMT
-  - Bytes chosen only at the end, by SMT
-][
-  #align(center + horizon, image("../figures/patch-encoding.pdf", height: 100%))
-]
-
 #focus-slide[Guarded Synthesis #speaker-note(time: 0.1)[
     "Now the branching-time part of the title: guarded chains."
   ]]
@@ -865,19 +853,17 @@
 
     "Building one takes four steps: the guard prefix, scheduling, padding, and the merge."
   ]
-  - A guarded chain, after Dijkstra's guarded commands:
+  - After Dijkstra's guarded commands:
     $ C_G := "if" f(v) "then" C_1 "else" C_2 $
-    - $f(v)$: a predicate over the chain's #emph[runtime] state
-    - Arms are patches $p_1, p_2$, and may themselves be guarded
-  - Use cases
-    - #stress[Failure handling]: `mmap` returns $-1$ #sym.arrow `exit`
-    - #stress[Targeting]: `geteuid() == 0` #sym.arrow shell
-  - No other tool can #emph[express] these specs
+    - $f(v)$ over #emph[runtime] state; arms may nest
+  - #stress[Failure handling]: `mmap` fails #sym.arrow `exit`
+  - #stress[Targeting]: `geteuid() == 0` #sym.arrow shell
+  - No other tool can #emph[express] these
 ][
   #stress[Algorithm]
-  + Synthesise a #stress[guard prefix] ending in a guard gadget
-  + #stress[Schedule] prefix and arm patches so no offsets overlap
-  + Fill the gaps with #stress[padding] chains, equalising the vPC shift
+  + #stress[Guard prefix] ending in a guard gadget
+  + #stress[Schedule] arms so no offsets overlap
+  + #stress[Pad] the gaps
   + #stress[Merge] both paths into one patch
 ]
 
@@ -889,10 +875,9 @@
 
     "The `jne` either falls through to a `ret`, or calls a function pointer read from the patch."
   ]
-  - A gadget with #stress[two controllable exits], selected by a comparison
-    - The CPA keeps them separate: their locations do not match
-  - Common wherever code dispatches through function pointers
-    - e.g. the loop in `__libc_csu_init`, already a favourite of prior work @zeng2026ropbot
+  - #stress[Two controllable exits], selected by a comparison
+  - Common wherever code calls through function pointers
+    - e.g. the `__libc_csu_init` loop @zeng2026ropbot
   #v(.6em)
   #align(center, image("../figures/guarded-gadget.pdf", width: 78%))
   #align(
@@ -910,17 +895,11 @@
     "So we constrain both exits independently, search for that residual as usual, then append the guard gadget. We also try the negated guard with the arms swapped."
   ]
   #set text(size: 18pt)
-  - P-Code writes every branch condition as a boolean guard varnode for `CBRANCH`: just another SpIL value
-  - Matching gadget guard $v_gamma$ to spec guard $v$ yields data movement:
-    #align(
-      center,
-    )[$"match"(mono("r1") = 0, mono("r0") = 0) = {mono("r1") := mono("r0")}$]
-  - Constrain #emph[both] exits independently:
-    #align(center, text(
-      size: 15pt,
-    )[$R_d = "match"(v_gamma, v) union.sq "constrain"(Phi_1) union.sq "constrain"(Phi_2)$])
-  - Search for $R_d$ as usual, then append $gamma$
-  - Also try $not v_gamma$ with the arms swapped
+  - A branch condition is just another SpIL value, so guards #stress[match like goals]:
+    #align(center, box[`r1 == 0` vs. `r0 == 0` #sym.arrow goal `r1 := r0`])
+  - Add goals pinning #emph[both] exits' destinations to the patch
+  - Search for those goals as usual, then append the guard gadget
+  - Also try the negated guard with the arms swapped
 ][
   #align(center + horizon, stack(
     spacing: 1em,
@@ -935,13 +914,11 @@
 
     "Each gap gets a padding chain that just advances the virtual PC by the size of the gap. Padding is memoised by size."
   ]
-  - Fix the prefix; the shorter path is $p_"min"$, its arm $p_"slide"$
-  - The other path and its arm form $p_"maj"$
-  - Slide $p_"slide"$ right by $i = 0, 1, dots$
-    - Rewrite $"Offset"("vPC", n) -> "Offset"("vPC", n + i)$
-    - Stop at the first $i$ with no overlap with $p_"maj"$: a #emph[syntactic] check
+  - Shorter path $p_"min"$, longer $p_"maj"$
+  - Slide $p_"min"$'s arm $p_"slide"$ right by $i = 0, 1, dots$
+    - Stop at the first $i$ with no overlap: a #emph[syntactic] check
   - Fill each gap of size $k$ with a padding chain:
-    $ "FrontierSearch"({"vPC" := "vPC" + k}) $
+    #align(center)[search for goal `vPC := vPC + k`]
     - Memoised per $k$; skipped after a no-return call
 ][
   #align(center + horizon, image(
@@ -1124,8 +1101,8 @@
     "Every chain goes through an independent angr validator with strict memory permissions. Validation is path-symbolic: the guard input stays symbolic, constrained only by the branch it's meant to take. Only fully verified chains count."
   ]
   #set text(size: 18pt)
-  - Used Ropbot's benchmark for #stress[linear] specs (which itself builds on that of crackers)
-  - Added Guarded tasks:
+  - #stress[Linear]: Ropbot's benchmark (built on `crackers`')
+  - #stress[Guarded] tasks, new:
     - `g.facefeed`: if `rax == 0` then `facefeed` else `ca11ab1e(0)`
     - `g.mmap`: `mmap`; on $-1$, `exit(1)` #muted[(failure handling)]
     - `g.execve`: shell only if `geteuid() == 0` #muted[(targeting)]
@@ -1438,7 +1415,7 @@
 
     "The rounds build on each other. What S&P asked for went into the USENIX version, and what USENIX asked for is going into WOOT. Each colour is one version of the paper: quotes are tagged with who said them, and an arrow tag means the change went into that version."
 
-    "There are six concrete asks. I'll take them one at a time."
+    "S&P also asked us to evaluate the CPA; that's the ablation we just saw, and USENIX didn't raise it again. That leaves five concrete asks."
   ]
   #align(center, text(size: 16pt)[
     // Drop the arrows to the tags' visual centre.
@@ -1512,27 +1489,7 @@
 ]
 
 #feedback-slide(
-  title: [2\. Evaluate the CPA],
-  when: in-usenix,
-  quotes: (
-    (
-      [#sp Rev. B],
-      [The CPA part is not evaluated — the paper claims it allows the tool to be much faster.],
-    ),
-  ),
-)[
-  #speaker-note(time: 0.2)[
-    "S&P asked what the CPA actually buys. We added an ablation to the USENIX version, and the USENIX reviewers didn't raise it again: switching off multi-block gadgets or side-effect handling costs a quarter and nearly a half of the chains on ARM."
-  ]
-  - CPA #stress[Ablations]
-  - e.g. aarch64 `facefeed`:
-    - Single-block only: #text(fill: ox.danger)[#abl-loss("B")]
-    - No side-effects: #text(fill: ox.danger)[#abl-loss("C")]
-  - Larger bound: $<=$ #a-gain, more timeouts
-]
-
-#feedback-slide(
-  title: [3\. Compare guarded synthesis to others],
+  title: [2\. Compare guarded synthesis to others],
   quotes: (
     (
       [#sp Rev. B],
@@ -1541,7 +1498,7 @@
   ),
 )[
   #speaker-note(time: 0.2)[
-    "This reviewer was confused"
+    "This reviewer conflated two things."
 
     "Arcanist and Ropbot can use a gadget that contains a branch, but they can't express a spec that branches. There's nothing to give them."
 
@@ -1555,7 +1512,7 @@
 ]
 
 #feedback-slide(
-  title: [4\. Why guarded chains, and how far do they go?],
+  title: [3\. Why guarded chains, and how far do they go?],
   quotes: (
     (
       [#sp Rev. A],
@@ -1583,7 +1540,7 @@
 ]
 
 #feedback-slide(
-  title: [5\. Linear gains are real, but uneven],
+  title: [4\. Linear gains are real, but uneven],
   quotes: (
     (
       [#sp Rev. B],
@@ -1618,11 +1575,11 @@
   - Better, but #stress[task-specific]
   - $+$ Arcanist, exrop, crackers #in-usenix
   - $+$ #stress[RiscyROP], ropc #for-woot
-  - De-emphasize lineary synth  #for-woot
+  - De-emphasize linear synthesis #for-woot
 ]
 
 #feedback-slide(
-  title: [6\. Too many contributions],
+  title: [5\. Too many contributions],
   when: for-woot,
   quotes: (
     (

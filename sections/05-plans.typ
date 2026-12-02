@@ -5,40 +5,15 @@
     "Finally: what's left, and how it gets submitted."
   ]]
 
-// ── Remaining work ──────────────────────────────────────────────────────
-
-#cols-slide(title: [Remaining work], columns: (1fr, 1.25fr))[
-  #speaker-note(time: 0.4)[
-    "Two of the review's technical points are already handled. Sound guarded validation is the soundness fix we just saw, and every guarded task has now been re-validated under it."
-
-    "And the reviewer's question about state preservation, whether an arm's inputs survive the prefix, already had an answer: preservation goals. We just never got the chance to respond."
-
-    "So what's left is experiments, all in progress for WOOT: RiscyROP on ARM and RISC-V, more real-world CVEs beyond wget, and scaling with goal-set size and nesting depth."
-
-    "The reviewers wanted stronger real-world motivation, so we're looking for more CVEs to demonstrate guarded chains on. If we find one in time it goes in the paper; if not, it goes in the dissertation."
-
-    "On performance, we've found the root cause of some of the blow-up in guarded synthesis: guard prefix searches were spending their whole budget on candidates that could never pass the final check. That's cut the number of timeouts, and the full re-run is going now."
-  ]
-  #let ok = text(fill: ox.success, weight: "bold", sym.checkmark)
-  #stress[Already addressed]
-  #set list(marker: ok)
-  - #stress[Sound guarded validation] \
-    #muted[Feedback 1; all guarded tasks re-validated]
-  - #stress[Preservation goals]: an arm's inputs survive the prefix and padding \
-    #muted[Answers Rev. A's question; we never got to respond]
-][
-  #stress[Experiments] #muted[(in progress, for WOOT)]
-  - RiscyROP on aarch64 and riscv
-  - #stress[Performance]: root cause of guarded blow-up found; fewer timeouts #muted[(re-run in progress)]
-  - More real-world CVEs: paper if in time, else thesis
-  - Scaling with goal-set size and guard nesting depth
-]
-
 #slide(title: [Evaluation plan])[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.4)[
     "The evaluation is organised around four research questions, and all four are in progress for the WOOT submission."
 
     "Some pieces are already done: the CPA ablation, the five-tool linear comparison, sound guarded validation, and the wget case study, CVE-2017-13089."
+
+    "Still to come: RiscyROP on ARM and RISC-V, more real-world CVEs (paper if in time, otherwise the dissertation), and scaling with goal-set size and nesting depth."
+
+    "On performance, guard prefix searches were spending their budget on candidates that could never pass the final check. Fixing that has cut timeouts, and the full re-run is going now."
   ]
   // One row per question the evaluation chapter / paper must answer.
   #let st(fill, body) = text(size: .8em, fill: fill, weight: "medium", body)
@@ -72,6 +47,8 @@
     "Here's how this maps onto publications. `crackers` is published at USENIX Security '25, and feeds chapters 3 to 5."
 
     "`simulacrop`, refocused on guarded synthesis, goes to USENIX WOOT '27 in December, after the S&P and USENIX rejections. That covers chapters 6 to 8."
+
+    "If WOOT says no, the fallback is RAID or ACSAC '27, and I'll release a preprint and the code regardless. The thesis doesn't depend on acceptance."
   ]
   #set text(size: 17pt)
   #let tool(c, name) = text(font: mono-font, fill: c, weight: "medium", name)
@@ -88,33 +65,13 @@
 
     tool(ox.paper2)[simulacrop],
     [USENIX WOOT ’27],
-    [Refocused on guarded synthesis after S&P ’27 and USENIX Sec ’27; submit 17 Dec 2026],
+    [Refocused on guarded synthesis; submit 17 Dec 2026],
     [Ch. 6--8],
   ))
-]
-
-#cols-slide(title: [Revising simulacrop], columns: (1fr, 1fr, 1.2fr))[
-  #speaker-note(time: 0.4)[
-    "The reviewers' main points were: too many contributions; unclear novelty against Ropbot, Arcanist and RiscyROP; unsound guarded chains; and no evaluation of the CPA and SpIL."
-
-    "So the paper now leads with guarded synthesis, with linear synthesis as a baseline. Validation is sound, and it adds an ablation, a broader comparison, and RiscyROP."
-
-    "If WOOT says no, the fallback is RAID or ACSAC '27, and I'll release a preprint and the code regardless. The thesis doesn't depend on acceptance."
+  #v(.6em)
+  #grayed(text-size: 18pt)[
+    If WOOT says no: RAID or ACSAC ’27, with preprint + code release regardless
   ]
-  #stress[What reviewers said]
-  - Too many contributions; novelty vs. ropbot, Arcanist, RiscyROP
-  - Guarded chains unsound ($2x = 0$)
-  - CPA, SpIL not evaluated
-][
-  #stress[What we are changing]
-  - Lead with guarded synthesis; linear as baseline
-  - Sound validation, revalidate all
-  - Ablation, broader comparison, RiscyROP
-][
-  #stress[If WOOT says no]
-  - RAID ’27 or ACSAC ’27
-  - Preprint + code release anyway
-  - Thesis doesn't hinge on acceptance
 ]
 
 // ── Thesis submission ───────────────────────────────────────────────────

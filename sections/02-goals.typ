@@ -274,70 +274,10 @@
   ))
 ]
 
-#focus-slide[Existing Approaches\ (a sample) #speaker-note(time: 0.1)[
-    "Here's a sample of existing approaches. I'll rate each one on expressive power, flexibility and scalability."
+#focus-slide[Existing Approaches\ (a small sample) #speaker-note(time: 0.1)[
+    "Here are two existing approaches that set the scene for my work: SGC, which `crackers` builds on, and Ropbot, the current state of the art. I'll rate each on expressive power, flexibility and scalability."
     "The dissertation goes over more of these, and in more detail, but these serve to set the scene"
   ]]
-
-#cols-slide(title: "The Old-Fashioned Way", footer: rating-notes(
-  spec: "Anything the expert can express",
-  flex: "Any platform, any gadget",
-  scale: "Hours to days of expert effort",
-))[
-  #speaker-note(time: 0.2)[
-    "Shacham introduced ROP at CCS 2007 and showed it was Turing-complete, but didn't give an automated way to build chains."
-
-    "In practice, a lot of practitioners still write chains by hand, because the tools don't support their platform or can't express what they need."
-
-    "So you can express anything the expert can, on any platform, but it costs hours to days of expert time."
-
-    - Say: Shacham = "shah-KHAHM", guttural "ch" (unverified).
-  ]
-  - ROP introduced by Shacham @shacham2007geometry
-    - Proven Turing-Complete
-    - No automated technique presented
-  - Many Exploit Practitioners hand-write CR attacks
-    - Tools lack platform support
-    - Tools can't synthesize needed spec
-][#rating(none, spec: 5, flex: 5, scale: 0.1, size: 5cm)]
-
-#cols-slide(title: "ROPGadget", footer: rating-notes(
-  spec: "Fixed prewritten specification",
-  flex: "Requires fixed x86 gadgets",
-  scale: "Simple and fast",
-))[
-  #speaker-note(time: 0.2)[
-    "ROPGadget, by Salwan, is a practitioner tool from 2011, mostly an aid for manual work."
-
-    "Its autochainer builds only the one `execve` chain, from fixed x86 gadget patterns. Simple and fast, but that's all it does."
-
-    - Say: Salwan = "sal-WAHN" (unverified).
-  ]
-  - Exploit Practitioner tool published in 2011 @salwan2011ropgadget
-  - Mainly an aid in manual synthesis
-  - Includes "autochainer" for `execve`
-][
-  #rating(none, spec: 0.1, flex: 0.1, scale: 4.2, size: 5cm)
-]
-
-#cols-slide(title: "Q", footer: rating-notes(
-  spec: "Linear-time computation + function-calling",
-  flex: "Limited side-effects: gadgets sorted into fixed semantic categories",
-  scale: "Not specifically evaluated",
-))[
-  #speaker-note(time: 0.2)[
-    "Q, from Schwartz et al. in 2011, was the first academic synthesiser. Unfortunately there's no artifact available."
-
-    "It handles linear computation and function calls, but it sorts gadgets into fixed semantic categories, which limits how it deals with side effects. Scale wasn't evaluated."
-
-    - Say: Schwartz = "SHWORTS" (unverified).
-  ]
-  - Schwartz @schwartz2011q, 2011
-  - No artifact available
-  - First academic synthesizer
-][
-  #rating(none, spec: 3.5, flex: 3.2, scale: 0, size: 5cm)
-]
 
 #cols-slide(title: "SGC", footer: rating-notes(
   spec: "Concrete Register Assignments",
@@ -356,33 +296,6 @@
   - High flexibility, limited scalability
 ][
   #rating(none, spec: 2.5, flex: 5, scale: 1.5, size: 5cm)
-]
-
-#cols-slide(title: "RISCy ROP", footer: rating-notes(
-  spec: "Register control only (set registers, then call)",
-  flex: "Symbolic execution; first to target RISC-V and ARM64",
-  scale: "Gadget analysis times out on 22–28% of binaries; ~5× fewer verified chains than Ropbot",
-))[
-  #speaker-note(time: 0.2)[
-    "RiscyROP, from Cloosters et al. in 2022, analyses gadgets with symbolic execution. It targets RISC ISAs, RISC-V and AArch64, which don't have a stack-based `ret`."
-
-    "Specs are limited to register control: put values in registers, then jump to a target."
-
-    "It searches backwards from the goal, like `simulacrop` does, but with backtracking."
-
-    "It has scalability issues, in Ropbot's evaluation and in ours. In Ropbot's, on the same call-with-three-constants task, it verified 9 of 172 chains on aarch64 against Ropbot's 53, and 77 of 1000 on riscv against 362."
-
-    - Say: Cloosters = "KLOH-sters" (unverified).
-  ]
-  - Cloosters @cloosters2022riscyrop, 2022
-  - Symbolic gadget analysis
-  - RISC ISAs: no stack `ret`
-  - #stress[Backtracking] backwards search
-  - Ropbot's eval @zeng2026ropbot:
-    - aarch64: 9 / 172 #muted[(vs. 53)]
-    - riscv: 77 / 1000 #muted[(vs. 362)]
-][
-  #rating(none, spec: 2, flex: 3.5, scale: 1.5, size: 5cm)
 ]
 
 #cols-slide(title: "Ropbot", footer: rating-notes(
@@ -410,7 +323,7 @@
   ]]
 
 #blank-slide[
-  #speaker-note(time: 1, title: [Design goals])[
+  #speaker-note(time: 0.8, title: [Design goals])[
     - Three clicks.
 
     "We'd like to design an algorithm with three goals."
@@ -422,25 +335,22 @@
     "Third, do that without compromising on scale: match or beat the state of the art where the specs overlap."
   ]
   #stress[1. Greater Expressive Power]
-  - Support all specifications supported by other tools.
-  - Support specifications no other tool supports
+  - Everything other tools support, and specs none support
   #pause
   #stress[2. Greater Synthesis Flexibility]
-  - Do not require binning of gadgets into semantic categories
-  - Do not hardcode assumptions about gadget shape
-  - Do not hardcode assumptions about specific architectures
+  - No semantic binning of gadgets; no hardcoded gadget shapes or architectures
   #pause
   #stress[3. Without Compromising on Scale]
-  - Should still match or beat existing approaches on overlapping specifications
+  - Match or beat existing tools where specs overlap
 ]
 
 #slide[
-  #speaker-note(time: 0.4, title: [Two algorithms])[
+  #speaker-note(time: 0.2, title: [Two algorithms])[
     "I've developed two algorithms with these goals in mind. They strike different balances between them."
 
     "The first is `crackers`, published at USENIX Security 2025. The second is `simulacrop`, which I'm preparing for submission."
   ]
-  - Developed two algorithms for CR synthesis
-    - Alg 1: `crackers` @denhoed2025pcode #stress[USENIX Security 2025] (Thesis Chapters 3, 4, 5)
-    - Alg 2: `simulacrop` (preparing for submission) (Thesis Chapters 3, 6, 7, 8)
+  Two algorithms for CR synthesis:
+  - `crackers` @denhoed2025pcode: #stress[USENIX Security 2025] #muted[(Ch. 3–5)]
+  - `simulacrop`: preparing for submission #muted[(Ch. 3, 6–8)]
 ]

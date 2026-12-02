@@ -432,6 +432,15 @@
 
 // ── Theme entry point ───────────────────────────────────────────────────
 
+// Inline x86 is highlighted in figures only: inside `asm-plain` (and every
+// bullet list) it stays plain, so prose and struck-out code don't shout.
+#let _asm-plain = state("ox-asm-plain", 0)
+#let asm-plain(body) = {
+  _asm-plain.update(n => n + 1)
+  body
+  _asm-plain.update(n => n - 1)
+}
+
 #let oxford-theme(ratio: "16-9", show-progress: true, ..args, body) = {
   show: typslides.with(
     ratio: ratio,
@@ -471,6 +480,26 @@
     it,
   )
   show raw.where(block: false): set text(fill: ox.oxviridian)
+  // Inline x86 (anything starting with a mnemonic, or a label then one) is
+  // highlighted like P-Code; goals and other inline code stay plain.
+  show list: it => asm-plain(it)
+  show enum: it => asm-plain(it)
+  show raw.where(block: false): it => context if (
+    _asm-plain.get() == 0
+      and it.lang == none
+      and it.text.match(regex(
+        "^(\w+: )?(mov|movzx|lea|pop|push|ret|jmp|j[a-z]{1,3}|call|test|cmp|xor|and|or|add|sub|imul|syscall|nop)\b",
+      ))
+        != none
+  ) {
+    // The nested raw would get raw's 0.8em text size a second time.
+    text(size: 1em / 0.8, raw(
+      it.text,
+      lang: "x86asm",
+      syntaxes: "x86.sublime-syntax",
+      theme: "oxford.tmTheme",
+    ))
+  } else { it }
   show link: set text(fill: ox.link-color)
   show strong: set text(weight: "semibold", fill: ox.primary)
   set table(stroke: none)
