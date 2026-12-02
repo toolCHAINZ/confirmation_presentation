@@ -354,6 +354,22 @@
   on-node: ox.on-header, // text on a solid node
 )
 
+/// Check and cross marks, drawn rather than typeset: the body fonts lack ✓ and
+/// ✗, and the fallback glyphs look out of place. They take the surrounding
+/// text's colour and size, so `text(fill: …, size: …, check-mark)` works.
+#let _mark-stroke = (thickness: .13em, cap: "round", join: "round")
+#let check-mark = context box(width: .8em, height: .65em, curve(
+  stroke: (paint: text.fill, .._mark-stroke),
+  curve.move((.05em, .36em)),
+  curve.line((.3em, .6em)),
+  curve.line((.75em, .05em)),
+))
+#let cross-mark = context box(width: .6em, height: .6em, {
+  let s = (paint: text.fill, .._mark-stroke)
+  place(line(start: (.05em, .05em), end: (.55em, .55em), stroke: s))
+  place(line(start: (.55em, .05em), end: (.05em, .55em), stroke: s))
+})
+
 /// Muted caption beside or under a figure.
 #let diag-label(body) = text(size: diag.size, fill: diag.label, body)
 
