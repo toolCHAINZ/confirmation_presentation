@@ -327,7 +327,7 @@
 
 // Constraint families of the chain model; the same colours throughout.
 #let fam = (
-  consistency: ox.oxceruleanblue,
+  memory: ox.oxceruleanblue,
   branch: ox.oxplum,
   semantics: ox.oxgreen,
   spec: ox.oxsienna,
@@ -884,18 +884,34 @@
 
 #slide(title: [The chain model])[
   #speaker-note(time: 0.5)[
-    "This is the chain model for the gadget selection on the previous slide. It relates the candidate chain to the spec, and to any user-provided constraints. We make several types of assertions on this model."
+    "This is the chain model for the gadget selection on the previous slide. I'll build it up one assertion at a time."
 
-    "Along the bottom are the gadgets in the chain. The first type of constraint, consistency, logically connects the memory of each gadget to its temporal neighbors. Then there's branch: each gadget is constrained to branch to its successor."
+    "First, the gadgets in the candidate chain, each with its own symbolic memory."
 
-    "Along the top are the steps of the spec, also connected in sequence. We tie the specification's behavior to the chain's behavior by equating the output of each write or store in the specification to that of the corresponding step in the chain. We also assert any user-provided transition constraints here, which makes it easy to constrain things like memory accesses and values."
+    - Click.
 
-    "Finally, we have user-provided pre- and postconditions. These can enforce known values on the initial memory, such as data from a crash dump, and on the final memory and registers, which can encode parts of the user's goal."
+    "Memory: each gadget's output memory is its successor's input memory, so they run in sequence. The last gadget's output is the chain's final state."
 
-    "Note that the spec's inputs are free. Only a step's outputs constrain its gadget. That's why `RDI = COPY RBX` works: `rbx` can be anything, so SMT is free to assign it a valid pointer."
+    - Click.
+
+    "Branch: each gadget must transfer control to the next one."
+
+    - Click.
+
+    "Above, a model of the spec: its steps, also run in sequence, over their own memory, theta."
+
+    - Click.
+
+    "Semantics ties the two together: every location a step writes must hold the same value in the chain after the corresponding gadget. Only a step's outputs constrain its gadget, so the spec's inputs are free. That's why `RDI = COPY RBX` works: SMT is free to give `rbx` a valid pointer."
+
+    - Click.
+
+    "Finally, user-provided pre- and postconditions constrain it all: known initial values, say from a crash dump, and the goal on the final state."
   ]
-  #let fig = cetz.canvas(length: 1cm, {
+  // Stages: 1 gadgets, 2 memory, 3 branch, 4 spec, 5 semantics, 6 pre/post.
+  #let fig(n) = cetz.canvas(length: 1.15cm, {
     import cetz.draw: *
+    let at(st, body) = if n >= st { body } else { hide(body, bounds: true) }
     let xs = (4.2, 10.2, 16.2)
     let (gw, gh, sw) = (3.4, 2.0, 3.8)
     let (gy, sy) = (0, 3.5)
@@ -907,21 +923,23 @@
     for (k, x) in xs.enumerate() {
       // Step s_k of the spec.
       let ops = ex-ops.slice(starts.at(k), starts.at(k) + ex-partition.at(k))
-      rect(
-        (x - sw / 2, sy - .65),
-        (x + sw / 2, sy + .65),
-        fill: ox.paper1.lighten(88%),
-        stroke: 0.8pt + ox.paper1,
-        radius: 3pt,
-      )
-      content((x, sy + .65 + .4), text(
-        size: 15pt,
-        fill: ox.paper1,
-      )[$s_#(k + 1)$])
-      content((x, sy), text(size: 11pt, stack(
-        spacing: .35em,
-        ..ops.map(o => raw(o, lang: "pcode")),
-      )))
+      at(4, {
+        rect(
+          (x - sw / 2, sy - .65),
+          (x + sw / 2, sy + .65),
+          fill: ox.paper1.lighten(88%),
+          stroke: 0.8pt + ox.paper1,
+          radius: 3pt,
+        )
+        content((x, sy + .65 + .4), text(
+          size: 15pt,
+          fill: ox.paper1,
+        )[$s_#(k + 1)$])
+        content((x, sy), text(size: 11pt, stack(
+          spacing: .35em,
+          ..ops.map(o => raw(o, lang: "pcode")),
+        )))
+      })
       // Gadget g_k.
       rect((x - gw / 2, gy - gh / 2), (x + gw / 2, gy + gh / 2), ..diag-rect)
       content((x, gy - gh / 2 - .4), text(size: 15pt)[$g_#(k + 1)$])
@@ -930,95 +948,75 @@
         ..ex-gadgets.at(k),
       )))
       // Semantics: the step's outputs agree with the gadget's.
-      line(
+      at(5, line(
         (x, sy - .7),
         (x, gy + gh / 2 + .05),
         stroke: (paint: fam.semantics, thickness: 1pt, dash: "dashed"),
-      )
-      content((x + .12, (sy + gy + gh / 2) / 2 - .3), anchor: "west", text(
-        size: 11pt,
-        fill: fam.semantics,
-      )[semantics])
+      ))
     }
-    // Reference steps run in sequence too: untracked, so never in a core.
+    // Reference steps run in sequence too.
     for k in range(xs.len() - 1) {
       let (a, b) = (xs.at(k) + sw / 2, xs.at(k + 1) - sw / 2)
-      line((a + .1, sy), (b - .1, sy), stroke: (
-        paint: fam.untracked,
-        thickness: 0.9pt,
-        dash: "dashed",
-      ))
-      content(((a + b) / 2, sy + .3), text(
-        size: 12pt,
-        fill: fam.untracked,
-      )[$≐$])
+      at(4, line((a + .1, sy), (b - .1, sy), ..arrow(fam.untracked)))
     }
-    // Consistency and branch between consecutive gadgets.
+    // Memory and branch between consecutive gadgets.
     for k in range(xs.len() - 1) {
       let (a, b) = (xs.at(k) + gw / 2, xs.at(k + 1) - gw / 2)
-      line((a + .1, gy + .3), (b - .1, gy + .3), ..arrow(fam.consistency))
-      content(((a + b) / 2, gy + .62), text(
-        size: 12pt,
-        fill: fam.consistency,
-      )[$Sigma^#(k + 1) _"out" ≐ Sigma^#(k + 2) _"in"$])
-      line((a + .1, gy - .35), (b - .1, gy - .35), ..arrow(fam.branch))
-      content(((a + b) / 2, gy - .68), text(
-        size: 12pt,
-        fill: fam.branch,
-      )[next = addr])
+      at(2, line((a + .1, gy + .3), (b - .1, gy + .3), ..arrow(fam.memory)))
+      at(3, line((a + .1, gy - .35), (b - .1, gy - .35), ..arrow(fam.branch)))
     }
     // The last gadget's output state is the chain's final state, Σ_⊤.
     let (tw, th) = (1.3, 1.0)
-    let tx = xs.last() + gw / 2 + 2.6 + tw / 2
-    rect((tx - tw / 2, gy - th / 2), (tx + tw / 2, gy + th / 2), ..diag-rect)
-    content((tx, gy), text(size: 15pt)[$Sigma_top$])
-    let (a, b) = (xs.last() + gw / 2, tx - tw / 2)
-    line((a + .1, gy + .3), (b - .1, gy + .3), ..arrow(fam.consistency))
-    content(((a + b) / 2, gy + .62), text(
-      size: 12pt,
-      fill: fam.consistency,
-    )[$Sigma^#xs.len() _"out" ≐ Sigma_top$])
+    let tx = xs.last() + gw / 2 + 2.0 + tw / 2
+    at(2, {
+      rect((tx - tw / 2, gy - th / 2), (tx + tw / 2, gy + th / 2), ..diag-rect)
+      content((tx, gy), text(size: 15pt)[$Sigma_top$])
+      let (a, b) = (xs.last() + gw / 2, tx - tw / 2)
+      line((a + .1, gy + .3), (b - .1, gy + .3), ..arrow(fam.memory))
+    })
     // Pre on the chain's initial state, post on Σ_⊤.
-    let lx = xs.first() - gw / 2 - 1.1
-    line((lx - .9, gy), (xs.first() - gw / 2 - .75, gy), ..arrow(fam.spec))
-    content((lx - 1.0, gy), anchor: "east", text(size: 13pt, fill: fam.spec)[
-      #famtag(fam.spec)[pre]\ `rsp` $=$ #raw(ex-rsp.slice(0, 6) + "…")
-    ])
-    line((tx, gy - th / 2 - 1.0), (tx, gy - th / 2 - .1), ..arrow(fam.spec))
-    content((tx, gy - th / 2 - 1.15), anchor: "north", text(
-      size: 13pt,
-      fill: fam.spec,
-    )[#famtag(fam.spec)[post] `rdi` #sym.arrow `"/bin/sh"`])
+    at(6, {
+      let lx = xs.first() - gw / 2 - 1.1
+      line((lx - .9, gy), (xs.first() - gw / 2 - .1, gy), ..arrow(fam.spec))
+      content((lx - 1.0, gy), anchor: "east", text(size: 13pt, fill: fam.spec)[
+        #famtag(fam.spec)[pre]\ `rsp` $=$ #raw(ex-rsp.slice(0, 6) + "…")
+      ])
+      line((tx, gy - th / 2 - 1.0), (tx, gy - th / 2 - .1), ..arrow(fam.spec))
+      content((tx, gy - th / 2 - 1.15), anchor: "north", text(
+        size: 13pt,
+        fill: fam.spec,
+      )[#famtag(fam.spec)[post] `rdi` #sym.arrow `"/bin/sh"`])
+    })
   })
   #v(1fr)
-  #align(center, fig)
+  #align(center, for n in range(1, 7) { only(n, fig(n)) })
   #v(1fr)
-  #set text(size: 15pt)
-  #align(center, grid(
-    columns: (auto, auto, auto, auto),
-    column-gutter: (.6em, 2em, .6em),
-    row-gutter: .6em,
-    align: (right, left, right, left),
-    famtag(fam.consistency)[consistency],
-    [$Sigma^k_"out" ≐ Sigma^(k+1)_"in"$: run in sequence],
-    famtag(fam.semantics)[semantics],
-    [outputs of $s_k$: $Sigma^k_"out"$ agrees with $Theta^k_"out"$],
-
-    famtag(fam.branch)[branch],
-    [$"next"(g_k) = "addr"(g_(k+1))$],
-    famtag(fam.spec)[pre / post],
-    [the specification, on $Sigma^1_"in"$ and $Sigma_top$],
-
-    famtag(fam.untracked)[untracked],
-    [$Theta^k_"out" ≐ Theta^(k+1)_"in"$: spec steps in sequence],
-    [],
-    [],
-  ))
-  #v(.2em)
-  #align(
-    center,
-    diag-label[Spec inputs are free: only a step's #emph[outputs] constrain its gadget],
+  // One assertion per family, revealed with its part of the figure.
+  #let assertions = (
+    (2, fam.memory, [memory], $Sigma^k_"out" ≐ Sigma^(k+1)_"in"$),
+    (3, fam.branch, [branch], $"next"(g_k) = "addr"(g_(k+1))$),
+    (4, fam.untracked, [spec steps], $Theta^k_"out" ≐ Theta^(k+1)_"in"$),
+    (
+      5,
+      fam.semantics,
+      [semantics],
+      $Sigma^k_"out" scripts(≐)_("out"(s_k)) Theta^k_"out"$,
+    ),
+    (6, fam.spec, [pre / post], $"pre"(Sigma^1_"in") and "post"(Sigma_top)$),
   )
+  #set text(size: 16pt)
+  #align(center, grid(
+    columns: assertions.len(),
+    column-gutter: 1.8em,
+    row-gutter: .7em,
+    align: center + bottom,
+    ..assertions.map(((st, c, t, f)) => uncover(str(st) + "-", famtag(c, t))),
+    ..assertions.map(((st, c, t, f)) => uncover(
+      str(st) + "-",
+      box(text(size: 17pt, f)),
+    )),
+  ))
+  #v(.5em)
 ]
 
 #cols-slide(title: [Chain model: a satisfiable candidate], columns: (
@@ -1108,7 +1106,7 @@
       famtag(fam.semantics)[semantics $(s_1, g'_1)$],
       text(fill: ox.danger)[#sym.checkmark],
       famtag(fam.branch)[branch $(g'_1)$], muted[--],
-      famtag(fam.consistency)[consistency], muted[--],
+      famtag(fam.memory)[memory], muted[--],
     ),
     sym.arrow.b,
     grayed(text-size: 18pt)[conflict clause: $not a_(1,2)$],
