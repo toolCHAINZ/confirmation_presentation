@@ -489,6 +489,33 @@
 #let ex(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
 #let ins(addr, code) = [#text(fill: diag.label, raw(addr)) #h(.4em) #code]
 
+// The guard gadget as a CFG: two exits with different locations, kept apart
+// as two effects. Shown on the CPA slide and again on the guard-prefix slide.
+#let guard-cfg(scale: 1) = fletcher.diagram(
+  ..diag-fletcher,
+  spacing: (1em * scale, 2.2em * scale),
+  edge-stroke: diag.stroke,
+  {
+    let blk(pos, name, ..lines) = fletcher.node(
+      pos,
+      align(left, text(size: 13pt * scale, stack(spacing: .3em, ..lines.pos()))),
+      name: name,
+      inset: .5em,
+    )
+    let st(body) = text(size: 11pt * scale, body)
+    blk((0.5, 0), <b0>, [`test rcx, rcx`], [`jz L`])
+    blk((0, 1), <b1>, [`jmp rax`])
+    blk((1, 1), <b2>, [`L: ret`])
+    ex(<b0>, <b1>, label: st[`rcx != 0`], label-side: right, label-sep: .5em)
+    ex(<b0>, <b2>, label: st[`rcx == 0`], label-side: left, label-sep: .5em)
+    let exit-lbl(name, v) = align(center, text(size: 11pt * scale)[#name \ $ell$ = #v])
+    exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl([effect 1], `rax`))
+    exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl([effect 2], `[rsp]`))
+    ex(<b1>, <b3>)
+    ex(<b2>, <b4>)
+  },
+)
+
 #cols-slide(
   title: [Gadget analysis with the compound state],
   columns: (1.1fr, 1fr),
@@ -563,37 +590,7 @@
 ][
   #align(center, stress[Exits differ: two effects])
   #v(.4em)
-  #align(center, fletcher.diagram(
-    ..diag-fletcher,
-    spacing: (1em, 2.2em),
-    edge-stroke: diag.stroke,
-    {
-      blk((0.5, 0), <b0>, [`test rcx, rcx`], [`jz L`])
-      blk((0, 1), <b1>, [`jmp rax`])
-      blk((1, 1), <b2>, [`L: ret`])
-      ex(
-        <b0>,
-        <b1>,
-        label: st[`rcx != 0`],
-        label-side: right,
-        label-sep: .5em,
-      )
-      ex(
-        <b0>,
-        <b2>,
-        label: st[`rcx == 0`],
-        label-side: left,
-        label-sep: .5em,
-      )
-      let exit-lbl(name, v) = align(center, text(
-        size: 11pt,
-      )[#name \ $ell$ = #v])
-      exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl([effect 1], `rax`))
-      exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl([effect 2], `[rsp]`))
-      ex(<b1>, <b3>)
-      ex(<b2>, <b4>)
-    },
-  ))
+  #align(center, guard-cfg())
   #v(.6em)
   #align(
     center,
@@ -998,8 +995,8 @@
     "Four steps put them together. Synthesise a prefix ending in the guard gadget; schedule the arms so they don't overlap; pad the gaps; and merge everything into one guarded patch. Only the two tinted steps call linear synthesis; scheduling and merging are cheap, syntactic checks."
   ]
   // Ingredients (white boxes) feed a four-step pipeline that ends in one chain.
-  // Steps that invoke linear synthesis are tinted in simulacrop's colour.
-  #let synth = ox.paper2
+  // Steps that invoke linear synthesis are tinted in the deck's diagram blue.
+  #let synth = diag.ink
   #let build-fig = cetz.canvas(length: 1cm, {
     import cetz.draw: *
     let (bw, bh, gap) = (4.3, 1.3, 0.9)
@@ -1023,7 +1020,7 @@
         fill: if is-synth { synth.lighten(82%) } else { diag.fill },
         stroke: if is-synth { diag.stroke.thickness + synth } else { diag.stroke },
       )
-      let badge = if is-synth { synth } else { diag.node }
+      let badge = diag.node
       circle((x + 0.5, ys + bh / 2), radius: 0.3, fill: badge, stroke: none)
       content((x + 0.5, ys + bh / 2), text(
         size: 13pt,
@@ -1089,41 +1086,16 @@
 
     "That's an ordinary linear synthesis query. Solve it, append the gadget, and you have the guard prefix. If that fails, we also try the negated guard with the arms swapped. Real guard gadgets are common wherever code dispatches through function pointers, like the `__libc_csu_init` loop."
   ]
-  // One colour per part of the gadget's CFG, reused on the query row it produces.
-  #let (cg, c1, c2) = (ox.accent, ox.success, ox.header)
-  #let chip(c, body) = box(
-    fill: c.lighten(85%),
-    stroke: 0.6pt + c,
+  // The gadget's parts, in SpIL, become the parts of a linear synthesis query.
+  #let part(body) = box(
+    fill: diag.fill,
+    stroke: diag.stroke,
     inset: (x: .45em, y: .3em),
-    radius: 2pt,
+    radius: diag.radius,
     body,
   )
   #let to = text(fill: ox.muted, sym.arrow.r)
-  #let cfg = fletcher.diagram(
-    ..diag-fletcher,
-    spacing: (1.2em, 2.2em),
-    edge-stroke: diag.stroke,
-    {
-      let n(pos, body, name, ..args) = fletcher.node(
-        pos,
-        text(size: 15pt, body),
-        name: name,
-        inset: .55em,
-        ..args,
-      )
-      n((0.5, 0), stack(spacing: .35em, `test rcx, rcx`, `jz L`), <b0>, fill: cg.lighten(85%), stroke: 0.6pt + cg)
-      n((1, 1), `jmp rax`, <b1>)
-      n((0, 1), `L: ret`, <b2>)
-      n((1, 2), [to `rax`], <x1>, fill: c2.lighten(85%), stroke: 0.6pt + c2)
-      n((0, 2), [to `[rsp]`], <x2>, fill: c1.lighten(85%), stroke: 0.6pt + c1)
-      ex(<b0>, <b1>, label: text(size: 13pt)[`rcx != 0`], label-side: left, label-sep: .4em)
-      ex(<b0>, <b2>, label: text(size: 13pt)[`rcx == 0`], label-side: right, label-sep: .4em)
-      ex(<b1>, <x1>)
-      ex(<b2>, <x2>)
-    },
-  )
-  // Plain code here: the colours, not syntax highlighting, carry the mapping.
-  #asm-plain(grid(
+  #grid(
     columns: (auto, 1fr),
     column-gutter: 3em,
     align: horizon,
@@ -1133,12 +1105,13 @@
       text(size: 18pt)[$"if" #raw("rdi == 0") "then" C_1 "else" C_2$],
       v(1em),
       text(size: 14pt, fill: ox.muted)[guard gadget],
-      cfg,
+      guard-cfg(scale: 1.15),
     )),
     {
       set text(size: 18pt)
       table(
         columns: (auto, auto, auto),
+        stroke: none,
         align: (left + horizon, center + horizon, left + horizon),
         inset: (x: .5em, y: .6em),
         table.header(
@@ -1146,14 +1119,14 @@
           [],
           text(size: 14pt, fill: ox.muted)[guard-prefix query],
         ),
-        chip(cg)[guard `rcx == 0`], to, spil-goal[`rcx := rdi`],
-        chip(c1)[exit to `[rsp]`], to, spil-constraint[`[rsp] = &C₁`],
-        chip(c2)[exit to `rax`], to, spil-goal[`rax := &C₂`],
+        part[guard `rcx == 0`], to, spil-goal[`rcx := rdi`],
+        spil-effect[$ell$ `↦ [rsp]`], to, spil-constraint[`[rsp] = b1`],
+        spil-effect[$ell$ `↦ rax`], to, spil-goal[`rax := b2`],
       )
       v(.6em)
       grayed(text-size: 17pt)[Solve with #stress[linear synthesis], then append the gadget]
     },
-  ))
+  )
 ]
 
 #slide(title: [The guard prefix: two patches])[
