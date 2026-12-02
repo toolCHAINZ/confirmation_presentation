@@ -370,21 +370,31 @@
   place(line(start: (.55em, .05em), end: (.05em, .55em), stroke: s))
 })
 
-/// A SpIL constraint: a fact fixed in the chain's own data (a stack slot's
-/// value, a pointer's legality). Its own statement kind beside effects (`↦`)
-/// and goals (`:=`), so it gets its own look rather than a bare `=`: a tinted
-/// tag with a solid left edge. Same colour everywhere it appears.
-///   #spil-constraint[`[rsp] = 5`]   #spil-constraint[`b + 8` writable]
-/// (Not viridian: inline code already uses it.)
-#let spil-constraint-color = ox.oxroyalblue
-#let spil-constraint(body) = box(
-  fill: spil-constraint-color.lighten(88%),
-  stroke: (left: 2.5pt + spil-constraint-color),
-  inset: (x: .45em, y: .3em),
-  outset: (y: .05em),
-  radius: (right: 2pt),
-  body,
+/// SpIL statements. Three kinds, one look: a tinted tag with a solid left
+/// edge, told apart by colour (and by their operators, `↦` / `:=` / `=`).
+///   effect      what a gadget does         #spil-effect[`rax ↦ rbx`]
+///   goal        what the chain must reach  #spil-goal[`rax := 40`]
+///   constraint  a fact fixed in chain data #spil-constraint[`[rsp] = 5`]
+/// Same colour everywhere each appears. (Not viridian: inline code uses it.)
+#let spil-colors = (
+  effect: ox.oxvividgreen,
+  goal: ox.oxorange,
+  constraint: ox.oxroyalblue,
 )
+#let spil-tag(kind, body) = {
+  let c = spil-colors.at(kind)
+  box(
+    fill: c.lighten(88%),
+    stroke: (left: 2.5pt + c),
+    inset: (x: .45em, y: .3em),
+    outset: (y: .05em),
+    radius: (right: 2pt),
+    body,
+  )
+}
+#let spil-effect = spil-tag.with("effect")
+#let spil-goal = spil-tag.with("goal")
+#let spil-constraint = spil-tag.with("constraint")
 
 /// Muted caption beside or under a figure.
 #let diag-label(body) = text(size: diag.size, fill: diag.label, body)

@@ -655,20 +655,20 @@
       n((0, 1), author-icons, <u>, ..plain)
       n(
         (1, 0),
-        lane([Effects], [what a gadget #emph[does]], foot: [combine by concatenation], `rax ↦ rbx`, `rdi ↦ [rsp]`, `rsp ↦ rsp + 16`),
+        lane([Effects], [what a gadget #emph[does]], foot: [combine by concatenation], spil-effect(`rax ↦ rbx`), spil-effect(`rdi ↦ [rsp]`), spil-effect(`rsp ↦ rsp + 16`)),
         <e>,
         shape: fletcher.shapes.rect,
       )
       n(
         (1, 1),
-        lane([Goals], [what a chain #emph[must achieve]], foot: [combine by merging (may conflict)], `rax := 40`, `rdi := 0`),
+        lane([Goals], [what a chain #emph[must achieve]], foot: [combine by merging (may conflict)], spil-goal(`rax := 40`), spil-goal(`rdi := 0`)),
         <s>,
         shape: fletcher.shapes.rect,
       )
       n((2, 0.5), stress[match], <m>, ..plain)
       n(
         (3, 0.5),
-        lane([Before the gadget], [what is left to achieve], foot: [goals, plus #h(.2em)#spil-constraint[constraints]#h(.1em) on chain data], `rbx := 40`, spil-constraint[`[rsp] = 0`]),
+        lane([Before the gadget], [what is left to achieve], foot: [#spil-goal[goals] plus #spil-constraint[constraints] on chain data], spil-goal(`rbx := 40`), spil-constraint[`[rsp] = 0`]),
         <r>,
         shape: fletcher.shapes.rect,
       )
@@ -693,48 +693,61 @@
 
     "Rejected: now `rcx` must be both 5 and 6. The merge fails, and the gadget is out. So is any gadget that makes no progress."
   ]
-  // One panel per rule: the gadget, the goals after it, and what must hold before.
-  #let panel(name, gadget, after, before) = align(center + top, stack(
-    spacing: .75em,
-    stress(name),
-    diag-box(inset: (x: .7em, y: .55em), stack(spacing: .55em, ..gadget)),
-    after,
-    sym.arrow.b,
-    before,
-  ))
-  #let goals(..gs) = stack(spacing: .5em, ..gs.pos())
+  // One column per rule, laid out as a grid so each row lines up across the
+  // rules: name, gadget, goals after, the effect that rewrites them (on the
+  // arrow), and what must hold before.
+  #let gad(..lines) = diag-box(inset: (x: .7em, y: .55em), stack(spacing: .55em, ..lines))
+  #let col(..xs) = stack(spacing: .45em, ..xs.pos())
+  #let g = spil-goal
+  // Down-arrow with the effect sitting on its middle. The label is placed, so
+  // it takes no width and the arrow stays on the column's centre; its opaque
+  // fill hides the shaft behind it.
+  #let by(..effects) = box({
+    fletcher.diagram(
+      ..diag-fletcher,
+      fletcher.edge((0, 0), (0, 2), "-|>", stroke: 1.2pt + diag.ink),
+    )
+    place(center + horizon, box(width: 10em, align(center, stack(
+      spacing: .3em,
+      ..effects.pos().map(spil-effect),
+    ))))
+  })
   #align(center, text(size: 18pt)[
     What must hold #stress[before] the gadget, so the goals hold #stress[after]?
   ])
   #set text(size: 16pt)
   #show raw: set text(size: 15pt)
   #align(center + horizon, grid(
-    columns: (auto,) * 4,
-    column-gutter: 2.5em,
-    panel(
-      [Discharged],
-      (`pop rax`, `ret`),
-      `rax := 5`,
-      stack(spacing: .9em, text(size: 14pt, fill: ox.muted)[$emptyset$], spil-constraint[`[rsp] = 5`]),
-    ),
-    panel(
-      [Moved],
-      (`mov rax, rcx`, `ret`),
-      goals(`rax := 5`, `rsi := 7`),
-      goals(`rcx := 5`, `rsi := 7`),
-    ),
-    panel(
-      [Decomposed],
-      (box(`lea rax, [rcx+8]`), `ret`),
-      `rax := rbx + 8`,
-      `rcx := rbx`,
-    ),
-    panel(
-      [Rejected],
-      (`mov rax, rcx`, `ret`),
-      goals(`rax := 5`, `rcx := 6`),
-      goals(`rcx := 5`, text(size: 14pt, fill: ox.danger)[#cross-mark conflict], `rcx := 6`),
-    ),
+    columns: 4,
+    column-gutter: 3.6em,
+    row-gutter: (1.1em, 1.2em, .7em, .7em),
+    align: center + horizon,
+    stress[Discharged], stress[Moved], stress[Decomposed], stress[Rejected],
+    gad(`pop rax`, `ret`),
+    gad(`mov rax, rcx`, `ret`),
+    gad(box(`lea rax, [rcx+8]`), `ret`),
+    gad(`mov rax, rcx`, `ret`),
+    g(`rax := 5`),
+    col(g(`rax := 5`), g(`rsi := 7`)),
+    g(`rax := rbx + 8`),
+    col(g(`rax := 5`), g(`rcx := 6`)),
+    by(`rax ↦ [rsp]`), by(`rax ↦ rcx`), by(`rax ↦ rcx + 8`), by(`rax ↦ rcx`),
+    align(top, spil-constraint[`[rsp] = 5`]),
+    align(top, col(g(`rcx := 5`), g(`rsi := 7`))),
+    align(top, g(`rcx := rbx`)),
+    // The clashing goals, bracketed, with the marker hung off to the right
+    // (placed, so the goals stay centred under the arrow like the others).
+    align(top, context {
+      let gs = col(g(`rcx := 5`), g(`rcx := 6`))
+      let h = measure(gs).height
+      let s = 1pt + ox.danger
+      box(gs + place(left + horizon, dx: 100% + .35em, stack(
+        dir: ltr,
+        spacing: .4em,
+        box(width: .3em, height: h, stroke: (top: s, right: s, bottom: s)),
+        text(size: 14pt, fill: ox.danger)[#cross-mark conflict],
+      )))
+    }),
   ))
 ]
 
@@ -748,15 +761,15 @@
   ]
   - Gadgets often touch memory #emph[incidentally]
     - Prior tools either reject them, or accept them at considerable runtime cost @bailluet2025arcanist 
-  - In SpIL it's just another effect: `[rbx+8] ↦ rax`
+  - In SpIL it's just another effect: #spil-effect[`[rbx+8] ↦ rax`]
   - Matching makes it a #stress[constraint]: pointer controlled, memory legal
 ][
   #align(center + horizon, scale(140%, reflow: true, stack(
     spacing: 1em,
     diag-gadget(([`mov [rbx+8], rax`], diag.highlight), [`pop rdi`], [`ret`]),
-    diag-label[`[rbx+8] ↦ rax`],
+    spil-effect(diag-label[`[rbx+8] ↦ rax`]),
     sym.arrow.b,
-    diag-label[goal `rbx := b`],
+    spil-goal(diag-label[`rbx := b`]),
     spil-constraint(diag-label[`b + 8` writable]),
   )))
 ]
@@ -1074,9 +1087,9 @@
           [],
           text(size: 14pt, fill: ox.muted)[guard-prefix query],
         ),
-        chip(cg)[guard `rcx == 0`], to, [goal `rcx := rdi`],
+        chip(cg)[guard `rcx == 0`], to, spil-goal[`rcx := rdi`],
         chip(c1)[exit to `[rsp]`], to, spil-constraint[`[rsp] = &C₁`],
-        chip(c2)[exit to `rax`], to, [goal `rax := &C₂`],
+        chip(c2)[exit to `rax`], to, spil-goal[`rax := &C₂`],
       )
       v(.6em)
       grayed(text-size: 17pt)[Solve with #stress[linear synthesis], then append the gadget]
