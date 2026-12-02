@@ -785,6 +785,34 @@
   ]))
 ]
 
+#cols-slide(title: [Patches], columns: (1fr, 1fr))[
+  #speaker-note(time: 0.4)[
+    "Last piece of the linear story: what the search outputs. We borrow Ropbot's idea of a patch: the stretch of the chain's stack that a chain owns. Each gadget reads its values and its next PC at fixed offsets in it, measured from a virtual PC, which needn't be the stack pointer."
+    "Patches are constructed so that concatenating them in space concatenates their effects in time."
+
+    "The output of our linear synthesis is a patch. Our patches hold SpIL equality constraints, which
+    embody discharged SpIL goals."
+
+    ""
+  ]
+  #stress[Patch] (from Ropbot @zeng2026ropbot): a stretch of stack owned by a chain
+  - Constructed so that concatenating patches in space concatenates chains in time:
+    $ underbrace(p_1 dot p_2, "adjacent in memory") quad arrow.r.double quad underbrace(Phi_1 ";" Phi_2, "their effects, in sequence") $
+  #v(.4em)
+  - Linear synthesis #stress[outputs a patch]
+  - It holds #stress[SpIL equality constraints]
+
+][
+  #align(center + horizon, stack(
+    spacing: .7em,
+    image("../figures/patch-basic.pdf", width: 100%),
+    diag-label[One gadget's patch: its data and next PC at offsets from vPC],
+    v(.8em),
+    image("../figures/patch-concat.pdf", width: 100%),
+    diag-label[Adjacent patches: gadget $k$'s next PC is gadget $k + 1$],
+  ))
+]
+
 #focus-slide[Guarded Synthesis #speaker-note(time: 0.1)[
     "Now the branching-time part of the title: guarded chains."
   ]]
@@ -824,7 +852,7 @@
   #speaker-note(time: 0.3)[
     "Three ingredients: a guard gadget, two controllable exits chosen by a comparison, and the two arms, each an ordinary compiled chain."
 
-    "Four steps put them together. Synthesise a prefix ending in the guard gadget; schedule the arms so they don't overlap; pad the gaps; and merge everything into one guarded chain. Only the two tinted steps call linear synthesis; scheduling and merging are cheap, syntactic checks."
+    "Four steps put them together. Synthesise a prefix ending in the guard gadget; schedule the arms so they don't overlap; pad the gaps; and merge everything into one guarded patch. Only the two tinted steps call linear synthesis; scheduling and merging are cheap, syntactic checks."
   ]
   // Ingredients (white boxes) feed a four-step pipeline that ends in one chain.
   // Steps that invoke linear synthesis are tinted in simulacrop's colour.
@@ -870,7 +898,7 @@
     box-at(
       xs.at(4),
       ys,
-      align(center, text(size: 15pt)[one guarded\ chain]),
+      align(center, text(size: 15pt)[one guarded\ patch]),
       fill: ox.success.lighten(88%),
       stroke: diag.stroke.thickness + ox.success,
     )
@@ -908,15 +936,15 @@
   ))
 ]
 
-#slide(title: [Guard gadgets])[
+#slide(title: [Step 1: the guard prefix])[
   #speaker-note(time: 0.5)[
-    "Ingredient one: a guard gadget, whose two exits are chosen by a comparison. Here's the one from the CPA slide, as a CFG: if `rcx` is zero it returns, reading its target from the stack; otherwise it jumps to `rax`."
+    "Step one, the guard prefix, is built around a guard gadget: one whose two exits are chosen by a comparison. Here's the one from the CPA slide, as a CFG: if `rcx` is zero it returns, reading its target from the stack; otherwise it jumps to `rax`."
 
     "Each part of it becomes part of a synthesis query. The guard is just a SpIL value, so matching it against the spec's guard gives a goal: `rcx` must hold what `rdi` holds."
 
     "Then each exit has to land on the right arm. The `ret` exit already reads its target from the stack, so that's just a constraint: the stack holds the address of C1. The `jmp rax` exit needs `rax` to point at C2: one more goal."
 
-    "That's an ordinary linear synthesis query. Solve it, append the gadget, and you have the guard prefix. Real guard gadgets are common wherever code dispatches through function pointers, like the `__libc_csu_init` loop."
+    "That's an ordinary linear synthesis query. Solve it, append the gadget, and you have the guard prefix. If that fails, we also try the negated guard with the arms swapped. Real guard gadgets are common wherever code dispatches through function pointers, like the `__libc_csu_init` loop."
   ]
   // One colour per part of the gadget's CFG, reused on the query row it produces.
   #let (cg, c1, c2) = (ox.accent, ox.success, ox.header)
@@ -985,48 +1013,14 @@
   ))
 ]
 
-#cols-slide(title: [Patches], columns: (1fr, 1fr))[
-  #speaker-note(time: 0.4)[
-    "One more idea before the steps: the two paths have to share chain memory, so we borrow Ropbot's idea of a patch: the stretch of the chain's stack that a chain owns. Each gadget reads its values and its next PC at fixed offsets in it, measured from a virtual PC, which needn't be the stack pointer."
-
-    "Patches are built so that putting two side by side in memory runs their gadgets one after the other: gadget k's next-PC slot holds gadget k+1. Concatenating patches in space concatenates their effects in time."
-
-    "The output of our linear synthesis is exactly a patch. Unlike Ropbot's, ours holds SpIL equality constraints, not bytes; SMT picks the actual bytes only at the very end."
-
-    "And the rules are checked on the finished patch, not on each gadget, so a gadget that breaks them on its own can still be used."
-  ]
-  #stress[Patch] (from Ropbot @zeng2026ropbot): the region of chain stack a chain #stress[owns]
-  - Constructed so that concatenating patches in space concatenates chains in time:
-    $ underbrace(p_1 #h(.15em) p_2, "adjacent in memory") quad arrow.r.double quad underbrace(Phi_1 ";" Phi_2, "their effects, in sequence") $
-  #v(.4em)
-  - Linear synthesis #stress[outputs a patch]
-  - It holds #stress[SpIL equality constraints]
-
-][
-  #align(center + horizon, stack(
-    spacing: .7em,
-    image("../figures/patch-basic.pdf", width: 100%),
-    diag-label[One gadget's patch: its data and next PC at offsets from vPC],
-    v(.8em),
-    image("../figures/patch-concat.pdf", width: 100%),
-    diag-label[Adjacent patches: gadget $k$'s next PC is gadget $k + 1$],
-  ))
-]
-
-#cols-slide(title: [Step 1: the guard prefix], columns: (1fr, 1.15fr))[
+#slide(title: [The guard prefix: two patches])[
   #speaker-note(time: 0.2)[
-    "Step one, then, is that query: solve it with linear synthesis and append the guard gadget. The result is a patch with two internal paths, sharing constraints but with different destinations. If the guard doesn't match, we also try its negation with the arms swapped."
+    "So step one actually gives us two patches, one per exit of the guard gadget. They start at the same address and share the prefix's constraints, but end at different destinations and advance the vPC by different amounts. Steps two and three lay each arm onto its own patch."
   ]
-  #set align(horizon)
-  #set text(size: 20pt)
-  - Solve the guard gadget's query with #stress[linear synthesis], then append the gadget
-  - One patch, #stress[two paths]
-  - Also try the negated guard, arms swapped
-][
   #align(center + horizon, stack(
-    spacing: 1em,
-    image("../figures/divergent-patches.pdf", width: 100%),
-    diag-label[The prefix has two paths: shared constraints,\ different destinations and vPC shifts],
+    spacing: 1.2em,
+    image("../figures/divergent-patches.pdf", width: 85%),
+    diag-label[#stress[Two patches] sharing a prefix: same start and constraints,\ different destinations and vPC shifts],
   ))
 ]
 
