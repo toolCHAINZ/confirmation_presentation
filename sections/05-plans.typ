@@ -1,12 +1,12 @@
 #import "../oxford-theme.typ": *
 #import "../oxford-colors.typ" as ox
 
-#title-slide[Plans for Submission #speaker-note(time: 0.1)[
+#title-slide[Plans for Submission #speaker-note(time: 0.12)[
     "Finally: what's left, and how it gets submitted."
   ]]
 
 #slide(title: [Remaining Work])[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.48)[
     "Three things remain before the WOOT submission, all in progress."
 
     "First, realism. We have one real exploit, the wget bug, CVE-2017-13089. I'm looking for more existing CVEs that show off guarded synthesis: in the paper if time allows, otherwise in the dissertation."
@@ -40,7 +40,7 @@
 // ── Publication plans ───────────────────────────────────────────────────
 
 #slide(title: [Publication plan])[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.24)[
     "Here's how this maps onto publications. `crackers` is published at USENIX Security '25, and feeds chapters 3 to 5."
 
     "`simulacrop`, refocused on guarded synthesis, goes to USENIX WOOT '27 in December, after the S&P and USENIX rejections. That covers chapters 6 to 8."
@@ -77,7 +77,7 @@
 // ── Thesis submission ───────────────────────────────────────────────────
 
 #slide(title: [Thesis structure])[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.24)[
     "The thesis has nine chapters. Background, P-Code modelling and conflict-driven synthesis are drafted; the introduction and goal-directed synthesis are in progress."
 
     "The rest are outlines, but each one maps onto a written paper, so it's mostly porting and expanding rather than new writing."
@@ -108,7 +108,7 @@
 ]
 
 #slide(title: [Submission timeline])[
-  #speaker-note(time: 0.4, check: true)[
+  #speaker-note(time: 0.48, check: true)[
     "Code freeze is at the WOOT deadline, 17 December. After that, it's all writing."
 
     "Chapter 5 over December and January, chapters 6 to 8 in January, the introduction and prospects in February, and a full draft to Tom by the end of February."
