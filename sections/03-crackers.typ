@@ -777,7 +777,7 @@
   #let chip(body, pick: none) = box(
     inset: (x: .55em, y: .35em),
     radius: 3pt,
-    fill: if pick == true { sel.lighten(80%) } else { diag.fill },
+    fill: if pick == true { sel.lighten(80%) } else { ox.bg },
     stroke: if pick == true { 1.2pt + sel } else { diag.stroke },
     text(size: 12pt, if pick == false { text(fill: ox.muted, body) } else {
       body
@@ -825,13 +825,23 @@
   #let starts = range(ex-partition.len()).map(j => ex-partition
     .slice(0, j)
     .sum(default: 0))
+  // Each step's pool as a tray of fixed width, so the pools read as
+  // containers rather than loose chips.
+  #let tray(cands) = box(
+    width: 100%,
+    inset: (x: .6em, y: .5em),
+    radius: 5pt,
+    fill: ox.surface,
+    stroke: .6pt + ox.oxstonegrey.darken(10%),
+    cands.join(h(.5em)),
+  )
 
   #v(1fr)
   #align(center, grid(
-    columns: (auto, auto, auto, 125pt),
+    columns: (auto, auto, 372pt, 125pt),
     column-gutter: (.6em, 1.2em, 1.2em),
     row-gutter: .8em,
-    align: (center + horizon, left + horizon, left + bottom, left + bottom),
+    align: (center + horizon, left + horizon, left + horizon, left + horizon),
     [],
     muted(text(size: 12pt)[step]),
     muted(text(size: 12pt)[candidate pool]),
@@ -846,7 +856,7 @@
           starts.at(k),
           starts.at(k) + ex-partition.at(k),
         ))),
-        pools.at(k).join(h(.5em)),
+        tray(pools.at(k)),
         [#only("1", rejects.at(k))#only("2-", box(
             inset: (x: .5em, y: .35em),
             radius: 3pt,
