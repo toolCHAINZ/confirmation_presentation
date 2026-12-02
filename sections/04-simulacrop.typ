@@ -495,7 +495,7 @@
   gutter: 1.5em,
 )[
   #speaker-note(time: 0.7)[
-    "Here are both lattices at work on two small gadgets."
+    "Here are both lattices at work on two gadgets, both expressed as ending effects."
 
     "On the left, the branch around `mov rdx, 1` reconverges at `pop rdi; ret`. The paths join: `rsi` is known, `rdx` becomes top, and control comes from the stack."
 
@@ -789,106 +789,13 @@
   ]))
 ]
 
-#cols-slide(title: [Patches], columns: (1fr, 1.25fr))[
-  #speaker-note(time: 0.3)[
-    "Back to the example. Matching left a constraint: the value at the stack pointer has to be 0. Where does that value live? In the gadget's patch."
-
-    "This idea is from Ropbot. Each step of the chain advances it by a fixed amount, and the memory it steps over is its patch. The gadget reads its values and its next PC from there. Put two patches side by side, and their gadgets run one after the other."
-
-    "Those constraints are equalities over the patch bytes; the actual bytes are only chosen at the very end, by SMT."
-
-    "I change three things. The chain runs on a virtual PC, which doesn't have to be the stack pointer. Patches hold SpIL equality constraints rather than concrete bytes. And the patch rules are checked on the finished chain, not on every gadget, so a gadget that breaks them on its own can still be used."
-  ]
-  #set text(size: 18pt)
-  #stress[From Ropbot] @zeng2026ropbot
-  - Each step advances the chain by $n$ bytes: its #stress[patch]
-  - Values and next PC come from the patch
-  #v(.4em)
-  #stress[Changed]
-  - Patches hold #stress[SpIL equality constraints] which encode discharged goals
-  - Rules apply to the #stress[finished chain], not each gadget
-][
-  #align(center + horizon, stack(
-    spacing: 1em,
-    // The running example's first patch: `mov rax, rbx; pop rdi; ret` reads
-    // rdi's value and the next PC at fixed offsets; the next patch follows.
-    cetz.canvas(length: 1.45cm, {
-      import cetz.draw: *
-      let (w, h) = (3.4, 1)
-      let cell(i, body, fill: diag.fill, stroke: diag.stroke) = {
-        rect(
-          (0, -i * h),
-          (w, -(i + 1) * h),
-          fill: fill,
-          stroke: stroke,
-          radius: diag.radius,
-        )
-        content((w / 2, -(i + .5) * h), text(size: 14pt, body))
-      }
-      cell(0)[`[rsp] = 0`]
-      cell(
-        1,
-        fill: diag.highlight,
-        stroke: diag.stroke.thickness + ox.accent,
-      )[next PC]
-      cell(
-        2,
-        fill: none,
-        stroke: (paint: diag.label, thickness: .6pt, dash: "dashed"),
-        text(fill: diag.label)[next patch …],
-      )
-
-      // Offsets from sp.
-      for (i, lbl) in ((0, $"sp"$), (1, $"sp" + 8$), (2, $"sp" + 16$)) {
-        content((-.2, -i * h), anchor: "east", text(
-          size: 13pt,
-          fill: diag.label,
-          lbl,
-        ))
-      }
-
-      // Patch extent.
-      let bx = -1.6
-      line(
-        (bx + .12, 0),
-        (bx, 0),
-        (bx, -2 * h),
-        (bx + .12, -2 * h),
-        stroke: diag.group,
-      )
-      content((bx - .15, -h), anchor: "east", text(
-        size: 14pt,
-        fill: diag.group-label,
-      )[patch])
-
-      // The gadget, reading each cell.
-      let gx = w + 1
-      rect((gx, .3), (gx + 2.7, -2 * h + .1), ..diag-rect)
-      content((gx + .25, .05), anchor: "west", text(size: 14pt, `mov rax, rbx`))
-      for (i, ins) in ((0, `pop rdi`), (1, `ret`)) {
-        content((gx + .25, -(i + .5) * h), anchor: "west", text(
-          size: 14pt,
-          ins,
-        ))
-        line(
-          (gx, -(i + .5) * h),
-          (w + .08, -(i + .5) * h),
-          stroke: diag.stroke,
-          mark: diag.mark,
-        )
-      }
-    }),
-    diag-label[The example's first patch: the `rdi` constraint and the\ next PC at fixed offsets from the stack pointer],
-  ))
-]
-
 #focus-slide[Guarded Synthesis #speaker-note(time: 0.1)[
     "Now the branching-time part of the title: guarded chains."
   ]]
 
 #cols-slide(title: [Guarded chains], columns: (1.1fr, 1fr))[
   #speaker-note(time: 0.6)[
-    "Guarded chains follow Dijkstra's guarded commands: if a predicate over the runtime state holds, run one chain; otherwise, run the other. The arms are patches, and they can nest."
+    "Guarded chains follow Dijkstra's guarded commands: if a predicate over the runtime state holds, run one chain; otherwise, run the other. The arms are ordinary chains, and they can nest."
 
     "Why would you want this? Failure handling, like exiting if `mmap` returns -1. Or targeting, like only spawning a shell when running as root."
 
@@ -907,7 +814,7 @@
   + #stress[Guard prefix] ending in a guard gadget
   + #stress[Schedule] arms so no offsets overlap
   + #stress[Pad] the gaps
-  + #stress[Merge] both paths into one patch
+  + #stress[Merge] both paths into one chain
 ]
 
 #slide(title: [Guard gadgets])[
@@ -916,7 +823,7 @@
 
     "They're common anywhere code dispatches through function pointers. This one is the loop in `__libc_csu_init`, which is already a favourite in prior work."
 
-    "The `jne` either falls through to a `ret`, or calls a function pointer read from the patch."
+    "The `jne` either falls through to a `ret`, or calls a function pointer read from chain memory."
   ]
   - #stress[Two controllable exits], selected by a comparison
   - Common wherever code calls through function pointers
@@ -925,8 +832,36 @@
   #align(center, image("../figures/guarded-gadget.pdf", width: 78%))
   #align(
     center,
-    diag-label[`jne` either falls through to a `ret` (z = 1) or calls a function pointer from the patch (z = 0)],
+    diag-label[`jne` either falls through to a `ret` (z = 1) or calls a function pointer from chain memory (z = 0)],
   )
+]
+
+#cols-slide(title: [Patches], columns: (1fr, 1fr))[
+  #speaker-note(time: 0.4)[
+    "Two paths now have to share chain memory, so we borrow Ropbot's idea of a patch: the stretch of the chain's stack that a chain owns. Each gadget reads its values and its next PC at fixed offsets in it, measured from a virtual PC, which needn't be the stack pointer."
+
+    "Patches are built so that putting two side by side in memory runs their gadgets one after the other: gadget k's next-PC slot holds gadget k+1. Concatenating patches in space concatenates their effects in time."
+
+    "The output of our linear synthesis is exactly a patch. Unlike Ropbot's, ours holds SpIL equality constraints, not bytes; SMT picks the actual bytes only at the very end."
+
+    "And the rules are checked on the finished patch, not on each gadget, so a gadget that breaks them on its own can still be used."
+  ]
+  #stress[Patch] (from Ropbot @zeng2026ropbot): the region of chain stack a chain #stress[owns]
+  - Constructed so that concatenating patches in space concatenates chains in time:
+    $ underbrace(p_1 #h(.15em) p_2, "adjacent in memory") quad arrow.r.double quad underbrace(Phi_1 ";" Phi_2, "their effects, in sequence") $
+  #v(.4em)
+  - Linear synthesis #stress[outputs a patch]
+  - It holds #stress[SpIL equality constraints]
+
+][
+  #align(center + horizon, stack(
+    spacing: .7em,
+    image("../figures/patch-basic.pdf", width: 100%),
+    diag-label[One gadget's patch: its data and next PC at offsets from vPC],
+    v(.8em),
+    image("../figures/patch-concat.pdf", width: 100%),
+    diag-label[Adjacent patches: gadget $k$'s next PC is gadget $k + 1$],
+  ))
 ]
 
 #cols-slide(title: [Step 1: the guard prefix], columns: (1.15fr, 1fr))[
