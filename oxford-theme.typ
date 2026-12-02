@@ -529,9 +529,11 @@
   show raw.where(block: false): it => context if (
     _asm-plain.get() == 0
       and it.lang == none
-      and it.text.match(regex(
-        "^(\w+: )?(mov|movzx|lea|pop|push|ret|jmp|j[a-z]{1,3}|call|test|cmp|xor|and|or|add|sub|imul|syscall|nop)\b",
-      ))
+      and it.text.match(
+        regex(
+          "^(\w+: )?(mov|movzx|lea|pop|push|ret|jmp|j[a-z]{1,3}|call|test|cmp|xor|and|or|add|sub|imul|syscall|nop)\b",
+        ),
+      )
         != none
   ) {
     // The nested raw would get raw's 0.8em text size a second time.

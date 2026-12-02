@@ -313,19 +313,18 @@
 
 #cols-slide(title: [The compound state], columns: (1fr, 1.4fr))[
   #speaker-note(time: 0.36)[
-    "The compound state has two parts. The first is the location: where is control? Either a constant address in the gadget, or an indirect branch, whose target we track as a value."
+    "The compound state has two parts. The first is the location: where is control? Either a constant address in the gadget, or a symbolic value after an indirect branch."
 
-    "The second is the values: what does each varnode hold? Each is a symbolic value over the entry state."
+    "The second is memory: what values have been written so far? Each is a symbolic value over the entry state. Values are asts whose nodes are p-code operations and whose operands are varnodes."
 
-    "Both lattices are flat: two equal elements join to themselves, anything else joins to top. A write on only one path also goes to top. Different locations joining to top is what separates paths that reconverge from flows that diverge."
-
-    "A join loses precision but never soundness: a top value can't satisfy any semantic requirement, so losing it is safe."
+    "Both lattices are flat: two equal elements join to themselves, anything else joins to top. This is conservative: we throw out information and never invent it."
   ]
   #stress[Location]: where is control?
   - A #stress[Const] address, or an #stress[Indirect] branch target
   #v(.4em)
   #stress[Values]: what is in memory?
   - Symbolic values over the entry state
+  - P-Code operations $->$ AST nodes
   #v(.4em)
   Both #stress[flat]: unequal elements join to $top$
 ][
@@ -392,7 +391,10 @@
   {
     let blk(pos, name, ..lines) = fletcher.node(
       pos,
-      align(left, text(size: 13pt * scale, stack(spacing: .3em, ..lines.pos()))),
+      align(left, text(size: 13pt * scale, stack(
+        spacing: .3em,
+        ..lines.pos(),
+      ))),
       name: name,
       inset: .5em,
     )
@@ -402,9 +404,14 @@
     blk((1, 1), <b2>, [`L: ret`])
     ex(<b0>, <b1>, label: st[`rcx != 0`], label-side: right, label-sep: .5em)
     ex(<b0>, <b2>, label: st[`rcx == 0`], label-side: left, label-sep: .5em)
-    let exit-lbl(name, v) = align(center, text(size: 11pt * scale)[#name \ $ell$ = #v])
+    let exit-lbl(name, v) = align(center, text(
+      size: 11pt * scale,
+    )[#name \ $ell$ = #v])
     exit-node((0, 2), <b3>, ox.header, inset: .5em, exit-lbl([effect 1], `rax`))
-    exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl([effect 2], `[rsp]`))
+    exit-node((1, 2), <b4>, ox.header, inset: .5em, exit-lbl(
+      [effect 2],
+      `[rsp]`,
+    ))
     ex(<b1>, <b3>)
     ex(<b2>, <b4>)
   },
@@ -416,15 +423,16 @@
   gutter: 1.5em,
 )[
   #speaker-note(time: 0.92)[
-    "Here are both lattices at work on two gadgets, both expressed as ending effects."
+    "Here's a visualization of this analysis at work on two gadgets, one converging to a single state and the other diverging into two."
 
-    "On the left, the branch around `mov rdx, 1` reconverges at `pop rdi; ret`. The paths join: `rsi` is known, `rdx` becomes top, and control comes from the stack."
+    "The output of the gadget analysis is a compound state combining the symbolic
+    control location with the cumulative memory effects of its paths. We call this its #stress[effect]."
 
-    "So a multi-block gadget gets one effect set, essentially for free. Earlier tools pay for this: symbolic execution explodes in paths, or every path becomes its own gadget."
+    "Notice on the left, only one branch writes rdx, and so in the final state it is set to Top. This path merging allows us to cheaply traverse this CFG and retain the opening mov of rbx into rsi."
 
-    "On the right, one exit is `jmp rax` and the other is `ret`. Their locations differ, so they don't merge: they stay separate, as two effects."
+    "On the right, this diverging gadget has two symbolic exit states, as it has two distinct symbolic locations."
 
-    "A gadget with two controllable exits we term a guard gadget. That's the key to guarded synthesis later."
+    "We term this as a guard gadget. This is important for later."
   ]
   #align(center, stress[Paths reconverge: join])
   #v(.4em)
@@ -493,17 +501,21 @@
 ]
 
 
-#focus-slide[Matching Effects to Goals #speaker-note(time: 0.12)[
-    "We have effects. Next: goals, and matching the two to get preconditions. Linear chains first; guarded ones come after."
+#focus-slide[Synthesis #speaker-note(time: 0.12)[
+    "So gadgets are represented as these compound states that hold their effects. How can we use them to synthesize chains?"
+
+    "Just like in crackers, we express our goals in the same P-Code ast language."
   ]]
 
 // Spec authors on the SpIL slide: Lucide's `user` and `bot` icons (ISC),
 // recoloured from `currentColor` to the diagram blue.
 #let lucide(name, size: 1.7cm) = image(
-  bytes(read("../figures/lucide-" + name + ".svg").replace(
-    "currentColor",
-    ox.header.to-hex(),
-  )),
+  bytes(
+    read("../figures/lucide-" + name + ".svg").replace(
+      "currentColor",
+      ox.header.to-hex(),
+    ),
+  ),
   format: "svg",
   height: size,
 )
@@ -516,11 +528,12 @@
 
 #slide(title: [Preconditions through Matching])[
   #speaker-note(time: 0.48)[
-    "SpIL has two kinds of statements. Effects, which we've just seen, say what a gadget does; the CPA computes them. Goals say what the chain must achieve; that's the spec, from a person or an agent."
+    "Our language, called SpIL, then has two kinds of statements. Effects, descriptive statements from the CPA. And goals: statements about what the chain must achieve."
 
-    "Match the two, and you get the precondition: what must hold before the gadget. Here, `rbx` must be 40 and the stack must hold 0."
+    "We make synthesis progress by computer preconditions over effects and goals"
 
-    "Effects concatenate, and goals merge, which can conflict. That's the whole algebra."
+    "Here, `rbx` must initially hold 40 and the stack slot must hold 0 for this gadget to satisfy this goal."
+
   ]
   #let lane(head, sub, foot: none, ..lines) = stack(
     spacing: .9em,
@@ -546,24 +559,49 @@
       n((0, 1), author-icons, <u>, ..plain)
       n(
         (1, 0),
-        lane([Effects], [what a gadget #emph[does]], foot: [combine by concatenation], spil-effect(`rax ↦ rbx`), spil-effect(`rdi ↦ [rsp]`), spil-effect(`rsp ↦ rsp + 16`)),
+        lane(
+          [Effects],
+          [what a gadget #emph[does]],
+          foot: [combine by concatenation],
+          spil-effect(`rax ↦ rbx`),
+          spil-effect(`rdi ↦ [rsp]`),
+          spil-effect(`rsp ↦ rsp + 16`),
+        ),
         <e>,
         shape: fletcher.shapes.rect,
       )
       n(
         (1, 1),
-        lane([Goals], [what a chain #emph[must achieve]], foot: [combine by merging (may conflict)], spil-goal(`rax := 40`), spil-goal(`rdi := 0`)),
+        lane(
+          [Goals],
+          [what a chain #emph[must achieve]],
+          foot: [combine by merging (may conflict)],
+          spil-goal(`rax := 40`),
+          spil-goal(`rdi := 0`),
+        ),
         <s>,
         shape: fletcher.shapes.rect,
       )
       n((2, 0.5), stress[match], <m>, ..plain)
       n(
         (3, 0.5),
-        lane([Before the gadget], [what is left to achieve], foot: [#spil-goal[goals] plus #spil-constraint[constraints] on chain data], spil-goal(`rbx := 40`), spil-constraint[`[rsp] = 0`]),
+        lane(
+          [Precondition],
+          [what is left to achieve],
+          foot: [#spil-goal[goals] plus #spil-constraint[constraints] on chain data],
+          spil-goal(`rbx := 40`),
+          spil-constraint[`[rsp] = 0`],
+        ),
         <r>,
         shape: fletcher.shapes.rect,
       )
-      fletcher.edge(<g>, <e>, "-|>", label: text(size: 13pt)[CPA], label-side: left)
+      fletcher.edge(
+        <g>,
+        <e>,
+        "-|>",
+        label: text(size: 13pt)[CPA],
+        label-side: left,
+      )
       fletcher.edge(<u>, <s>, "-|>")
       fletcher.edge(<e>, <m>, "-|>")
       fletcher.edge(<s>, <m>, "-|>")
@@ -587,22 +625,27 @@
   ))))
 })
 
-#slide(title: [Matching gadgets against goals])[
+#slide(title: [Goal Transformation Through Preconditions])[
   #speaker-note(time: 0.72)[
-    "Four cases cover matching."
+    "Here's four instances of this matching"
 
-    "Discharged: `pop rax` reads from the stack, which we control. The goal becomes a constraint on the stack, and disappears."
+    "On the left is a gadget that can fulfill a goal merely by constraining
+    its stack. This discharges the goal leaving a constraint"
 
-    "Moved: `mov rax, rcx` turns the goal into one on `rcx`. Goals it doesn't touch, like `rsi`, pass through."
+    "Second, Chains often have to shuffle values between registers: this is cleanly expressed here, where a goal on rax becomes a goal on rcx."
 
-    "Decomposed: expressions match term by term, so `rcx + 8` against `rbx + 8` leaves `rcx := rbx`."
+    "Third, our matching operation reaches into asts to find like structure.
+    In this case, the inner terms rcx and rbx can be unified."
 
-    "Rejected: now `rcx` must be both 5 and 6. The merge fails, and the gadget is out. So is any gadget that makes no progress."
+    "Fourth, matching can detect semantic conflicts: this example ends with two conflicting goals for rcx and so is rejected."
   ]
   // One column per rule, laid out as a grid so each row lines up across the
   // rules: name, gadget, goals after, the effect that rewrites them (on the
   // arrow), and what must hold before.
-  #let gad(..lines) = diag-box(inset: (x: .7em, y: .55em), stack(spacing: .55em, ..lines))
+  #let gad(..lines) = diag-box(inset: (x: .7em, y: .55em), stack(
+    spacing: .55em,
+    ..lines,
+  ))
   #let col(..xs) = stack(spacing: .45em, ..xs.pos())
   #let g = spil-goal
   #align(center, text(size: 18pt)[
@@ -620,14 +663,17 @@
     gad(`mov rax, rcx`, `ret`),
     gad(box(`lea rax, [rcx+8]`), `ret`),
     gad(`mov rax, rcx`, `ret`),
+
     g(`rax := 5`),
     col(g(`rax := 5`), g(`rsi := 7`)),
     g(`rax := rbx + 8`),
     col(g(`rax := 5`), g(`rcx := 6`)),
+
     effect-arrow(`rax ↦ [rsp]`),
     effect-arrow(`rax ↦ rcx`),
     effect-arrow(`rax ↦ rcx + 8`),
     effect-arrow(`rax ↦ rcx`),
+
     align(top, spil-constraint[`[rsp] = 5`]),
     align(top, col(g(`rcx := 5`), g(`rsi := 7`))),
     align(top, g(`rcx := rbx`)),
@@ -637,12 +683,15 @@
       let gs = col(g(`rcx := 5`), g(`rcx := 6`))
       let h = measure(gs).height
       let s = 1pt + ox.danger
-      box(gs + place(left + horizon, dx: 100% + .35em, stack(
-        dir: ltr,
-        spacing: .4em,
-        box(width: .3em, height: h, stroke: (top: s, right: s, bottom: s)),
-        text(size: 14pt, fill: ox.danger)[#cross-mark conflict],
-      )))
+      box(
+        gs
+          + place(left + horizon, dx: 100% + .35em, stack(
+            dir: ltr,
+            spacing: .4em,
+            box(width: .3em, height: h, stroke: (top: s, right: s, bottom: s)),
+            text(size: 14pt, fill: ox.danger)[#cross-mark conflict],
+          )),
+      )
     }),
   ))
 ]
@@ -651,12 +700,12 @@
   #speaker-note(time: 0.24)[
     "Gadgets often touch memory incidentally. Previous efforts have either rejected these gadgets, or accepted them while incurring considerable runtime cost. `simulacrop` is side-effect tolerant without that cost."
 
-    "In SpIL, an incidental write is just another effect, and matching turns it into constraints: the pointer has to be controlled, and has to point at legal memory."
+    "In SpIL, an incidental write is just another effect, unmatched indirect effects can then be transformed into new goals and constraints."
 
     "For example, `mov [rbx+8], rax` leaves `rbx` bound to a value whose `+8` is writable."
   ]
   - Gadgets often touch memory #emph[incidentally]
-    - Prior tools either reject them, or accept them at considerable runtime cost @bailluet2025arcanist 
+    - Prior tools either reject them, or accept them at considerable runtime cost @bailluet2025arcanist
   - In SpIL it's just another effect: #spil-effect[`[rbx+8] ↦ rax`]
   - Matching makes it a #stress[constraint]: pointer controlled, memory legal
 ][
@@ -679,13 +728,14 @@
 
 #slide(title: [Branch destinations resolve themselves])[
   #speaker-note(time: 0.36)[
-    "The same mechanism handles where a gadget sends control. Its exit location, ell, is just another effect, and matching constrains it like any other."
+    "The same mechanism handles difficult-to-constrain gadget dispatch."
 
-    "For `jmp rax`, `rax` just gets a goal: it must hold a bound value, `b`. Which value, the next gadget's address, is only decided when we concretise. Earlier gadgets will have to load it."
+    "In the first example, since ell is rax, we can just add a goal that rax be bound to a controllable value"
 
-    "For a table dispatch like `jmp [r12 + rbx*8]`, every register and load in the destination gets its own variable: `r12` and `rbx` become goals, the table slot becomes a memory goal holding `b`, and a constraint says the slot is readable."
+    "This also applies to more complicated dispatch like this table-based jump, every register and load in the destination gets its own variable:
+    every register is given a goal to be controlled, the dispatch slot gets a goal to be written witha controllable value, and constraints are added to tie these values all together."
 
-    "So we never need to find gadgets that return to the stack. The destination is chain data, and SMT picks the actual values when it concretises the chain."
+    "This guarantees that any solution we find maintains control of flow."
   ]
   #let g = spil-goal
   #let c = spil-constraint
@@ -694,8 +744,7 @@
     columns: 2,
     column-gutter: 1em,
     align: left + top,
-    stack(spacing: .45em, ..goals),
-    stack(spacing: .45em, ..cons),
+    stack(spacing: .45em, ..goals), stack(spacing: .45em, ..cons),
   )
   #align(center, text(size: 18pt)[
     Matching turns the exit location $ell$ into #stress[chain data]
@@ -710,9 +759,11 @@
     stress[Register], stress[Table dispatch],
     diag-gadget([`pop rdi`], ([`jmp rax`], diag.highlight)),
     diag-gadget([`pop rdi`], ([`jmp [r12 + rbx*8]`], diag.highlight)),
+
     g(`rdi := 0`), g(`rdi := 0`),
     effect-arrow(`rdi ↦ [rsp]`, [$ell$ `↦ rax`]),
     effect-arrow(`rdi ↦ [rsp]`, [$ell$ `↦ [r12 + rbx*8]`]),
+
     align(top, before(
       (g(`rax := b`),),
       (c[`[rsp] = 0`],),
@@ -752,8 +803,21 @@
         shape: fletcher.shapes.rect,
         ..args,
       )
-      let gad(pos, body, name) = fletcher.node(pos, text(size: 13pt, body), name: name, stroke: none, fill: none, inset: .25em)
-      let note(pos, body, c, name: none) = fletcher.node(pos, text(size: 13pt, fill: c, body), name: name, stroke: none, fill: none)
+      let gad(pos, body, name) = fletcher.node(
+        pos,
+        text(size: 13pt, body),
+        name: name,
+        stroke: none,
+        fill: none,
+        inset: .25em,
+      )
+      let note(pos, body, c, name: none) = fletcher.node(
+        pos,
+        text(size: 13pt, fill: c, body),
+        name: name,
+        stroke: none,
+        fill: none,
+      )
       let e(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
       let pruned = ox.accent
       note((2, -0.8), smallcaps[frontier], ox.muted)
@@ -774,29 +838,46 @@
             text(size: 12pt, fill: pruned, weight: "bold")[pruned],
           ))
           let m = measure(body)
-          box(body + place(
-            top + left,
-            line(
-              start: (-.5em, -.5em),
-              end: (m.width + .5em, m.height + .5em),
-              stroke: 1.2pt + pruned,
-            ),
-          ))
+          box(
+            body
+              + place(
+                top + left,
+                line(
+                  start: (-.5em, -.5em),
+                  end: (m.width + .5em, m.height + .5em),
+                  stroke: 1.2pt + pruned,
+                ),
+              ),
+          )
         },
         <c>,
         fill: pruned.lighten(85%),
         stroke: 1.6pt + pruned,
       )
       n((2, 2), `rbx := 40`, <b>)
-      note((2, 3), [#cross-mark merge fails: `rax := 0` vs. `rax := 40`], ox.danger)
+      note(
+        (2, 3),
+        [#cross-mark merge fails: `rax := 0` vs. `rax := 40`],
+        ox.danger,
+      )
       gad((3, 2), `pop rbx; ret`, <gb2>)
-      n((4, 2), [∅ #h(.3em) chain found], <b2>, fill: ox.success.lighten(88%), stroke: 0.6pt + ox.success)
+      n(
+        (4, 2),
+        [∅ #h(.3em) chain found],
+        <b2>,
+        fill: ox.success.lighten(88%),
+        stroke: 0.6pt + ox.success,
+      )
       for (gg, st) in ((<ga>, <a>), (<gc>, <c>), (<gb>, <b>)) {
         fletcher.edge(<r>, gg, stroke: diag.stroke)
         e(gg, st)
       }
       // The failed merge: tried, but never reaches the frontier.
-      fletcher.edge(<r>, <gd>, stroke: (paint: ox.danger, thickness: 0.6pt, dash: "dashed"))
+      fletcher.edge(<r>, <gd>, stroke: (
+        paint: ox.danger,
+        thickness: 0.6pt,
+        dash: "dashed",
+      ))
       // `rdi := 0` needs a subset of the goals, so it dominates.
       fletcher.edge(
         <a>,
@@ -831,7 +912,9 @@
   ]
   #stress[Patch] (from Ropbot @zeng2026ropbot): a stretch of stack owned by a chain
   - Constructed so that concatenating patches in space concatenates chains in time:
-    $ underbrace(p_1 dot p_2, "adjacent in memory") quad arrow.r.double quad underbrace(Phi_1 ";" Phi_2, "their effects, in sequence") $
+    $
+      underbrace(p_1 dot p_2, "adjacent in memory") quad arrow.r.double quad underbrace(Phi_1 ";" Phi_2, "their effects, in sequence")
+    $
   #v(.4em)
   - Linear synthesis #stress[outputs a patch]
   - Ours hold #stress[SpIL equality constraints]
@@ -899,7 +982,13 @@
     let (ys, yi, ye) = (0, 2.5, -2.5 + 1.3 - 1.2)
     let arrow = (stroke: diag.stroke, mark: diag.mark)
     let box-at(x, y, body, fill: diag.fill, stroke: diag.stroke, h: bh) = {
-      rect((x, y), (x + bw, y + h), fill: fill, stroke: stroke, radius: diag.radius)
+      rect(
+        (x, y),
+        (x + bw, y + h),
+        fill: fill,
+        stroke: stroke,
+        radius: diag.radius,
+      )
       content((x + bw / 2, y + h / 2), body)
     }
     // Steps, each with a solid numbered badge; 1 and 3 run linear synthesis.
@@ -912,7 +1001,9 @@
         ys,
         none,
         fill: if is-synth { synth.lighten(82%) } else { diag.fill },
-        stroke: if is-synth { diag.stroke.thickness + synth } else { diag.stroke },
+        stroke: if is-synth { diag.stroke.thickness + synth } else {
+          diag.stroke
+        },
       )
       let badge = diag.node
       circle((x + 0.5, ys + bh / 2), radius: 0.3, fill: badge, stroke: none)
@@ -924,11 +1015,19 @@
       ))
       content((x + 0.95, ys + bh / 2), anchor: "west", text(size: 15pt, label))
       if k < 3 {
-        line((x + bw + 0.1, ys + bh / 2), (xs.at(k + 1) - 0.1, ys + bh / 2), ..arrow)
+        line(
+          (x + bw + 0.1, ys + bh / 2),
+          (xs.at(k + 1) - 0.1, ys + bh / 2),
+          ..arrow,
+        )
       }
     }
     // Output.
-    line((xs.at(3) + bw + 0.1, ys + bh / 2), (xs.at(4) - 0.1, ys + bh / 2), ..arrow)
+    line(
+      (xs.at(3) + bw + 0.1, ys + bh / 2),
+      (xs.at(4) - 0.1, ys + bh / 2),
+      ..arrow,
+    )
     box-at(
       xs.at(4),
       ys,
@@ -940,7 +1039,13 @@
     // Schedule and the Else arm below it.
     let ing(cx, y, body, up: false) = {
       let w = bw * 0.82
-      rect((cx - w / 2, y), (cx + w / 2, y + ih), fill: white, stroke: diag.stroke, radius: diag.radius)
+      rect(
+        (cx - w / 2, y),
+        (cx + w / 2, y + ih),
+        fill: white,
+        stroke: diag.stroke,
+        radius: diag.radius,
+      )
       content((cx, y + ih / 2), text(size: 15pt, body))
       if up {
         line((cx, y + ih + 0.1), (cx, ys - 0.1), ..arrow)
@@ -952,13 +1057,17 @@
     ing(xs.at(1) + bw / 2, yi, [If $C_1$])
     ing(xs.at(1) + bw / 2, ye, [Else $C_2$], up: true)
   })
-  #let key(fill, stroke, body) = box(baseline: 15%, rect(
-    width: .9em,
-    height: .9em,
-    fill: fill,
-    stroke: stroke,
-    radius: 2pt,
-  )) + h(.4em) + body
+  #let key(fill, stroke, body) = (
+    box(baseline: 15%, rect(
+      width: .9em,
+      height: .9em,
+      fill: fill,
+      stroke: stroke,
+      radius: 2pt,
+    ))
+      + h(.4em)
+      + body
+  )
   #align(center + horizon, stack(
     spacing: 1.4em,
     build-fig,
@@ -1014,11 +1123,13 @@
           text(size: 14pt, fill: ox.muted)[guard-prefix query],
         ),
         part[guard `rcx == 0`], to, spil-goal[`rcx := rdi`],
-        spil-effect[$ell$ `↦ [rsp]`], to, spil-constraint[`[rsp] = b1`],
         spil-effect[$ell$ `↦ rax`], to, spil-goal[`rax := b2`],
+        spil-effect[$ell$ `↦ [rsp]`], to, spil-constraint[`[rsp] = b1`],
       )
       v(.6em)
-      grayed(text-size: 17pt)[Solve with #stress[linear synthesis], then append the gadget]
+      grayed(
+        text-size: 17pt,
+      )[Solve with #stress[linear synthesis], then append the gadget]
     },
   )
 ]
@@ -1196,7 +1307,9 @@
 #let max-speedup = [#res.fmt(res.max-of(speedups))×]
 // How many linear tasks we build chains faster on, e.g. "5 of 7".
 #let n-faster = speedups.filter(m => m.value != none and m.value > 1).len()
-#let faster-count = if n-faster == speedups.len() [every task] else [#n-faster of #speedups.len() tasks]
+#let faster-count = if (
+  n-faster == speedups.len()
+) [every task] else [#n-faster of #speedups.len() tasks]
 // Our verified-chain change over Ropbot on one linear task, e.g. +0.83.
 #let lin-change(t, a) = res.change(
   get("lin." + t + "." + a + ".simulacrop.verified"),
@@ -1497,7 +1610,10 @@
   #align(center, text(size: 16pt)[
     // Drop the arrows to the tags' visual centre.
     #let to = text(baseline: .1em, sym.arrow)
-    #sub-tag(ox.oxsienna, size: none)[S&P ’27] #to #sub-tag(ox.paper2, size: none)[USENIX ’27] #to #sub-tag(ox.ongoing, size: none)[WOOT ’27]
+    #sub-tag(ox.oxsienna, size: none)[S&P ’27] #to #sub-tag(
+      ox.paper2,
+      size: none,
+    )[USENIX ’27] #to #sub-tag(ox.ongoing, size: none)[WOOT ’27]
   ])
   #v(.4em)
   #set text(size: 17pt)
@@ -1669,7 +1785,10 @@
   #align(center, text(size: 22pt)[
     #text(fill: ox.paper2, weight: "bold")[#res.fmt(lin-total("simulacrop"))] vs. #res.fmt(lin-total("ropbot")) #muted[(#pct(res.change(lin-total("simulacrop"), lin-total("ropbot")), signed: true))]
   ])
-  #align(center, text(size: 14pt, fill: ox.muted)[verified chains, `simulacrop` vs. Ropbot])
+  #align(center, text(
+    size: 14pt,
+    fill: ox.muted,
+  )[verified chains, `simulacrop` vs. Ropbot])
   #set text(size: 20pt)
   - Significant performance gains between each review cycle
   - $+$ Arcanist, exrop, crackers #in-usenix

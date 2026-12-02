@@ -363,7 +363,10 @@
     column-gutter: gutter,
     row-gutter: .7em,
     align: (_, y) => center + if y == 0 { bottom } else { top },
-    ..items.map(((st, c, t, f)) => at(st, text(size: size - 1pt, famtag(c, t)))),
+    ..items.map(((st, c, t, f)) => at(st, text(size: size - 1pt, famtag(
+      c,
+      t,
+    )))),
     ..items.map(((st, c, t, f)) => at(st, box(text(size: size, f)))),
   )
 }
@@ -1083,11 +1086,17 @@
 
     // Chain: g_1 pops both, then returns.
     model-state(x0, gy, $Sigma^1_"in"$, [], h: bh)
-    model-state(x1, gy, $Sigma^1_"out"$, stack(
-      spacing: .45em,
-      from(2, pair),
-      from(3, val("pc", $"addr"(g_2)$, c: fam.branch)),
-    ), h: bh)
+    model-state(
+      x1,
+      gy,
+      $Sigma^1_"out"$,
+      stack(
+        spacing: .45em,
+        from(2, pair),
+        from(3, val("pc", $"addr"(g_2)$, c: fam.branch)),
+      ),
+      h: bh,
+    )
     line((x0 + bw / 2 + .1, gy), (x1 - bw / 2 - .1, gy), ..arrow(diag.label))
     content(((x0 + x1) / 2, gy + .35), text(size: 14pt)[$g_1$])
 
@@ -1123,9 +1132,14 @@
     for (i, (st, off, v, c, why)) in slots.enumerate() {
       let y = top - (i + 1) * ch
       let c = if n >= st { c } else { ox.rule }
-      rect((sx - cw / 2, y), (sx + cw / 2, y + ch), fill: c.lighten(85%), stroke: (
-        0.6pt + c
-      ))
+      rect(
+        (sx - cw / 2, y),
+        (sx + cw / 2, y + ch),
+        fill: c.lighten(85%),
+        stroke: (
+          0.6pt + c
+        ),
+      )
       content((sx, y + ch / 2), from(st, text(size: 14pt, font: mono-font, v)))
       content((sx - cw / 2 - .2, y + ch / 2), anchor: "east", text(
         size: 12pt,
@@ -1221,9 +1235,15 @@
 
     // Spec: s_1 takes a free input state to one with rsi = 0.
     state(x0, sy, $Theta^1_"in"$, muted[free], spec: true)
-    state(x1, sy, $Theta^1_"out"$, from(3, val("rsi", "0", c: if clash {
-      ox.danger
-    } else { black })), spec: true)
+    state(
+      x1,
+      sy,
+      $Theta^1_"out"$,
+      from(3, val("rsi", "0", c: if clash {
+        ox.danger
+      } else { black })),
+      spec: true,
+    )
     line((x0 + bw / 2 + .1, sy), (x1 - bw / 2 - .1, sy), ..arrow(ox.paper1))
     content(((x0 + x1) / 2, sy + .35), text(size: 14pt, fill: ox.paper1)[$s_1$])
 

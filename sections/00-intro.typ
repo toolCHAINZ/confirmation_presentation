@@ -44,6 +44,7 @@
     fig(image("../figures/oxford-logo.pdf", height: 2.4cm)),
     fig(image("../figures/jhuapl-logo.svg", height: 2cm)),
     fig(about-venn),
+
     [Just finished #stress[year 3] of the DPhil],
     [
       #stress[Reverse Engineering] & #stress[Vulnerability Analysis]],

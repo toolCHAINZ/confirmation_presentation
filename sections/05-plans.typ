@@ -64,7 +64,10 @@
     [USENIX WOOT ’27],
     [
       Revise to headline guarded synthesis \
-      #text(size: .85em, fill: ox.muted)[Submit 17 Dec 2026 · Notification Feb 2027]
+      #text(
+        size: .85em,
+        fill: ox.muted,
+      )[Submit 17 Dec 2026 · Notification Feb 2027]
     ],
     [Ch. 3, 6--8],
   ))
