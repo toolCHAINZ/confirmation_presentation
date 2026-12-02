@@ -67,14 +67,14 @@
 
     "That makes it fast, since the search can be handed off to off-the-shelf graph libraries."
 
-    "But it isn't very expressive. And indirect side effects are explicitly not allowed."
+    "But it isn't very expressive. And indirect side effects are explicitly not tolerated."
 
     - Say: Zeng = "dzuhng", rhymes with "sung" (Mark: "Zung").
   ]
   - Ropbot @zeng2026ropbot: #stress[graph search] over register control
   - #stress[Fast]: off-the-shelf graph search
-  - #stress[Not expressive]:
-    - Specs limited to register control
+  - #stress[Not expressive]: specs limited to register control
+  - #stress[Not flexible]:
     - Branching gadgets are costly
     - No indirect side-effects
 ][
@@ -739,16 +739,16 @@
   ))
 ]
 
-#cols-slide(title: [Indirect side-effects])[
+#cols-slide(title: [Side-effect tolerance])[
   #speaker-note(time: 0.2)[
-    "Gadgets often touch memory incidentally. Earlier tools either throw those gadgets away or slow down a lot."
+    "Gadgets often touch memory incidentally. Previous efforts have either rejected these gadgets, or accepted them while incurring considerable runtime cost. `simulacrop` is side-effect tolerant without that cost."
 
     "In SpIL, an incidental write is just another effect, and matching turns it into constraints: the pointer has to be controlled, and has to point at legal memory."
 
     "For example, `mov [rbx+8], rax` leaves `rbx` bound to a value whose `+8` is writable."
   ]
   - Gadgets often touch memory #emph[incidentally]
-    - Prior tools discard them, or slow down
+    - Prior tools either reject them, or accept them at considerable runtime cost @bailluet2025arcanist 
   - In SpIL it's just another effect: `[rbx+8] ↦ rax`
   - Matching makes it a #stress[constraint]: pointer controlled, memory legal
 ][
@@ -1162,9 +1162,9 @@
   #speaker-note(time: 0.4)[
     "Back to the three design goals. On expressive power: `crackers` covers part of what other tools support, since it can't chain function calls. `simulacrop` covers all of it, plus guarded chains no one else can express."
 
-    "On flexibility: both avoid binning gadgets and architecture-specific assumptions, but only `simulacrop` handles multi-block and guard gadgets."
+    "On flexibility: both are side-effect tolerant and avoid architecture-specific assumptions, but only `simulacrop` handles multi-block and guard gadgets."
 
-    "On scale: `crackers` only won on an idealised benchmark. `simulacrop` matches or beats current tools."
+    "I would say that overall, crackers ended up a disappointment, but simulacrop met all my goals."
   ]
   // ✓ met · ~ partly met · ✗ not met. Columns coloured by paper.
   #let mark(fill, body) = text(size: 1.35em, fill: fill, weight: "bold", body)
@@ -1200,7 +1200,7 @@
     ),
     ..row([Specs no other tool supports], no, yes, note: [(guarded chains)]),
     ..goal[2. Greater Synthesis Flexibility],
-    ..row([No semantic binning of gadgets], yes, yes),
+    ..row([Side-effect tolerant], yes, yes),
     ..row(
       [No fixed gadget shape],
       no,

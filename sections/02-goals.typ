@@ -192,7 +192,7 @@
     "And scale: a typical libc has about 10^5 gadgets, so there are about 10^5k chains of length k."
   ]
   - How to maintain control-flow?
-  - How to avoid crashing side-effects?
+  - How to tolerate side-effects without crashing?
   - How to scale with binary size?
 ][
   #set text(size: 14pt)
@@ -330,7 +330,7 @@
 
     "First, greater expressive power: support every spec other tools support, plus specs no other automated algorithm supports."
 
-    "Second, greater flexibility: don't bin gadgets into semantic categories, and don't hardcode assumptions about gadget shape or architecture."
+    "Second, greater flexibility: be side-effect tolerant, so gadgets that do extra work are still usable, and don't hardcode assumptions about gadget shape or architecture."
 
     "Third, do that without compromising on scale: match or beat the state of the art where the specs overlap."
   ]
@@ -338,7 +338,7 @@
   - Everything other tools support, and specs none support
   #pause
   #stress[2. Greater Synthesis Flexibility]
-  - No semantic binning of gadgets; no hardcoded gadget shapes or architectures
+  - Side-effect tolerant; multi-architecture; no hardcoded gadget shapes
   #pause
   #stress[3. Without Compromising on Scale]
   - Match or beat existing tools where specs overlap

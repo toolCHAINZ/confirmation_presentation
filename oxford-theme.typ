@@ -347,7 +347,7 @@
   inset: (x: .5em, y: .4em),
   size: 13pt, // text inside boxes
   label: ox.muted, // captions and axis labels
-  highlight: ox.accent.lighten(55%), // background for a highlighted line
+  highlight: ox.accent.lighten(70%), // background for a highlighted line (pale enough that coral opcodes stay legible)
   group: (paint: ox.accent, thickness: 0.8pt, dash: "dashed"), // dashed grouping outline
   group-label: ox.accent,
   node: ox.header, // solid-filled state nodes
