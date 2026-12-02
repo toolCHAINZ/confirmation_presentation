@@ -761,10 +761,6 @@
   )))
 ]
 
-#focus-slide[Backwards Search #speaker-note(time: 0.1)[
-    "Finally, the search loop itself."
-  ]]
-
 #cols-slide(title: [Backwards goal-directed search], columns: (
   1.2fr,
   1.4fr,
@@ -793,52 +789,205 @@
     "Now the branching-time part of the title: guarded chains."
   ]]
 
-#cols-slide(title: [Guarded chains], columns: (1.1fr, 1fr))[
-  #speaker-note(time: 0.6)[
-    "Guarded chains follow Dijkstra's guarded commands: if a predicate over the runtime state holds, run one chain; otherwise, run the other. The arms are ordinary chains, and they can nest."
+#slide(title: [Guarded chains])[
+  #speaker-note(time: 0.4)[
+    "Guarded chains follow Dijkstra's guarded commands: if a predicate over the chain's runtime state holds, run one chain; otherwise, run the other. The arms are ordinary chains, and they can nest."
 
     "Why would you want this? Failure handling, like exiting if `mmap` returns -1. Or targeting, like only spawning a shell when running as root."
 
     "No other tool can even express these specs."
-
-    "Building one takes four steps: the guard prefix, scheduling, padding, and the merge."
   ]
-  - After Dijkstra's guarded commands:
-    $ C_G := "if" f(v) "then" C_1 "else" C_2 $
-    - $f(v)$ over #emph[runtime] state; arms may nest
-  - #stress[Failure handling]: `mmap` fails #sym.arrow `exit`
-  - #stress[Targeting]: `geteuid() == 0` #sym.arrow shell
-  - No other tool can #emph[express] these
-][
-  #stress[Algorithm]
-  + #stress[Guard prefix] ending in a guard gadget
-  + #stress[Schedule] arms so no offsets overlap
-  + #stress[Pad] the gaps
-  + #stress[Merge] both paths into one chain
+  #let case(head, body) = box(
+    width: 100%,
+    fill: ox.surface,
+    radius: 3pt,
+    inset: (x: 1em, y: .8em),
+    align(center, stack(spacing: .6em, stress(head), body)),
+  )
+  #align(center + horizon, stack(
+    spacing: 1.4em,
+    text(size: 32pt)[$"if" f(v) "then" C_1 "else" C_2$],
+    diag-label[After Dijkstra's guarded commands: $f(v)$ is checked at #emph[runtime], and arms may nest],
+    v(1.2em),
+    box(width: 80%, grid(
+      columns: (1fr, 1fr),
+      column-gutter: 1.5em,
+      case[Failure handling][`mmap` fails #sym.arrow `exit`],
+      case[Targeting][`geteuid() == 0` #sym.arrow shell],
+    )),
+    v(.8em),
+    text(size: 20pt)[No other tool can #emph[express] these],
+  ))
+]
+
+#slide(title: [Building a guarded chain])[
+  #speaker-note(time: 0.3)[
+    "Three ingredients: a guard gadget, two controllable exits chosen by a comparison, and the two arms, each an ordinary compiled chain."
+
+    "Four steps put them together. Synthesise a prefix ending in the guard gadget; schedule the arms so they don't overlap; pad the gaps; and merge everything into one guarded chain. Only the two tinted steps call linear synthesis; scheduling and merging are cheap, syntactic checks."
+  ]
+  // Ingredients (white boxes) feed a four-step pipeline that ends in one chain.
+  // Steps that invoke linear synthesis are tinted in simulacrop's colour.
+  #let synth = ox.paper2
+  #let build-fig = cetz.canvas(length: 1cm, {
+    import cetz.draw: *
+    let (bw, bh, gap) = (4.3, 1.3, 0.9)
+    let xs = range(5).map(i => i * (bw + gap))
+    let ih = 1.2
+    let (ys, yi, ye) = (0, 2.5, -2.5 + 1.3 - 1.2)
+    let arrow = (stroke: diag.stroke, mark: diag.mark)
+    let box-at(x, y, body, fill: diag.fill, stroke: diag.stroke, h: bh) = {
+      rect((x, y), (x + bw, y + h), fill: fill, stroke: stroke, radius: diag.radius)
+      content((x + bw / 2, y + h / 2), body)
+    }
+    // Steps, each with a solid numbered badge; 1 and 3 run linear synthesis.
+    let steps = ([Guard prefix], [Schedule], [Pad], [Merge])
+    for (k, label) in steps.enumerate() {
+      let x = xs.at(k)
+      let is-synth = k in (0, 2)
+      box-at(
+        x,
+        ys,
+        none,
+        fill: if is-synth { synth.lighten(82%) } else { diag.fill },
+        stroke: if is-synth { diag.stroke.thickness + synth } else { diag.stroke },
+      )
+      let badge = if is-synth { synth } else { diag.node }
+      circle((x + 0.5, ys + bh / 2), radius: 0.3, fill: badge, stroke: none)
+      content((x + 0.5, ys + bh / 2), text(
+        size: 13pt,
+        weight: "bold",
+        fill: diag.on-node,
+        str(k + 1),
+      ))
+      content((x + 0.95, ys + bh / 2), anchor: "west", text(size: 15pt, label))
+      if k < 3 {
+        line((x + bw + 0.1, ys + bh / 2), (xs.at(k + 1) - 0.1, ys + bh / 2), ..arrow)
+      }
+    }
+    // Output.
+    line((xs.at(3) + bw + 0.1, ys + bh / 2), (xs.at(4) - 0.1, ys + bh / 2), ..arrow)
+    box-at(
+      xs.at(4),
+      ys,
+      align(center, text(size: 15pt)[one guarded\ chain]),
+      fill: ox.success.lighten(88%),
+      stroke: diag.stroke.thickness + ox.success,
+    )
+    // Ingredients: white boxes. Guard gadget above step 1; the If arm above
+    // Schedule and the Else arm below it.
+    let ing(cx, y, body, up: false) = {
+      let w = bw * 0.82
+      rect((cx - w / 2, y), (cx + w / 2, y + ih), fill: white, stroke: diag.stroke, radius: diag.radius)
+      content((cx, y + ih / 2), text(size: 15pt, body))
+      if up {
+        line((cx, y + ih + 0.1), (cx, ys - 0.1), ..arrow)
+      } else {
+        line((cx, y - 0.1), (cx, ys + bh + 0.1), ..arrow)
+      }
+    }
+    ing(xs.at(0) + bw / 2, yi, [Guard gadget])
+    ing(xs.at(1) + bw / 2, yi, [If $C_1$])
+    ing(xs.at(1) + bw / 2, ye, [Else $C_2$], up: true)
+  })
+  #let key(fill, stroke, body) = box(baseline: 15%, rect(
+    width: .9em,
+    height: .9em,
+    fill: fill,
+    stroke: stroke,
+    radius: 2pt,
+  )) + h(.4em) + body
+  #align(center + horizon, stack(
+    spacing: 1.4em,
+    build-fig,
+    diag-label[
+      #key(synth.lighten(82%), 0.6pt + synth)[invokes linear synthesis]
+      #h(2em)
+      #key(diag.fill, diag.stroke)[syntactic]
+    ],
+  ))
 ]
 
 #slide(title: [Guard gadgets])[
-  #speaker-note(time: 0.2)[
-    "The building block is a guard gadget: one with two controllable exits, chosen by a comparison. The CPA keeps them apart because their locations differ."
+  #speaker-note(time: 0.5)[
+    "Ingredient one: a guard gadget, whose two exits are chosen by a comparison. Here's the one from the CPA slide, as a CFG: if `rcx` is zero it returns, reading its target from the stack; otherwise it jumps to `rax`."
 
-    "They're common anywhere code dispatches through function pointers. This one is the loop in `__libc_csu_init`, which is already a favourite in prior work."
+    "Each part of it becomes part of a synthesis query. The guard is just a SpIL value, so matching it against the spec's guard gives a goal: `rcx` must hold what `rdi` holds."
 
-    "The `jne` either falls through to a `ret`, or calls a function pointer read from chain memory."
+    "Then each exit has to land on the right arm. The `ret` exit already reads its target from the stack, so that's just a constraint: the stack holds the address of C1. The `jmp rax` exit needs `rax` to point at C2: one more goal."
+
+    "That's an ordinary linear synthesis query. Solve it, append the gadget, and you have the guard prefix. Real guard gadgets are common wherever code dispatches through function pointers, like the `__libc_csu_init` loop."
   ]
-  - #stress[Two controllable exits], selected by a comparison
-  - Common wherever code calls through function pointers
-    - e.g. the `__libc_csu_init` loop @zeng2026ropbot
-  #v(.6em)
-  #align(center, image("../figures/guarded-gadget.pdf", width: 78%))
-  #align(
-    center,
-    diag-label[`jne` either falls through to a `ret` (z = 1) or calls a function pointer from chain memory (z = 0)],
+  // One colour per part of the gadget's CFG, reused on the query row it produces.
+  #let (cg, c1, c2) = (ox.accent, ox.success, ox.header)
+  #let chip(c, body) = box(
+    fill: c.lighten(85%),
+    stroke: 0.6pt + c,
+    inset: (x: .45em, y: .3em),
+    radius: 2pt,
+    body,
   )
+  #let to = text(fill: ox.muted, sym.arrow.r)
+  #let cfg = fletcher.diagram(
+    ..diag-fletcher,
+    spacing: (1.2em, 2.2em),
+    edge-stroke: diag.stroke,
+    {
+      let n(pos, body, name, ..args) = fletcher.node(
+        pos,
+        text(size: 15pt, body),
+        name: name,
+        inset: .55em,
+        ..args,
+      )
+      n((0.5, 0), stack(spacing: .35em, `test rcx, rcx`, `jz L`), <b0>, fill: cg.lighten(85%), stroke: 0.6pt + cg)
+      n((1, 1), `jmp rax`, <b1>)
+      n((0, 1), `L: ret`, <b2>)
+      n((1, 2), [to `rax`], <x1>, fill: c2.lighten(85%), stroke: 0.6pt + c2)
+      n((0, 2), [to `[rsp]`], <x2>, fill: c1.lighten(85%), stroke: 0.6pt + c1)
+      ex(<b0>, <b1>, label: text(size: 13pt)[`rcx != 0`], label-side: left, label-sep: .4em)
+      ex(<b0>, <b2>, label: text(size: 13pt)[`rcx == 0`], label-side: right, label-sep: .4em)
+      ex(<b1>, <x1>)
+      ex(<b2>, <x2>)
+    },
+  )
+  // Plain code here: the colours, not syntax highlighting, carry the mapping.
+  #asm-plain(grid(
+    columns: (auto, 1fr),
+    column-gutter: 3em,
+    align: horizon,
+    align(center, stack(
+      spacing: .7em,
+      text(size: 14pt, fill: ox.muted)[spec],
+      text(size: 18pt)[$"if" #raw("rdi == 0") "then" C_1 "else" C_2$],
+      v(1em),
+      text(size: 14pt, fill: ox.muted)[guard gadget],
+      cfg,
+    )),
+    {
+      set text(size: 18pt)
+      table(
+        columns: (auto, auto, auto),
+        align: (left + horizon, center + horizon, left + horizon),
+        inset: (x: .5em, y: .6em),
+        table.header(
+          text(size: 14pt, fill: ox.muted)[from the gadget],
+          [],
+          text(size: 14pt, fill: ox.muted)[guard-prefix query],
+        ),
+        chip(cg)[guard `rcx == 0`], to, [goal `rcx := rdi`],
+        chip(c1)[exit to `[rsp]`], to, [constraint `[rsp] = &C₁`],
+        chip(c2)[exit to `rax`], to, [goal `rax := &C₂`],
+      )
+      v(.6em)
+      grayed(text-size: 17pt)[Solve with #stress[linear synthesis], then append the gadget]
+    },
+  ))
 ]
 
 #cols-slide(title: [Patches], columns: (1fr, 1fr))[
   #speaker-note(time: 0.4)[
-    "Two paths now have to share chain memory, so we borrow Ropbot's idea of a patch: the stretch of the chain's stack that a chain owns. Each gadget reads its values and its next PC at fixed offsets in it, measured from a virtual PC, which needn't be the stack pointer."
+    "One more idea before the steps: the two paths have to share chain memory, so we borrow Ropbot's idea of a patch: the stretch of the chain's stack that a chain owns. Each gadget reads its values and its next PC at fixed offsets in it, measured from a virtual PC, which needn't be the stack pointer."
 
     "Patches are built so that putting two side by side in memory runs their gadgets one after the other: gadget k's next-PC slot holds gadget k+1. Concatenating patches in space concatenates their effects in time."
 
@@ -864,20 +1013,15 @@
   ))
 ]
 
-#cols-slide(title: [Step 1: the guard prefix], columns: (1.15fr, 1fr))[
-  #speaker-note(time: 0.4)[
-    "P-Code writes every branch condition as a boolean varnode, so a guard is just another SpIL value."
-
-    "Matching the gadget's guard against the spec's guard gives us ordinary data movement."
-
-    "So we constrain both exits independently, search for that residual as usual, then append the guard gadget. We also try the negated guard with the arms swapped."
+#cols-slide(title: [Step 1: the guard prefix], columns: (1fr, 1.15fr))[
+  #speaker-note(time: 0.2)[
+    "Step one, then, is that query: solve it with linear synthesis and append the guard gadget. The result is a patch with two internal paths, sharing constraints but with different destinations. If the guard doesn't match, we also try its negation with the arms swapped."
   ]
-  #set text(size: 18pt)
-  - A branch condition is just another SpIL value, so guards #stress[match like goals]:
-    #align(center, box[`r1 == 0` vs. `r0 == 0` #sym.arrow goal `r1 := r0`])
-  - Add goals pinning #emph[both] exits' destinations to the patch
-  - Search for those goals as usual, then append the guard gadget
-  - Also try the negated guard with the arms swapped
+  #set align(horizon)
+  #set text(size: 20pt)
+  - Solve the guard gadget's query with #stress[linear synthesis], then append the gadget
+  - One patch, #stress[two paths]
+  - Also try the negated guard, arms swapped
 ][
   #align(center + horizon, stack(
     spacing: 1em,
@@ -907,7 +1051,7 @@
 
 #slide(title: [Step 4: the guarded patch])[
   #speaker-note(time: 0.2)[
-    "The end result: prefix, arms and padding all share one region of memory, and both paths are padded to the same length."
+    "Step four, the merge. Prefix, arms and padding now all share one patch, and both paths are padded to the same length."
 
     "They never constrain the same offset differently, so a single byte string serves either branch."
   ]
