@@ -761,31 +761,102 @@
   )))
 ]
 
-#cols-slide(title: [Backwards goal-directed search], columns: (
-  1.2fr,
-  1.4fr,
-))[
-  #speaker-note(time: 0.6)[
-    "Now the search loop from the overview, on the example from the start: begin with the spec's goal set, take each gadget's residual, and stop when one is trivial."
+#slide(title: [Backwards goal-directed search])[
+  #speaker-note(time: 0.7)[
+    "Here's the search on the running example. It's a breadth-first search over goal sets: the frontier. Start from the spec's goals and match every gadget; each match gives a new state, what must hold before that gadget."
 
-    "Because the search runs backwards, the first gadget we find is the last one to execute."
+    "Some gadgets never make it onto the frontier: `mov rdi, rax` would need `rax` to be both 0 and 40, so the merge fails."
 
-    "States are goal sets plus constraints, and a state is pruned when another one dominates it. SMT is only used to concretise a finished chain. Unlike `crackers`, if that fails we just drop the candidate and carry on: nothing is learned from it."
+    "And this is the key to keeping the search tractable: dominance. After `mov rax, rcx` we'd still need `rdi := 0`, plus more. But `pop rax` already reached `rdi := 0` on its own, so the bigger state can only be worse, and it's pruned. No state on the frontier dominates another: it's an antichain."
+
+    "We stop at the first state with nothing left. The chain is that path read backwards, so the first gadget we found runs last: `pop rbx; ret`, then `mov rax, rbx; pop rdi; ret`. SMT is only used to concretise that finished chain; if it fails we drop it and carry on."
 
     "The closest prior work is RiscyROP, from Cloosters et al. in 2022: symbolic gadget analysis for RISC-V and ARM, which also searches backwards from the goal, but with backtracking. It scales poorly in Ropbot's evaluation."
   ]
-  - From the spec's goals, match every gadget
-  - Repeat on what's left until #stress[nothing] is: first gadget found runs last
-  - States pruned by #stress[dominance]
-  - SMT only to concretise a finished chain
-  - Closest prior work: RiscyROP @cloosters2022riscyrop
-][
-  #align(center + horizon, stack(spacing: 1em, wp-fig(), diag-label[
-    The loop on the running example: each step\ is one residual, until it is trivial
-  ]))
+  #let goal(..gs) = stack(spacing: .4em, ..gs.pos())
+  // Columns: spec goals | gadget | frontier state | next gadget | result.
+  // Rows: kept, dominated (by the row above), found, and a failed merge.
+  #let frontier = fletcher.diagram(
+    ..diag-fletcher,
+    spacing: (1.1em, 1.4em),
+    edge-stroke: diag.stroke,
+    {
+      let n(pos, body, name, ..args) = fletcher.node(
+        pos,
+        text(size: 14pt, body),
+        name: name,
+        inset: .5em,
+        shape: fletcher.shapes.rect,
+        ..args,
+      )
+      let gad(pos, body, name) = fletcher.node(pos, text(size: 13pt, body), name: name, stroke: none, fill: none, inset: .25em)
+      let note(pos, body, c, name: none) = fletcher.node(pos, text(size: 13pt, fill: c, body), name: name, stroke: none, fill: none)
+      let e(a, b, ..args) = fletcher.edge(a, b, "-|>", ..args)
+      let pruned = ox.accent
+      note((2, -0.8), smallcaps[frontier], ox.muted)
+      n((0, 1.5), goal(`rax := 40`, `rdi := 0`), <r>)
+      gad((1, 0), `pop rax; ret`, <ga>)
+      gad((1, 1), `mov rax, rcx; ret`, <gc>)
+      gad((1, 2), `mov rax, rbx; pop rdi; ret`, <gb>)
+      gad((1, 3), `mov rdi, rax; ret`, <gd>)
+      n((2, 0), `rdi := 0`, <a>)
+      n(
+        (2, 1),
+        // The whole state is pruned: one slash from the box's top-left corner
+        // to its bottom-right (steeper than a slash over the text alone).
+        context {
+          let body = align(center, stack(
+            spacing: .75em,
+            [`rcx := 40, rdi := 0`],
+            text(size: 12pt, fill: pruned, weight: "bold")[pruned],
+          ))
+          let m = measure(body)
+          box(body + place(
+            top + left,
+            line(
+              start: (-.5em, -.5em),
+              end: (m.width + .5em, m.height + .5em),
+              stroke: 1.2pt + pruned,
+            ),
+          ))
+        },
+        <c>,
+        fill: pruned.lighten(85%),
+        stroke: 1.6pt + pruned,
+      )
+      n((2, 2), `rbx := 40`, <b>)
+      note((2, 3), [✗ merge fails: `rax := 0` vs. `rax := 40`], ox.danger)
+      gad((3, 2), `pop rbx; ret`, <gb2>)
+      n((4, 2), [∅ #h(.3em) chain found], <b2>, fill: ox.success.lighten(88%), stroke: 0.6pt + ox.success)
+      for (gg, st) in ((<ga>, <a>), (<gc>, <c>), (<gb>, <b>)) {
+        fletcher.edge(<r>, gg, stroke: diag.stroke)
+        e(gg, st)
+      }
+      // The failed merge: tried, but never reaches the frontier.
+      fletcher.edge(<r>, <gd>, stroke: (paint: ox.danger, thickness: 0.6pt, dash: "dashed"))
+      // `rdi := 0` needs a subset of the goals, so it dominates.
+      fletcher.edge(
+        <a>,
+        <c>,
+        "-|>",
+        bend: -55deg,
+        stroke: 1.4pt + pruned,
+        label: text(size: 13pt, fill: pruned, weight: "bold")[dominates],
+        label-side: right,
+        label-sep: .3em,
+      )
+      fletcher.edge(<b>, <gb2>, stroke: diag.stroke)
+      e(<gb2>, <b2>)
+    },
+  )
+  #align(center + horizon, stack(
+    spacing: 1.2em,
+    frontier,
+    diag-label[Breadth-first over goal sets. First gadget found #stress[runs last]. Closest prior work: RiscyROP @cloosters2022riscyrop],
+  ))
 ]
 
-#cols-slide(title: [Patches], columns: (1fr, 1fr))[
+#cols-slide(title: [Output: Patches], columns: (1fr, 1fr))[
   #speaker-note(time: 0.4)[
     "Last piece of the linear story: what the search outputs. We borrow Ropbot's idea of a patch: the stretch of the chain's stack that a chain owns. Each gadget reads its values and its next PC at fixed offsets in it, measured from a virtual PC, which needn't be the stack pointer."
     "Patches are constructed so that concatenating them in space concatenates their effects in time."
@@ -800,7 +871,7 @@
     $ underbrace(p_1 dot p_2, "adjacent in memory") quad arrow.r.double quad underbrace(Phi_1 ";" Phi_2, "their effects, in sequence") $
   #v(.4em)
   - Linear synthesis #stress[outputs a patch]
-  - It holds #stress[SpIL equality constraints]
+  - Ours hold #stress[SpIL equality constraints]
 
 ][
   #align(center + horizon, stack(
