@@ -26,7 +26,7 @@
 })
 
 #slide(title: "About me")[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     - Just finished year 3 of the DPhil.
     - Before that I worked in industry on binary reverse engineering and vulnerability analysis.
     - I came here to learn formal methods for security, drawn by Tom's research and his former students.
@@ -53,7 +53,7 @@
 
 #table-of-contents(
   title: "Roadmap",
-  note: speaker-note(time: 0.2)[
+  note: speaker-note(time: 0.21)[
     - Quick map of the talk: overview of the topic, the research goals, Paper 1 (USENIX Security '25), Paper 2 and possibly a third, then the publication and submission timelines.
   ],
 )

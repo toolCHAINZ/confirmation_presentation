@@ -11,7 +11,7 @@
   ]]
 
 #blank-slide()[
-  #speaker-note(time: 0.2, title: [The question])[
+  #speaker-note(time: 0.21, title: [The question])[
     "Briefly, the code-reuse-synthesis problem asks ..."
   ]
   Given a #stress[specification] and a #stress[binary], can we automatically construct a CR Attack?
@@ -22,7 +22,7 @@
   ]]
 
 #cols-slide(title: "Specifications")[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.42)[
     "The first decision is the specification: what form does it take, and how expressive should it be?"
 
     "The more a spec can express, the harder it is to synthesize: concrete register values are easy, logic is hard."
@@ -66,7 +66,7 @@
 ]
 
 #cols-slide(title: "Gadgets", columns: (1fr, 2fr))[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.42)[
     "The second decision: which code counts as a gadget, and how do we find it?"
 
     "The first tools used only straight-line sequences ending in `ret`. Later ones did better by allowing other kinds of dispatch, or several basic blocks."
@@ -182,7 +182,7 @@
 ]
 
 #cols-slide(title: "Synthesis", columns: (1fr, 2fr))[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.42)[
     "The third decision is the search itself, which has three problems."
 
     "Control flow: every gadget has to hand off to the next. A `ret` reads from `[rsp]`; a `jmp rax` needs `rax` set up first."
@@ -284,7 +284,7 @@
   flex: "Any chain admissble by SMT is permitted",
   scale: "Not specifically evaluated",
 ))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "SGC, from Schloegel et al. in 2021, structures synthesis purely as an SMT problem."
 
     "Specs are concrete register assignments. It's very flexible, since any chain the solver accepts is allowed, but that costs it scalability."
@@ -303,7 +303,7 @@
   flex: "Symbolic Execution + Graph Search",
   scale: "High performance across benchmarks + real-world usage",
 ))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Ropbot, from Zeng et al. at NDSS 2026, is the current state of the art."
 
     "Specs can be concrete assignments, data movement and function calls. It uses symbolic execution plus a graph search, and does well on both benchmarks and real-world targets."
@@ -323,7 +323,7 @@
   ]]
 
 #blank-slide[
-  #speaker-note(time: 0.8, title: [Design goals])[
+  #speaker-note(time: 0.82, title: [Design goals])[
     - Three clicks.
 
     "We'd like to design an algorithm with three goals."
@@ -345,7 +345,7 @@
 ]
 
 #slide[
-  #speaker-note(time: 0.2, title: [Two algorithms])[
+  #speaker-note(time: 0.21, title: [Two algorithms])[
     "I've developed two algorithms with these goals in mind. They strike different balances between them."
 
     "The first is `crackers`, published at USENIX Security 2025. The second is `simulacrop`, which I'm preparing for submission."

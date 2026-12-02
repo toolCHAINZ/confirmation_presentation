@@ -105,7 +105,7 @@
 
 #cols-slide(title: [Stack frames and control data], columns: (1fr, 1fr))[
   #set align(horizon)
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "High-level languages have constructs like functions, which have local context. When a compiler compiles them to run on a real machine, it has to put that local context somewhere, normally in a structure called the stack."
 
     "Here's the stack while `caller` is calling `callee`. Each frame holds the function's local variables, `x` and `y`, `a` and `b`, and also control data: data that isn't part of the program's own logic, but the compiler's bookkeeping for where to resume when a function returns."
@@ -146,7 +146,7 @@
 
 #cols-slide(title: [Stack Buffer Overflows], columns: (1.4fr, 1fr))[
   #set align(horizon)
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Many languages, like C and C++, aren't memory safe: they won't stop you reading or writing past the bounds of a buffer, and that can corrupt memory."
 
     "One common kind is a stack buffer overflow. Here the buffer is 8 bytes, and `memcpy` copies `strlen(s)` bytes into it. C doesn't stop a copy off the end, so the compiled code overwrites the saved `rbp` and the return address."
@@ -179,7 +179,7 @@
 ]
 
 #slide(title: [Shellcode])[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Here's a 64-byte buffer, then the saved base pointer, then the saved return address."
 
     "The attacker fills the buffer with native code and puts the buffer's own address in the return address. On return, the CPU jumps into the injected code."
@@ -250,7 +250,7 @@
 ]
 
 #cols-slide(title: [Mitigations \*], footer: "* Not an exhaustive list")[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Many mitigations have been developed against this. Chief among these are non-executable memory and ASLR."
 
     "With non-executable memory, memory can be writable or executable, but not both: W xor X. Injected shellcode can't run. This is the one that matters for this talk."
@@ -275,7 +275,7 @@
 ]
 
 #cols-slide(title: [Return-Oriented Programming], columns: (1.3fr, 1.6fr))[
-  #speaker-note(time: 0.6)[
+  #speaker-note(time: 0.62)[
     "Code-reuse attacks sidestep W xor X by never injecting code. They use code already in the process's memory, in an order it was never meant to run in."
 
     "This diagram shows a typical ROP chain. The process is tricked into returning to the `pop rax; ret` gadget, then runs each gadget in sequence, through fake little stack frames."
@@ -351,7 +351,7 @@
 ]
 
 #slide(title: [Code-Reuse Attacks are widely used and mitigated])[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Code reuse is usually explained with a stack overflow, but it isn't limited to them: heap use-after-free, type confusion and other bugs work too."
 
     "It matters enough that there are now defences that target it directly: shadow stacks and control-flow integrity. Neither is universally deployed yet."
@@ -369,7 +369,7 @@
 // if here or the next section
 
 #slide(title: [Terminology])[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Some terminology I'll be using."
 
     "ROP is the subset of code reuse that only uses code ending in `ret`, but people often use it informally for code reuse in general."

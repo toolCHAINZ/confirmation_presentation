@@ -7,7 +7,7 @@
   ]]
 
 #cols-slide(title: "Approach")[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.42)[
     "When I started this work, SGC was the state of the art, and its main problem was scale."
 
     "It builds one SMT formula over every gadget in every chain slot. With N gadgets and L slots, the formula grows with N times L: every gadget, copied into every slot. That's a lot for an SMT solver to handle."
@@ -91,7 +91,7 @@
 ]
 
 #cols-slide(title: "Approach")[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "So how can we improve on this? Two ways."
 
     "First, we separate the problem of gadget selection from the problem of chain semantics."
@@ -166,7 +166,7 @@
   ]]
 
 #cols-slide(title: "How to describe Gadgets?", columns: (2fr, 1fr))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "We use P-Code, the intermediate language from Ghidra."
 
     "P-Code is a natural fit: it's emitted by a disassembler, which we need anyway to find gadgets, and it has built-in multi-architecture support."
@@ -184,7 +184,7 @@
 ]
 
 #cols-slide(title: "P-Code in Brief", columns: (1.15fr, 1fr))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Now a quick overview of P-Code.
     P-Code state is a collection of spaces, which are basically arrays.
     Common spaces include `register`, `ram`, `unique` for temporaries, and `const`."
@@ -220,7 +220,7 @@
 ]
 
 #cols-slide(title: "Finding Gadgets", columns: (1fr, 1.25fr))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "How do we find gadgets? We point SLEIGH, Ghidra's P-Code translator, at an address and say 'go'."
 
     "We keep accepting P-Code until we hit a controllable branch (that's a gadget), or hit the max length (not a gadget), or hit a direct or conditional branch (also not a gadget)."
@@ -372,7 +372,7 @@
 #let step-code(ops) = diag-gadget(..ops.map(o => raw(o, lang: "pcode")))
 
 #slide(title: [Specification as P-Code])[
-  #speaker-note(time: 0.3)[
+  #speaker-note(time: 0.31)[
     "To synthesize, you must have a specification."
 
     "For now we'll use this one: a shell, `execve` of `/bin/sh`."
@@ -420,7 +420,7 @@
 ]
 
 #slide(title: [P-Code SMT Encoding: State and Operations])[
-  #speaker-note(time: 0.3)[
+  #speaker-note(time: 0.31)[
     "Gadgets and specs are both P-Code, but P-Code has no formal semantics and no SMT encoding, so we built our own."
 
     "P-Code maps nicely onto the SMT theories of bit vectors and arrays. Each space is modeled as an SMT array from addresses to words, with widths set per space, and the state is a tuple of those arrays."
@@ -534,7 +534,7 @@
 ]
 
 #cols-slide(title: [P-Code SMT Encoding: Blocks], columns: (1fr, 1.4fr))[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.42)[
     "This easily extends into encoding whole P-Code basic blocks: we just do this again and again, giving
     the output of one step as the input of its successor."
 
@@ -590,7 +590,7 @@
   1.25fr,
   1.6fr,
 ))[
-  #speaker-note(time: 0.6)[
+  #speaker-note(time: 0.62)[
     "Here's the whole algorithm at a glance. After that, we'll walk our running example through it."
 
     "The reference program is partitioned into steps, and the algorithm works through the possible partitionings in turn.
@@ -632,7 +632,7 @@
 ]
 
 #slide(title: [Step Partitions])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.52)[
     "Before any solving, the spec gets cut into steps. A step is a contiguous run of P-Code ops, and each step has to be covered by exactly one gadget, so N steps means an N-gadget chain."
 
     "That one-to-one correspondence is the reason for partitioning: by trying partitions with fewer steps first, we look for the shortest chains first."
@@ -762,7 +762,7 @@
 ]
 
 #slide(title: [Candidate Pools and Gadget Selection])[
-  #speaker-note(time: 0.7)[
+  #speaker-note(time: 0.73)[
     "Say the shorter partitions have failed, and we reach this three-step one: `rax` and `rsi`, then `rdx` and `rdi`, then the syscall."
 
     "We have to sample candidate gadgets for each step. We do this through a cheap syntactic test: does the gadget
@@ -894,7 +894,7 @@
 ]
 
 #slide(title: [The chain model])[
-  #speaker-note(time: 0.5)[
+  #speaker-note(time: 0.52)[
     "This is the chain model for the gadget selection on the previous slide. I'll build it up one assertion at a time."
 
     "First, the gadgets in the candidate chain, each with its own symbolic memory."
@@ -1022,7 +1022,7 @@
   1.15fr,
   1fr,
 ))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "Zooming in on the first step. Above, the spec's states; below, the chain's. At the bottom is the chain's initial stack, which the gadget reads from."
 
     - Click.
@@ -1144,7 +1144,7 @@
 ]
 
 #cols-slide(title: [Chain model: a conflict], columns: (1.15fr, 1fr))[
-  #speaker-note(time: 0.4)[
+  #speaker-note(time: 0.42)[
     "And here's how the model rules out bad choices. Same step, the other candidate from its pool: `pop rax; mov rsi, rdi; ret`."
 
     - Click.
@@ -1273,7 +1273,7 @@
 
 
 #slide(title: "A large CR synthesis benchmark")[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "We needed to compare against other tools, but earlier work had evaluated on small, fixed sets of binaries."
 
     "Taking USENIX reviewers' direction, we made a large dataset of x64 examples: a little over 1000 x64 binaries from the ALLSTAR dataset, which is a large collection of built Debian Jessie binaries."
@@ -1294,7 +1294,7 @@
   title: [Results (USENIX Security '25)],
   footer: [Main eval is `crackers` VS `SGC`; other tools evaluated for context],
 )[
-  #speaker-note(time: 0.6)[
+  #speaker-note(time: 0.62)[
     "Here are the results from the paper. `crackers` succeeded 92% of the time, against 53% for SGC, 35% for exrop and 25% for angrop."
 
     "Most of SGC's failures were timeouts within the 30-minute window, so this is good evidence that `crackers` succeeded in improving the scaling of an SGC-like method."
@@ -1307,7 +1307,7 @@
 ]
 
 #cols-slide(title: [What is new in crackers?], columns: (2fr, 1fr))[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "So what's new in `crackers`? Three things: the P-Code SMT encoding, conflict-driven synthesis, and our benchmark."
 
     "It builds on known techniques: Ghidra's P-Code, and SAT/SMT with UNSAT cores."
@@ -1337,7 +1337,7 @@
 ]
 
 #slide(title: "Limitations")[
-  #speaker-note(time: 0.2)[
+  #speaker-note(time: 0.21)[
     "So, what's wrong with `crackers`? Quite a bit."
 
     "Our main goal was to improve the scalability of SGC, and we did, but only so far. We still had to resort to sampling gadgets; we just sample better. So it keeps the same inherent limitation."
