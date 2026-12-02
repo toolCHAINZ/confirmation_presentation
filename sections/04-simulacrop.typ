@@ -1095,18 +1095,20 @@
   ))
 ]
 
-#cols-slide(title: [Steps 2–3: scheduling and padding], columns: (1fr, 1.1fr))[
+#cols-slide(title: [Steps 2–3: scheduling and padding], columns: (1fr, 1.35fr))[
   #speaker-note(time: 0.4)[
     "With the prefix fixed, the shorter path's arm slides right one offset at a time until it no longer overlaps the other path. That check is purely syntactic."
 
-    "Each gap gets a padding chain that just advances the virtual PC by the size of the gap. Padding is memoised by size."
+    "Each gap gets a padding chain that just advances the virtual PC by the size of the gap: one more linear synthesis query. Padding is memoised by gap size, and skipped after a call that never returns."
   ]
-  - Shorter path $p_"min"$, longer $p_"maj"$
-  - Slide $p_"min"$'s arm $p_"slide"$ right by $i = 0, 1, dots$
-    - Stop at the first $i$ with no overlap: a #emph[syntactic] check
-  - Fill each gap of size $k$ with a padding chain:
-    #align(center)[search for goal `vPC := vPC + k`]
-    - Memoised per $k$; skipped after a no-return call
+  #set align(horizon)
+  #stress[Schedule] #muted[(syntactic)]
+
+  Slide the shorter arm right until nothing overlaps
+  #v(1.2em)
+  #stress[Pad] #muted[(linear synthesis)]
+
+  Fill each gap: #box[`vPC := vPC + k`]
 ][
   #align(center + horizon, image(
     "../figures/guarded-scheduling.pdf",
@@ -1128,25 +1130,23 @@
 
 #cols-slide(title: [What is new in simulacrop?], columns: (2fr, 1fr))[
   #speaker-note(time: 0.2)[
-    "So what's new in `simulacrop`? Four things: the gadget CPA, the algebra over SpIL, the backwards precondition search, and practical guarded synthesis."
+    "So what's new in `simulacrop`? First and foremost, practical guarded synthesis: specs no other tool can express. Supporting it: the gadget CPA, which makes branching gadgets cheap; the SpIL algebra, which goes beyond data movement; and the precondition search, which handles those richer specs at scale."
 
     "It builds on the CPA framework and Ropbot's patches."
   ]
-  #set text(size: 18pt)
+  #set text(size: 20pt)
+  #set align(horizon)
   #table(
     columns: (auto, auto),
     stroke: none,
-    inset: (x: .5em, y: .45em),
+    inset: (x: .6em, y: .6em),
     table.header(stress[Contribution], stress[Addresses]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [A #stress[gadget CPA over P-Code]: cheap multi-path gadgets],
-    [Branching gadgets are expensive],
-    [An #stress[algebra over SpIL]: matching effects against goals],
-    [Only-data-movement specs; no indirect side-effects],
-    [A backwards #stress[precondition search] over that algebra],
-    [Richer specs at Ropbot's scale],
-    [Practical synthesis of #stress[guarded] specifications],
-    [Specs no tool can express],
+    table.cell(fill: ox.paper2.lighten(88%))[#stress[Guarded synthesis]],
+    table.cell(fill: ox.paper2.lighten(88%))[Specs no tool can express],
+    stress[Gadget CPA], [Costly branching gadgets],
+    stress[SpIL algebra], [Narrow specs],
+    stress[Precondition search], [Richer specs, at scale],
   )
 ][
   #grayed(text-size: 16pt)[
@@ -1311,14 +1311,12 @@
 ]
 
 #slide(title: [Guarded results])[
-  #speaker-note(time: 0.6)[
-    "On x64 `g.facefeed`, #num("gua.guarded_facefeed.x64.verified") verified guarded chains, and #num("gua.guarded_facefeed.x64.invalid") invalid out of #num("gua.guarded_facefeed.x64.generated") generated."
+  #speaker-note(time: 0.4)[
+    "Guarded `g.facefeed` is in the same ballpark on every architecture: #pct(get("rel.guarded_facefeed.aarch64.score")) to #pct(get("rel.guarded_facefeed.x64.score")) of linear's successes."
 
-    "Across architectures, a guarded chain succeeds on a fifth to a third of the binaries where a linear one does. That's the price of finding a guard gadget and two arms that fit together in one patch."
+    "On the other x64 tasks, bigger binaries did better: more code, more guard gadgets, more opportunities for success."
 
-    "`g.mmap`, the failure-handling task, succeeds on #pct(get("rel.guarded_mmap.x64.score")) of the binaries where linear `mmap` does."
-
-    "The other x64 tasks do better: `g.execve` at #pct(get("rel.guarded_execve.x64.score")) and `g.dup` at #pct(get("rel.guarded_dup.x64.score")) of linear. `g.dup+root`, with three nested guards, verifies #num("gua.guarded_dup_geteuid.x64.verified") of #num("gua.guarded_dup_geteuid.x64.generated") generated."
+    "`g.dup+root` is the extreme. Its binaries average about 7 MB, and nearly every one that works linearly also works guarded, with three nested guard, though the runtime is slower."
   ]
   #set text(size: 17pt)
   #let ok(body) = text(fill: ox.success, weight: "bold", body)
@@ -1401,7 +1399,7 @@
       text(fill: ox.success, weight: "bold")[40],
       text(fill: ox.success, weight: "bold")[242],
     ),
-    diag-label[Verified chains of 339 #todo[re-check under new validator]],
+    diag-label[Verified chains of 339],
     table(
       columns: (1fr, auto, auto),
       align: (left, center, center),
@@ -1418,11 +1416,12 @@
 
 #slide(title: [Linear baseline])[
   #speaker-note(time: 0.4)[
-    "Guarded chains are built out of linear ones, so the linear engine has to hold its own. It does: on the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art, and well ahead on #lin-wins-names."
+    Linear specs give us an opportunity to compare simulacrop directly against linear-only tools.
+    On the standard linear tasks, `simulacrop` is level with Ropbot, the current state of the art, and well ahead on #lin-wins-names.
 
     "On x64 we also ran Arcanist, exrop and `crackers`; Ropbot is the strongest of them, so that's the comparison shown."
 
-    "The wins are nice, but they aren't the point. The point is that the richer spec language costs nothing in scale."
+    "This shows that our approach succeeds in increasing expressive power and flexibility without harming its scalability."
   ]
   #set text(size: 17pt)
   #let lin(task, arch, tool, field) = get(
@@ -1464,61 +1463,13 @@
         #if res.min-of(speedups).value <= 1 {
           todo[no longer faster on every task]
         }
-      - No per-architecture code: everything from SLEIGH
-      - Also run on x64: Arcanist, exrop, `crackers`
-      - RiscyROP on aarch64, riscv: #wip[running] #todo[RiscyROP numbers]
+      - Also ran other tools
+        - Arcanist, exrop, `crackers`, #wip[RiscyROP], #wip[SGC]
     ],
   )
   #align(
     center,
     diag-label[Verified linear chains; bold: $>=$10% ahead of Ropbot. #wip-note],
-  )
-]
-
-#slide(title: [Ablation: what the CPA buys])[
-  #speaker-note(time: 0.4)[
-    "To measure the CPA's contribution, we turn its features off one at a time."
-
-    "B limits gadgets to a single basic block. C drops gadgets with incidental memory effects. A goes the other way, allowing three blocks per path."
-
-    "On ARM, where useful gadgets are scarce, multi-block gadgets are worth a quarter of all chains and side-effect handling nearly half. On x64, gadgets are plentiful, so the effect is smaller, but it's the same direction."
-
-    "And A shows the default bound is about right: a larger bound gains at most #a-gain, and costs far more timeouts."
-  ]
-  #set text(size: 18pt)
-  #let delta(body) = text(size: .85em, fill: ox.danger, body)
-  #let archs = ("x64", "aarch64")
-  // Bold the best configuration per architecture; show B and C's loss on aarch64.
-  #let cell(variant, arch) = {
-    let m = abl-v(variant, arch)
-    let top = calc.max(..("Full", "A", "B", "C").map(x => abl-v(x, arch).value))
-    let body = res.fmt(m)
-    if arch == "aarch64" and variant in ("B", "C") {
-      body = [#body #delta[(#pct(res.change(m, abl-v("Full", arch)), signed: true))]]
-    }
-    if m.value == top { best(body) } else { body }
-  }
-  #align(center + horizon, table(
-    columns: (auto, 1fr, 6em, 8em),
-    align: (left + horizon, left + horizon, center + horizon, center + horizon),
-    stroke: none,
-    inset: (x: .6em, y: .45em),
-    table.header([], stress[Configuration], stress[x64], stress[aarch64]),
-    table.hline(stroke: 0.6pt + ox.rule),
-    ..for (variant, label, desc) in (
-      (
-        "Full",
-        stress[Full],
-        [Default: $<= 2$ blocks per path, indirect effects],
-      ),
-      ("A", [A], [$<= 3$ blocks per path]),
-      ("B", [B], [Single basic block only]),
-      ("C", [C], [No indirect side-effects]),
-    ) { (label, desc, ..archs.map(a => cell(variant, a))) },
-  ))
-  #align(
-    center,
-    diag-label[Verified `facefeed` chains. #wip-note #todo[guarded ablation once A finishes verifying]],
   )
 ]
 
@@ -1602,7 +1553,7 @@
 
     "The rounds build on each other. What S&P asked for went into the USENIX version, and what USENIX asked for is going into WOOT. Each colour is one version of the paper: quotes are tagged with who said them, and an arrow tag means the change went into that version."
 
-    "S&P also asked us to evaluate the CPA; that's the ablation we just saw, and USENIX didn't raise it again. That leaves five concrete asks."
+    "There are six concrete asks. I'll take them one at a time."
   ]
   #align(center, text(size: 16pt)[
     // Drop the arrows to the tags' visual centre.
@@ -1676,7 +1627,29 @@
 ]
 
 #feedback-slide(
-  title: [2\. Compare guarded synthesis to others],
+  title: [2\. Evaluate the CPA],
+  when: in-usenix,
+  quotes: (
+    (
+      [#sp Rev. B],
+      [The CPA part is not evaluated — the paper claims it allows the tool to be much faster.],
+    ),
+  ),
+)[
+  #speaker-note(time: 0.3)[
+    "S&P asked what the CPA actually buys, so the USENIX version added an ablation: turn its features off one at a time. USENIX didn't raise it again."
+
+    "On ARM, where useful gadgets are scarce, it matters a lot: single-block gadgets only costs #abl-loss("B") of chains, and dropping gadgets with side-effects costs #abl-loss("C"). A larger block bound gains at most #a-gain, and times out more."
+  ]
+  - CPA #stress[ablation]: switch features off
+  - aarch64 `facefeed`:
+    - Single-block only: #text(fill: ox.danger)[#abl-loss("B")]
+    - No side-effects: #text(fill: ox.danger)[#abl-loss("C")]
+  - Larger bound: $<=$ #a-gain, more timeouts
+]
+
+#feedback-slide(
+  title: [3\. Compare guarded synthesis to others],
   quotes: (
     (
       [#sp Rev. B],
@@ -1699,7 +1672,7 @@
 ]
 
 #feedback-slide(
-  title: [3\. Why guarded chains, and how far do they go?],
+  title: [4\. Why guarded chains, and how far do they go?],
   quotes: (
     (
       [#sp Rev. A],
@@ -1727,7 +1700,7 @@
 ]
 
 #feedback-slide(
-  title: [4\. Linear gains are real, but uneven],
+  title: [5\. Linear gains are real, but uneven],
   quotes: (
     (
       [#sp Rev. B],
@@ -1759,14 +1732,15 @@
   ])
   #align(center, text(size: 14pt, fill: ox.muted)[verified chains, `simulacrop` vs. Ropbot])
   #set text(size: 20pt)
-  - Better, but #stress[task-specific]
+  - Significant performance gains between each review cycle
   - $+$ Arcanist, exrop, crackers #in-usenix
   - $+$ #stress[RiscyROP], ropc #for-woot
   - De-emphasize linear synthesis #for-woot
+    - Even large gains would likely be unconvincing
 ]
 
 #feedback-slide(
-  title: [5\. Too many contributions],
+  title: [6\. Too many contributions],
   when: for-woot,
   quotes: (
     (

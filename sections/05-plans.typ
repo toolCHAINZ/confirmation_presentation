@@ -5,7 +5,7 @@
     "Finally: what's left, and how it gets submitted."
   ]]
 
-#slide(title: [Evaluation plan])[
+#slide(title: [Remaining Work])[
   #speaker-note(time: 0.4)[
     "The evaluation is organised around four research questions, and all four are in progress for the WOOT submission."
 
@@ -18,25 +18,29 @@
   // One row per question the evaluation chapter / paper must answer.
   #let st(fill, body) = text(size: .8em, fill: fill, weight: "medium", body)
   #let wip-st = st(ox.oxsienna)[in progress]
+  #let wip-no = st(ox.oxashgrey)[Not started]
   #set text(size: 17pt)
   #align(center + horizon, table(
     columns: (auto, 1fr, auto),
     align: (left + horizon, left + horizon, center + horizon),
     inset: (x: .6em, y: .45em),
-    table.header(stress[Question], stress[Experiment], stress[Status]),
+    table.header(stress[Question], stress[Task/Experiment], stress[Status]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [RQ1: Expressiveness],
-    [Spec-mechanism comparison table across tools; non-trivial SpIL goals],
+    [RQ1: Realism],
+    [Can we find more compelling existing CVEs that can show the benefits of guarded synthesis?],
     wip-st,
-    [RQ2: Performance],
-    [Linear suite vs. Ropbot, Arcanist, exrop, `crackers` #muted[(done)], CPA ablation #muted[(done)], RiscyROP],
+    [RQ2: Missing Evals],
+    [Benchmark ropc #muted[(done)] and RiscyROP],
     wip-st,
-    [RQ3: Scale],
-    [Time and success vs. goal-set size and guard nesting depth; timeout reduction],
+    [RQ3: Re-baseline ],
+    [I have recent improvements to the tool that merit re-running its evaluations.],
     wip-st,
-    [RQ4: Guarded chains],
-    [Sound validation #muted[(done)], wget CVE-2017-13089 #muted[(done)], all tasks re-validated #muted[(done)]; further real targets],
-    wip-st,
+    [RQ4: Crackers 2? ],
+    [Experiment with using CPA to find gadgets and then attempting Crackers' synthesis algorithm?],
+    wip-no,
+    [RQ5: E-Graphs? ],
+    [Replace Antichain Pruning with E-Graphs over goals?],
+    wip-no,
   ))
 ]
 
@@ -65,8 +69,8 @@
 
     tool(ox.paper2)[simulacrop],
     [USENIX WOOT ’27],
-    [Refocused on guarded synthesis; submit 17 Dec 2026],
-    [Ch. 6--8],
+    [Refocused on guarded synthesis; submit 17 Dec 2026, notification Feb 2027],
+    [Ch. 3, 6--8],
   ))
   #v(.6em)
   #grayed(text-size: 18pt)[
@@ -95,7 +99,7 @@
     inset: (x: .6em, y: .32em),
     table.header([], stress[Chapter], stress[Source], stress[Status]),
     table.hline(stroke: 0.6pt + ox.rule),
-    [1], [Introduction], [], partial,
+    [1], [Introduction], [], drafted,
     [2], [Background], [], drafted,
     [3], [P-Code Modeling], src(ox.paper1)[crackers], drafted,
     [4], [Conflict-Driven Synthesis], src(ox.paper1)[crackers], drafted,
