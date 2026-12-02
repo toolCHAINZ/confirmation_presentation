@@ -45,7 +45,6 @@
 // number is final. Runs whose chains are not all validated yet, and runs with
 // no data, are flagged automatically. N (dataset size) is never flagged.
 #let in-flight = (
-  "lin.facefeed.x64.simulacrop": "x64 regression under investigation",
   "abl.facefeed.x64.Full": "x64 regression under investigation",
   "abl.guarded_facefeed.x64.C": "stale: predates the symbolic-guard validator",
 )
